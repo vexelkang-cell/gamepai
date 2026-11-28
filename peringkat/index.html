@@ -154,9 +154,18 @@ select:focus{border-color:#05a9a4;box-shadow:0 0 0 3px #05a9a422}
 .rank-name{color:#073451}.rank-label{color:#548294}.rank-points{color:#087db8}
 .empty{border-color:rgba(5,67,91,.2);background:rgba(255,255,255,.8);color:#397487}
 .footnote{color:#397487}
-.bottom-nav{background:rgba(255,255,255,.94);border-top:1px solid rgba(5,67,91,.13);box-shadow:0 -8px 28px rgba(5,67,91,.1)}
-.bottom-nav a{color:#568093}.bottom-nav a.active{color:#087db8;background:linear-gradient(135deg,#dffaf6,#e9f7ff)}.bottom-nav a.active .ico{filter:drop-shadow(0 0 5px #05a9a455)}
-@media(min-width:900px){.bottom-nav{border-color:rgba(5,67,91,.13)}}
+/* Menu navigasi mengambang seragam dengan halaman beranda */
+.bottom-nav{
+  left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:calc(100% - 28px);max-width:560px;min-height:68px;
+  padding:8px 10px;background:rgba(255,255,255,.97);
+  border:1px solid rgba(5,67,91,.13);border-radius:19px;
+  box-shadow:0 8px 28px rgba(0,55,75,.22);backdrop-filter:blur(18px)
+}
+.bottom-nav a{color:#568093;border-radius:13px;padding:7px 3px}
+.bottom-nav a.active{color:#087db8;background:linear-gradient(135deg,#dffaf6,#e9f7ff)}
+.bottom-nav a.active .ico{filter:drop-shadow(0 0 5px #05a9a455)}
+@media(min-width:900px){.bottom-nav{border:1px solid rgba(5,67,91,.13);border-radius:19px}}
 </style>
 </head>
 <body>
