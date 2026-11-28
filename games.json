@@ -12,17 +12,6 @@
     "url": "games/block-puzzle/index.html"
   },
   {
-    "name": "cars battle",
-    "category": "Multiplayer",
-    "categories": [
-      "Multiplayer"
-    ],
-    "description": "Game seru untuk dimainkan langsung di browser.",
-    "image": "games/cars-battle/thumbnail.jpg",
-    "emoji": "🎮",
-    "url": "games/cars-battle/index.html"
-  },
-  {
     "name": "Draw Your Bird",
     "category": "Game Score",
     "categories": [
@@ -68,6 +57,17 @@
     "image": "games/kingdom-war-2d/thumbnail.jpg",
     "emoji": "🎮",
     "url": "games/kingdom-war-2d/index.html"
+  },
+  {
+    "name": "Mobil Penembak",
+    "category": "Multiplayer",
+    "categories": [
+      "Multiplayer"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/cars-battle/thumbnail.jpg",
+    "emoji": "🎮",
+    "url": "games/cars-battle/index.html"
   },
   {
     "name": "PAI Archery Duel – Adu Panah Pengetahuan",
