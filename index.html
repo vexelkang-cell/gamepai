@@ -1307,7 +1307,7 @@ function openGameWithLoader(destination, gameName, hideRanking=false){
 
   // Untuk game URL internal, pasang penjaga setelah halaman game selesai dimuat.
   // Pemeriksaan same-origin memastikan dokumen game dapat diakses tanpa mengubah URL/aset relatifnya.
-  if(hideRanking){
+  {
     let attempts=0;
     const guardTimer=window.setInterval(()=>{
       attempts++;
@@ -1317,7 +1317,7 @@ function openGameWithLoader(destination, gameName, hideRanking=false){
         if(current.origin===window.location.origin &&
            current.pathname===target.pathname &&
            win.document && win.document.documentElement){
-          if(!win.document.getElementById("vexel-hide-nonscore-leaderboard")){
+          if(hideRanking && !win.document.getElementById("vexel-hide-nonscore-leaderboard")){
             const style=win.document.createElement("style");
             style.id="vexel-hide-nonscore-leaderboard";
             style.textContent='[id*="leaderboard" i],[class*="leaderboard" i],[id*="peringkat" i],[class*="peringkat" i],[aria-label*="peringkat" i],[title*="peringkat" i]{display:none!important;visibility:hidden!important}';
@@ -1326,6 +1326,12 @@ function openGameWithLoader(destination, gameName, hideRanking=false){
             script.id="vexel-hide-nonscore-leaderboard-script";
             script.textContent='(function(){const isRankingControl=el=>{if(!el||!el.matches)return false;const label=[el.innerText,el.textContent,el.getAttribute("aria-label"),el.getAttribute("title"),el.id,typeof el.className==="string"?el.className:""].filter(v=>typeof v==="string").join(" ").replace(/\\s+/g," ").trim();return /peringkat|leaderboard|ranking|scoreboard/i.test(label)};const remove=root=>{const scope=root&&root.querySelectorAll?root:document;scope.querySelectorAll("button,a,[role=button],input[type=button],input[type=submit]").forEach(el=>{if(isRankingControl(el))el.remove()});if(root&&root.nodeType===1&&isRankingControl(root))root.remove()};remove(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)remove(n)}))).observe(document.documentElement,{childList:true,subtree:true})})();';
             (win.document.head||win.document.documentElement).appendChild(script);
+          }
+          if(!win.document.getElementById("vexel-exit-confirm-guard")){
+            const exitScript=win.document.createElement("script");
+            exitScript.id="vexel-exit-confirm-guard";
+            exitScript.textContent='(function(){if(window.__vexelExitGuardReady)return;window.__vexelExitGuardReady=true;function setup(){if(document.getElementById("vexelExitConfirm"))return;var m=document.createElement("div");m.id="vexelExitConfirm";m.style.cssText="position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);font-family:Arial,sans-serif";m.innerHTML=\'<section style="width:min(100%,360px);padding:23px;border:1px solid #34466b;border-radius:18px;background:#101a2e;color:#f5f7ff;text-align:center" role="dialog" aria-modal="true"><h2 style="margin:0 0 10px;font-size:19px">Keluar dari permainan?</h2><p style="margin:0 0 20px;color:#b8c6df;font-size:14px;line-height:1.55">Apakah Anda yakin akan keluar dari permainan?</p><div style="display:flex;gap:10px"><button type="button" class="vx-stay" style="flex:1;min-height:44px;border:0;border-radius:10px;background:#263958;color:#fff;font-weight:800">Tetap Bermain</button><button type="button" class="vx-leave" style="flex:1;min-height:44px;border:0;border-radius:10px;background:linear-gradient(110deg,#287df1,#8554ef);color:#fff;font-weight:800">Ya, Keluar</button></div></section>\';document.body.appendChild(m);var stay=m.querySelector(".vx-stay");function show(){m.style.display="flex";stay.focus()}stay.addEventListener("click",function(){m.style.display="none"});m.querySelector(".vx-leave").addEventListener("click",function(){try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(e){}location.href=document.referrer||"/"});history.pushState({vexelExitGuard:true},"",location.href);window.addEventListener("popstate",function(){history.pushState({vexelExitGuard:true},"",location.href);show()});window.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();show()}})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});else setup()})();';
+            (win.document.head||win.document.documentElement).appendChild(exitScript);
           }
           window.clearInterval(guardTimer);
         }
