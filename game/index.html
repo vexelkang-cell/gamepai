@@ -72,6 +72,18 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
    let localGames=[];try{const saved=JSON.parse(localStorage.getItem("vexel_games")||"[]");if(Array.isArray(saved))localGames=saved;}catch(e){}const game=games.concat(localGames).find(g=>getSlug(g)===slug);if(!game)throw new Error("Game tidak ditemukan di katalog.");
    $("detail").hidden=false;$("message").hidden=true;document.title=safeText(game.name)+" • KANG VEXEL HUB";$("gameName").textContent=safeText(game.name);$("gameSubtitle").textContent="Mainkan sekarang di KANG VEXEL HUB";$("description").textContent=safeText(game.description)||"Siap untuk bermain? Tekan tombol Play untuk memulai.";
    categories(game).forEach(c=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=c;$("categories").append(chip);});
+   const playCountChip=document.createElement("span");playCountChip.className="chip";playCountChip.textContent="🎮 Memuat jumlah dimainkan...";
+   $("categories").append(playCountChip);
+   try{
+     const statsResponse=await fetch("https://vexel-games-uploader.vexelkang.workers.dev/game-stats",{cache:"no-store"});
+     const statsData=await statsResponse.json();
+     if(statsResponse.ok&&statsData.success){
+       const gameUrlSlug=(safeText(game.url).match(/(?:^|\/)games\/([^/]+)\//i)||[])[1]||slug;
+       const statsId=gameUrlSlug==="teka-teki"?"kuis-pengetahuan-umum":gameUrlSlug;
+       const stat=(Array.isArray(statsData.stats)?statsData.stats:[]).find(item=>String(item.gameId)===statsId||String(item.gameId)===slug);
+       playCountChip.textContent="🎮 "+Number(stat?.playCount||0).toLocaleString("id-ID")+" kali dimainkan";
+     }else{playCountChip.textContent="🎮 Jumlah dimainkan belum tersedia";}
+   }catch(error){playCountChip.textContent="🎮 Jumlah dimainkan belum tersedia";}
    const src=imageUrl(game.image);if(src){const img=document.createElement("img");img.src=src;img.alt=safeText(game.name);img.onerror=()=>{$("cover").classList.add("no-image");img.remove();};$("cover").prepend(img);$("fallback").hidden=true;}
    $("play").addEventListener("click",async()=>{
      const player=$("vexel-game-player"),frame=$("vexel-game-frame");
