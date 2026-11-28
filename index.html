@@ -557,9 +557,19 @@ footer{color:#397487;border-color:rgba(4,70,95,.12)}
 .support-section h3{color:#073451}
 .support-section p{color:#397487}
 .vx-bottom-nav{
-  background:rgba(255,255,255,.96);border-top:1px solid rgba(4,70,95,.12);
-  box-shadow:0 -7px 24px rgba(0,83,105,.13);backdrop-filter:blur(18px)
+  left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:calc(100% - 28px);max-width:560px;min-height:68px;
+  padding:8px 10px;background:rgba(255,255,255,.97);
+  border:1px solid rgba(4,70,95,.12);border-radius:19px;
+  box-shadow:0 8px 28px rgba(0,55,75,.22);backdrop-filter:blur(18px)
 }
+.vx-bottom-nav button{
+  border-radius:13px;color:#648795;padding:7px 3px;
+  transition:background .2s,color .2s,transform .2s
+}
+.vx-bottom-nav button.active{color:#057da8;background:#e3faf5}
+.vx-bottom-nav button.active .vx-nav-icon{filter:none}
+@media(min-width:900px){.vx-bottom-nav{border:1px solid rgba(4,70,95,.12);border-radius:19px}}
 .vx-bottom-nav button{color:#648795}
 .vx-bottom-nav button.active{color:#057da8;background:#e3faf5}
 .vx-bottom-nav button.active .vx-nav-icon{filter:none}
