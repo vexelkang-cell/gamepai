@@ -1,7 +1,10 @@
 {
-  "name": "cars battle",
+  "name": "Mobil Penembak",
   "category": "Multiplayer",
-  "description": "",
+  "description": "Game seru untuk dimainkan langsung di browser.",
   "image": "games/cars-battle/thumbnail.jpg",
-  "emoji": "🎮"
+  "emoji": "🎮",
+  "categories": [
+    "Multiplayer"
+  ]
 }
