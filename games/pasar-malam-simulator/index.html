@@ -387,4 +387,4 @@ function rs(){DPR=eco?1:Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeig
 let por=innerHeight>innerWidth;addEventListener('resize',()=>{rs();const p=innerHeight>innerWidth;if(p!==por){por=p;fit()}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)save()});
 let last=0;function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(started&&!S.paused)for(let i=0;i<spd;i++)sim(dt);draw();if(started){hudT+=dt;if(hudT>.25){hudT=0;hud()}}requestAnimationFrame(loop)}
 rs();newGame('bebas');thumbs();fit();items();$('#bsn').textContent=snd?'🔊':'🔇';$('#bms').textContent=mus?'🎵':'🔇';startMenu();requestAnimationFrame(loop);
-</script><script src="/vexel-leaderboard.js" data-game-id="pasar-malam-simulator" defer></script></body></html>
+</script></body></html>
