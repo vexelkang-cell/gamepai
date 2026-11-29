@@ -57,7 +57,7 @@
   }
   function renderState(state) {
     const players = Array.isArray(state.players) ? state.players : [];
-    const me = players.find(p => p.sessionToken === token);
+    const me = players.find(p => p.id === state.selfId);
     joined = Boolean(me);
     const count = players.length;
     const badge = $("lobby-slot-badge");
@@ -96,7 +96,7 @@
           tags.append(role, online);
           details.append(name, tags);
           slot.append(avatar, details);
-          if (player.sessionToken === token) {
+          if (player.id === state.selfId) {
             const you = document.createElement("span");
             you.className = "text-[9px] text-amber-300 font-bold";
             you.textContent = "KAMU";
@@ -173,7 +173,7 @@
   window.joinMainRoom = async function () {
     const nickname = ($("input-nickname")?.value || "").trim().replace(/[<>]/g, "").slice(0, 16);
     if (!nickname) return notify("Masukkan nickname terlebih dahulu.");
-    const avatar = window.selectedAvatar || localStorage.getItem(AVATAR_KEY) || "🐺";
+    const avatar = (typeof selectedAvatar !== "undefined" ? selectedAvatar : "") || localStorage.getItem(AVATAR_KEY) || "🐺";
     try {
       const result = await request("/werewolf/join", {
         method: "POST",
