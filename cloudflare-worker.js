@@ -647,6 +647,15 @@ export default {
           await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           return response(await makeState(true,token),200,origin);
         }
+        if (pathname === "/werewolf/reset" && request.method === "POST") {
+          if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          const host=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
+          if(!host)return response({error:"Hanya Host yang dapat mengakhiri dan mengatur ulang permainan."},403,origin);
+          await env.DB.prepare("DELETE FROM werewolf_game_state WHERE id=1").run();
+          await env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL WHERE id=1").run();
+          await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
+          return response({success:true},200,origin);
+        }
         if (pathname === "/werewolf/start" && request.method === "POST") {
           if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
           const host = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
@@ -773,9 +782,8 @@ export default {
           const humans = Number(counts?.total||0), readyCount = Number(counts?.ready||0);
           const bots = Math.max(0,Math.min(Number(settings?.capacity||12)-humans,Number(settings?.botCount||0)));
           const total = humans + bots;
-          if (total >= 5 && readyCount === humans) {
-            await env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='active',started_at=? WHERE id=1 AND game_status='waiting'").bind(now).run();
-          }
+          // Semua pemain siap hanya membuka tombol Mulai milik Host.
+          // Status aktif baru ditetapkan oleh endpoint /werewolf/start.
           const state = await makeState(true,token);
           return response({...state,readyCount,totalPlayers:total,humanPlayers:humans,botPlayers:bots},200,origin);
         }
