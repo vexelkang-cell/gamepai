@@ -558,6 +558,83 @@ export default {
       }
     }
 
+
+    // VEXEL WEREWOLF — satu Global Lobby permanen, maksimal 12 pemain.
+    if (pathname.startsWith("/werewolf/")) {
+      if (!env.DB) return response({ error: "Database lobby Werewolf belum tersedia." }, 503, origin);
+      try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_players (id TEXT PRIMARY KEY, nickname TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '🐺', session_token TEXT NOT NULL UNIQUE, role TEXT NOT NULL DEFAULT 'player', joined_at TEXT NOT NULL, last_seen TEXT NOT NULL)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        const now = new Date().toISOString();
+        const activeSince = new Date(Date.now() - 45000).toISOString();
+        await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
+        const host = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE role='host' AND last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
+        if (!host) {
+          const next = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
+          if (next) await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=? THEN 'host' ELSE 'player' END").bind(next.id).run();
+        }
+        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").slice(0, 100);
+        const makeState = async (includeToken = false) => {
+          const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN role='host' THEN 0 ELSE 1 END,joined_at LIMIT 12").bind(activeSince).all();
+          const messages = await env.DB.prepare("SELECT id,nickname,message,created_at AS createdAt FROM werewolf_lobby_chat ORDER BY id DESC LIMIT 40").all();
+          const players = (rows.results || []).map(p => ({ id:p.id,nickname:p.nickname,avatar:p.avatar,isHost:p.role==='host',...(includeToken?{sessionToken:p.sessionToken}:{}) }));
+          return { success:true, room:{id:"werewolf-global",name:"Global Lobby VEXEL WEREWOLF",status:"waiting",capacity:12}, players, messages:(messages.results||[]).reverse(), ...(includeToken?{sessionToken:token}:{}) };
+        };
+        if (pathname === "/werewolf/lobby-public" && request.method === "GET") {
+          const state = await makeState(false);
+          return response(state, 200, origin);
+        }
+        if (pathname === "/werewolf/join" && request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const nickname = String(body.nickname || "").trim().replace(/[<>]/g, "").replace(/\\s+/g, " ").slice(0, 16);
+          const avatar = String(body.avatar || "🐺").slice(0, 8);
+          let sessionToken = String(body.sessionToken || token || "").slice(0, 100);
+          if (nickname.length < 2) return response({error:"Nickname minimal 2 karakter."},400,origin);
+          let existing = sessionToken ? await env.DB.prepare("SELECT id,role FROM werewolf_lobby_players WHERE session_token=?").bind(sessionToken).first() : null;
+          if (existing) {
+            await env.DB.prepare("UPDATE werewolf_lobby_players SET nickname=?,avatar=?,last_seen=? WHERE id=?").bind(nickname,avatar,now,existing.id).run();
+          } else {
+            const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM werewolf_lobby_players WHERE last_seen>=?").bind(activeSince).first();
+            if (Number(count?.total || 0) >= 12) return response({error:"Global Lobby sedang penuh (12/12 pemain). Coba masuk kembali nanti."},409,origin);
+            sessionToken = randomString(32);
+            const id = "wwp_" + randomString(12);
+            const role = Number(count?.total || 0) === 0 ? "host" : "player";
+            await env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(id,nickname,avatar,sessionToken,role,now,now).run();
+          }
+          const state = await makeState(true);
+          return response({...state,sessionToken},200,origin);
+        }
+        if (pathname === "/werewolf/lobby" && request.method === "GET") {
+          if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          const player = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=?").bind(token).first();
+          if (!player) return response({error:"Sesi pemain sudah berakhir. Silakan masuk kembali."},401,origin);
+          await env.DB.prepare("UPDATE werewolf_lobby_players SET last_seen=? WHERE id=?").bind(now,player.id).run();
+          const state = await makeState(true);
+          return response(state,200,origin);
+        }
+        if (pathname === "/werewolf/leave" && request.method === "POST") {
+          if (token) await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE session_token=?").bind(token).run();
+          const next = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
+          if (next) await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=? THEN 'host' ELSE 'player' END").bind(next.id).run();
+          return response({success:true},200,origin);
+        }
+        if (pathname === "/werewolf/chat" && request.method === "POST") {
+          const player = token ? await env.DB.prepare("SELECT nickname FROM werewolf_lobby_players WHERE session_token=?").bind(token).first() : null;
+          if (!player) return response({error:"Masuk ke room sebelum mengirim pesan."},401,origin);
+          const body = await request.json().catch(() => ({}));
+          const message = String(body.message || "").trim().replace(/[<>]/g,"").slice(0,180);
+          if (!message) return response({error:"Pesan tidak boleh kosong."},400,origin);
+          await env.DB.prepare("INSERT INTO werewolf_lobby_chat(nickname,message,created_at) VALUES(?,?,?)").bind(player.nickname,message,now).run();
+          await env.DB.prepare("DELETE FROM werewolf_lobby_chat WHERE id NOT IN (SELECT id FROM werewolf_lobby_chat ORDER BY id DESC LIMIT 40)").run();
+          return response({success:true},201,origin);
+        }
+        return response({error:"Endpoint Werewolf tidak ditemukan."},404,origin);
+      } catch (error) {
+        console.error("Werewolf lobby error:",error);
+        return response({error:"Global Lobby gagal diproses: "+String(error.message||error)},500,origin);
+      }
+    }
+
     // VEXEL QUIZ Durable Object WebSocket endpoint (one object per numeric room code).
     if (pathname === "/quiz/connect" && request.method === "GET") {
       const code = String(new URL(request.url).searchParams.get("code") || "").replace(/[^0-9]/g, "").slice(0, 6);
