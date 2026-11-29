@@ -474,6 +474,17 @@ function quizPresentQuestion(all,order,index,includeKey=false){
 export default {
   async scheduled(controller, env, ctx) {
     if (!env.DB) return;
+    if(controller.cron==="* * * * *"&&env.UPLOAD_KEY){
+      try{
+        const tick=await fetch("https://vexel-games-uploader.vexelkang.workers.dev/werewolf/tick",{
+          method:"POST",
+          headers:{"Origin":ALLOWED_ORIGIN,"Authorization":"Bearer "+env.UPLOAD_KEY,"Content-Type":"application/json"},
+          body:"{}",
+          signal:AbortSignal.timeout(10000)
+        });
+        if(!tick.ok)console.error("Werewolf scheduled tick failed:",tick.status,await tick.text());
+      }catch(error){console.error("Werewolf scheduled tick error:",error);}
+    }
     const now = new Date().toISOString();
     await env.DB.prepare("DELETE FROM quiz_room_players WHERE room_code IN (SELECT code FROM quiz_rooms WHERE expires_at <= ?)").bind(now).run();
     await env.DB.prepare("DELETE FROM quiz_rooms WHERE expires_at <= ?").bind(now).run();
@@ -652,9 +663,11 @@ export default {
           if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
           const host=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
           if(!host)return response({error:"Hanya Host yang dapat mengakhiri dan mengatur ulang permainan."},403,origin);
-          await env.DB.prepare("DELETE FROM werewolf_game_state WHERE id=1").run();
-          await env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL WHERE id=1").run();
-          await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM werewolf_game_state WHERE id=1"),
+            env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL WHERE id=1"),
+            env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0")
+          ]);
           return response({success:true},200,origin);
         }
         const wwPush = (game,type,text,extra={}) => {
@@ -802,6 +815,14 @@ export default {
           const result=await env.DB.prepare("UPDATE werewolf_game_state SET state_json=?,updated_at=? WHERE id=1 AND state_json=?").bind(JSON.stringify(game),game.updatedAt,originalJson).run();
           return Number(result?.meta?.changes||0)>0;
         };
+        if(pathname==="/werewolf/tick"&&request.method==="POST"){
+          if(!env.UPLOAD_KEY||token!==env.UPLOAD_KEY)return response({error:"Akses internal ditolak."},401,origin);
+          const row=await env.DB.prepare("SELECT state_json FROM werewolf_game_state WHERE id=1").first();
+          if(!row)return response({success:true,advanced:false},200,origin);
+          const game=JSON.parse(row.state_json),changed=wwAdvance(game);
+          if(changed&&!await wwSave(game,row.state_json))return response({error:"Tick bersamaan, coba pada jadwal berikutnya."},409,origin);
+          return response({success:true,advanced:changed,phase:game.phase,round:game.round},200,origin);
+        }
         if (pathname === "/werewolf/start" && request.method === "POST") {
           if(!token)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
           const host=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
@@ -824,10 +845,11 @@ export default {
           const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
           wwPush(game,"system","🌙 Malam pertama dimulai. Pemain dengan kemampuan malam silakan bertindak.");
           wwBotNight(game);
-          await env.DB.batch([
-            env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now),
+          const started=await env.DB.batch([
+            env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) SELECT 1,?,? WHERE EXISTS(SELECT 1 FROM werewolf_lobby_meta WHERE id=1 AND game_status='waiting') ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now),
             env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='active',started_at=? WHERE id=1 AND game_status='waiting'").bind(now)
           ]);
+          if(Number(started?.[0]?.meta?.changes||0)===0)return response({error:"Permainan sudah dimulai oleh Host."},409,origin);
           return response({success:true,gameId:game.id,phase:game.phase},200,origin);
         }
         if (pathname === "/werewolf/game" && request.method === "GET") {
