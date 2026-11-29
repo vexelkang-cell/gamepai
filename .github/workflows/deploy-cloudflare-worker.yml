@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "cloudflare-worker.js"
+      - "games/werewolf-online/lobby.js"
       - "wrangler.toml"
       - ".github/workflows/deploy-cloudflare-worker.yml"
   workflow_dispatch:
