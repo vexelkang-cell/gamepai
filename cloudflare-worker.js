@@ -575,7 +575,8 @@ export default {
         await env.DB.prepare("INSERT OR IGNORE INTO werewolf_lobby_settings(id,capacity,bot_count) VALUES(1,12,0)").run();
         const now = new Date().toISOString();
         const activeSince = new Date(Date.now() - 45000).toISOString();
-        await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
+        const cleanupMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
+        if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
         // Host tersimpan pada satu baris metadata. Toleransi 120 detik mencegah
         // pergantian Host hanya karena koneksi HP terputus sesaat.
         await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
@@ -656,116 +657,227 @@ export default {
           await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           return response({success:true},200,origin);
         }
+        const wwPush = (game,type,text,extra={}) => {
+          game.events.push({id:++game.eventSeq,type,text,at:new Date().toISOString(),...extra});
+          if(game.events.length>160)game.events.splice(0,game.events.length-160);
+        };
+        const wwAlive = game => game.players.filter(p=>p.alive);
+        const wwWin = game => {
+          const alive=wwAlive(game),wolves=alive.filter(p=>p.role==="werewolf").length;
+          if(wolves===0){game.phase="gameover";game.winner="villagers";wwPush(game,"system","Warga memenangkan permainan! Semua Werewolf telah ditemukan.");return true;}
+          if(wolves>=alive.length-wolves){game.phase="gameover";game.winner="werewolves";wwPush(game,"system","Werewolf memenangkan permainan! Jumlah mereka telah menyamai atau melebihi warga.");return true;}
+          return false;
+        };
+        const wwRank = (bot,candidates,mode="suspect") => candidates.filter(p=>p.id!==bot.id).map(p=>{
+          let score=Number(bot.memory?.suspicions?.[p.id]||0);
+          if(bot.memory?.knownWolves?.includes(p.id))score+=1000;
+          if(bot.memory?.knownSafe?.includes(p.id))score-=1000;
+          if(mode==="attack"&&p.role==="werewolf")score-=10000;
+          if(mode==="guard"&&p.id===bot.memory?.lastGuardTarget)score-=100;
+          if(mode==="guard"&&p.role!=="werewolf")score+=2;
+          if(mode==="attack"&&p.role!=="werewolf")score+=4;
+          return {p,score};
+        }).sort((a,b)=>b.score-a.score);
+        const wwBotNight = game => {
+          const alive=wwAlive(game);
+          game.nightActions={};
+          for(const bot of alive.filter(p=>p.isAI)){
+            if(bot.role==="werewolf"&&!game.wolvesFasting){
+              const ranked=wwRank(bot,alive,"attack").filter(x=>x.p.role!=="werewolf");
+              if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
+            } else if(bot.role==="bodyguard"){
+              const ranked=wwRank(bot,alive,"guard");
+              if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
+            } else if(bot.role==="seer"){
+              const candidates=alive.filter(p=>p.id!==bot.id&&!bot.memory.inspected.includes(p.id));
+              const ranked=wwRank(bot,candidates,"suspect");
+              const target=ranked[0]?.p;
+              if(target){bot.memory.inspected.push(target.id);(target.role==="werewolf"?bot.memory.knownWolves:bot.memory.knownSafe).push(target.id);game.nightActions[bot.id]=target.id;}
+            }
+          }
+        };
+        const wwBotDay = game => {
+          const alive=wwAlive(game);
+          for(const bot of alive.filter(p=>p.isAI)){
+            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
+            const ranked=wwRank(bot,candidates,"suspect");
+            if(!ranked.length)continue;
+            const target=ranked[0].p;
+            game.votes[bot.id]=target.id;
+            if(bot.role==="seer"&&bot.memory.knownWolves.includes(target.id)){
+              wwPush(game,"chat",bot.name+": Aku punya hasil penerawangan. "+target.name+" adalah Werewolf.",{});
+            }else if(bot.memory.personality==="agresif"){
+              wwPush(game,"chat",bot.name+": Aku ingin "+target.name+" menjelaskan sikapnya.");
+            }else if(bot.memory.personality==="analitis"){
+              wwPush(game,"chat",bot.name+": Dari pola sejauh ini, aku mencurigai "+target.name+".");
+            }else if(bot.memory.personality==="pendiam"){
+              wwPush(game,"chat",bot.name+": Untuk sementara suaraku ke "+target.name+".");
+            }
+          }
+        };
+        const wwResolveNight = game => {
+          const alive=wwAlive(game),wolves=alive.filter(p=>p.role==="werewolf");
+          let victimId=null;
+          if(game.wolvesFasting){game.wolvesFasting=false;wwPush(game,"system","Werewolf masih terkena racun. Malam ini tidak ada serangan.");}
+          else{
+            const counts={};
+            wolves.forEach(w=>{const id=game.nightActions[w.id];if(id&&alive.some(p=>p.id===id))counts[id]=(counts[id]||0)+1;});
+            const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+            victimId=ranked[0]?.[0]||null;
+          }
+          const guard=alive.find(p=>p.role==="bodyguard"),guardTarget=guard?game.nightActions[guard.id]:null;
+          if(victimId&&victimId===guardTarget){
+            game.lastGuardTarget=guardTarget;
+            wwPush(game,"system","🛡️ Bodyguard berhasil melindungi target serangan. Tidak ada korban malam ini.");
+          }else if(victimId){
+            const victim=game.players.find(p=>p.id===victimId);
+            if(victim){
+              victim.alive=false;
+              wwPush(game,"system","🌅 Fajar tiba. "+victim.name+" ditemukan gugur. Perannya: "+victim.role+".");
+              if(victim.role==="diseased"){game.wolvesFasting=true;wwPush(game,"system","Werewolf terkena racun dan tidak dapat menyerang pada malam berikutnya.");}
+              if(victim.role==="hunter"){
+                const targets=wwAlive(game).filter(p=>p.id!==victim.id);
+                const target=targets.sort((a,b)=>Number(victim.memory?.suspicions?.[b.id]||0)-Number(victim.memory?.suspicions?.[a.id]||0)||Number(b.role==="werewolf")-Number(a.role==="werewolf"))[0];
+                if(target){target.alive=false;wwPush(game,"system","🏹 Hunter membalas sebelum gugur dan menembak "+target.name+". Perannya: "+target.role+".");}
+              }
+            }
+          }else if(!game.wolvesFasting)wwPush(game,"system","Malam berlalu tanpa korban.");
+          for(const seer of alive.filter(p=>p.role==="seer")){
+            const targetId=game.nightActions[seer.id],target=game.players.find(p=>p.id===targetId);
+            if(target&&!seer.isAI){
+              seer.memory.inspected.push(target.id);
+              (target.role==="werewolf"?seer.memory.knownWolves:seer.memory.knownSafe).push(target.id);
+              game.privateNotes=game.privateNotes||{};
+              game.privateNotes[seer.id]=game.privateNotes[seer.id]||[];
+              game.privateNotes[seer.id].push("Hasil penerawangan: "+target.name+" adalah "+(target.role==="werewolf"?"Werewolf":"bukan Werewolf")+".");
+              wwPush(game,"private","🔮 Hasil penerawangan: "+target.name+" adalah "+(target.role==="werewolf"?"Werewolf":"bukan Werewolf")+".",{privatePlayerId:seer.id});
+            }
+          }
+          if(wwWin(game))return;
+          game.phase="day";game.votes={};game.deadline=Date.now()+90000;
+          wwPush(game,"system","☀️ Diskusi siang dimulai. Waktu diskusi dan voting 90 detik.");
+          wwBotDay(game);
+        };
+        const wwResolveDay = game => {
+          const tally={};
+          for(const [voter,target] of Object.entries(game.votes)){
+            if(wwAlive(game).some(p=>p.id===voter)&&wwAlive(game).some(p=>p.id===target))tally[target]=(tally[target]||0)+1;
+          }
+          const sorted=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+          if(sorted.length&&(!sorted[1]||sorted[0][1]>sorted[1][1])){
+            const executed=game.players.find(p=>p.id===sorted[0][0]);
+            if(executed){
+              executed.alive=false;
+              wwPush(game,"system","⚖️ "+executed.name+" mendapat suara terbanyak dan dieksekusi. Perannya: "+executed.role+".");
+              if(executed.role==="hunter"){
+                const targets=wwAlive(game).filter(p=>p.id!==executed.id);
+                const target=targets.sort((a,b)=>Number(executed.memory?.suspicions?.[b.id]||0)-Number(executed.memory?.suspicions?.[a.id]||0)||Number(b.role==="werewolf")-Number(a.role==="werewolf"))[0];
+                if(target){target.alive=false;wwPush(game,"system","🏹 Hunter membalas dan menembak "+target.name+". Perannya: "+target.role+".");}
+              }
+            }
+          }else wwPush(game,"system","⚖️ Voting seri atau tidak ada suara. Tidak ada pemain yang dieksekusi.");
+          if(wwWin(game))return;
+          game.round++;game.phase="night";game.votes={};game.deadline=Date.now()+60000;
+          wwPush(game,"system","🌙 Malam "+game.round+" dimulai. Pemain dengan kemampuan malam silakan bertindak.");
+          wwBotNight(game);
+        };
+        const wwAdvance = game => {
+          if(game.phase==="gameover")return false;
+          const before=game.phase+":"+game.round+":"+game.eventSeq;
+          const alive=wwAlive(game),humans=alive.filter(p=>!p.isAI);
+          if(game.phase==="night"){
+            const required=humans.filter(p=>["werewolf","seer","bodyguard"].includes(p.role));
+            const allActed=required.every(p=>!!game.nightActions[p.id]);
+            if(allActed||Date.now()>=Number(game.deadline||0))wwResolveNight(game);
+          }else if(game.phase==="day"){
+            const allVoted=humans.every(p=>!!game.votes[p.id]);
+            if(allVoted||Date.now()>=Number(game.deadline||0))wwResolveDay(game);
+          }
+          return before!==game.phase+":"+game.round+":"+game.eventSeq;
+        };
+        const wwSave = async (game,originalJson) => {
+          game.updatedAt=new Date().toISOString();
+          const result=await env.DB.prepare("UPDATE werewolf_game_state SET state_json=?,updated_at=? WHERE id=1 AND state_json=?").bind(JSON.stringify(game),game.updatedAt,originalJson).run();
+          return Number(result?.meta?.changes||0)>0;
+        };
         if (pathname === "/werewolf/start" && request.method === "POST") {
-          if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
-          const host = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
-          if (!host) return response({error:"Hanya Host yang dapat memulai permainan."},403,origin);
-          const meta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
-          if (meta?.game_status === "active") return response({error:"Permainan sudah berlangsung."},409,origin);
-          const humansQ = await env.DB.prepare("SELECT id,nickname,avatar,is_ready FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id").bind(activeSince).all();
-          const humans = humansQ.results || [];
-          const settings = await env.DB.prepare("SELECT capacity,bot_count FROM werewolf_lobby_settings WHERE id=1").first();
-          const botsN = Math.max(0,Math.min(Number(settings?.capacity||12)-humans.length,Number(settings?.bot_count||0)));
-          if (humans.length+botsN<5) return response({error:"Minimal 5 pemain termasuk bot."},400,origin);
-          if (!humans.length || humans.some(p=>Number(p.is_ready)!==1)) return response({error:"Semua pemain manusia harus menekan tombol siap."},409,origin);
-          const botNames=["Luna","Raven","Shadow","Mika","Orion","Nova","Echo","Kuro","Sora","Vega","Astra"];
-          const botAvatars=["🤖","🦊","🐱","🦉","🐼","🐸","🐵","🐺","🦝","🐯","🐰"];
-          const roster=humans.map(p=>({id:p.id,name:p.nickname,avatar:p.avatar,isAI:false,alive:true,role:"",memory:{knownWolves:[],knownSafe:[],inspected:[],suspicions:{},votes:[],personality:["analitis","tenang","tegas","waspada"][Math.floor(Math.random()*4)]}}));
-          for(let i=0;i<botsN;i++)roster.push({id:"ai_"+(i+1),name:botNames[i%botNames.length],avatar:botAvatars[i%botAvatars.length],isAI:true,alive:true,role:"",memory:{knownWolves:[],knownSafe:[],inspected:[],suspicions:{},votes:[],personality:["agresif","pendiam","analitis","licik","diplomatis"][i%5]}});
-          const n=roster.length, composition=n<=6?{werewolf:1,seer:1,bodyguard:1,diseased:n>=5?1:0,hunter:0,villager:n-3-(n>=5?1:0)}:n<=9?{werewolf:2,seer:1,bodyguard:1,diseased:1,hunter:1,villager:n-6}:{werewolf:2,seer:1,bodyguard:1,diseased:1,hunter:1,tanner:1,villager:n-7};
+          if(!token)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          const host=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=? AND id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1)").bind(token).first();
+          if(!host)return response({error:"Hanya Host yang dapat memulai permainan."},403,origin);
+          const meta=await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
+          if(meta?.game_status==="active")return response({error:"Permainan sudah berlangsung."},409,origin);
+          const humansQ=await env.DB.prepare("SELECT id,nickname,avatar,is_ready FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id").bind(activeSince).all();
+          const humans=humansQ.results||[],settings=await env.DB.prepare("SELECT capacity,bot_count FROM werewolf_lobby_settings WHERE id=1").first();
+          const botsN=Math.max(0,Math.min(Number(settings?.capacity||12)-humans.length,Number(settings?.bot_count||0)));
+          if(humans.length+botsN<5)return response({error:"Minimal 5 pemain termasuk bot."},400,origin);
+          if(!humans.length||humans.some(p=>Number(p.is_ready)!==1))return response({error:"Semua pemain manusia harus menekan tombol siap."},409,origin);
+          const botNames=["Luna","Raven","Shadow","Mika","Orion","Nova","Echo","Kuro","Sora","Vega","Astra"],botAvatars=["🤖","🦊","🐱","🦉","🐼","🐸","🐵","🐺","🦝","🐯","🐰"];
+          const roster=humans.map(p=>({id:p.id,name:p.nickname,avatar:p.avatar,isAI:false,alive:true,role:"",memory:{knownWolves:[],knownSafe:[],inspected:[],suspicions:{},personality:"analitis",lastGuardTarget:null}}));
+          for(let i=0;i<botsN;i++)roster.push({id:"ai_"+(i+1),name:botNames[i%botNames.length],avatar:botAvatars[i%botAvatars.length],isAI:true,alive:true,role:"",memory:{knownWolves:[],knownSafe:[],inspected:[],suspicions:{},personality:["agresif","pendiam","analitis","licik","diplomatis"][i%5],lastGuardTarget:null}});
+          const n=roster.length;
+          const composition=n<=6?{werewolf:1,seer:1,bodyguard:1,diseased:1,villager:n-4}:{werewolf:2,seer:1,bodyguard:1,diseased:1,hunter:1,villager:n-6};
           const deck=[];for(const [role,count] of Object.entries(composition))for(let i=0;i<count;i++)deck.push(role);
           for(let i=deck.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
           roster.forEach((p,i)=>p.role=deck[i]||"villager");
-          const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[{id:1,type:"system",text:"Malam pertama dimulai. Gunakan kemampuan peranmu.",at:now}],votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:1};
-          const alive=()=>game.players.filter(p=>p.alive);
-          const push=(type,text)=>game.events.push({id:++game.eventSeq,type,text,at:new Date().toISOString()});
-          const choose=(arr)=>arr.length?arr[Math.floor(Math.random()*arr.length)]:null;
-          const scoreTarget=(bot,target)=>{let s=Number(bot.memory.suspicions[target.id]||0);if(bot.role==="werewolf")s+=target.role==="werewolf"?-100:2;else if(bot.memory.knownWolves.includes(target.id))s+=100;if(bot.memory.knownSafe.includes(target.id))s-=80;return s;};
-          for(const bot of game.players.filter(p=>p.isAI&&p.alive)){
-            if(bot.role==="werewolf"){const t=choose(alive().filter(p=>p.role!=="werewolf"));if(t)game.nightActions[bot.id]=t.id;}
-            if(bot.role==="bodyguard"){const pool=alive().filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget);const t=pool.sort((a,b)=>scoreTarget(bot,b)-scoreTarget(bot,a))[0]||choose(pool);if(t)game.nightActions[bot.id]=t.id;}
-            if(bot.role==="seer"){const pool=alive().filter(p=>p.id!==bot.id&&!bot.memory.inspected.includes(p.id));const t=pool.sort((a,b)=>scoreTarget(bot,b)-scoreTarget(bot,a))[0]||choose(pool);if(t){bot.memory.inspected.push(t.id);(t.role==="werewolf"?bot.memory.knownWolves:bot.memory.knownSafe).push(t.id);game.nightActions[bot.id]=t.id;}}
-          }
-          await env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now).run();
-          await env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='active',started_at=? WHERE id=1").bind(now).run();
+          const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
+          wwPush(game,"system","🌙 Malam pertama dimulai. Pemain dengan kemampuan malam silakan bertindak.");
+          wwBotNight(game);
+          await env.DB.batch([
+            env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now),
+            env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='active',started_at=? WHERE id=1 AND game_status='waiting'").bind(now)
+          ]);
           return response({success:true,gameId:game.id,phase:game.phase},200,origin);
         }
         if (pathname === "/werewolf/game" && request.method === "GET") {
-          if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          if(!token)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
           const me=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=?").bind(token).first();
           if(!me)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          await env.DB.prepare("UPDATE werewolf_lobby_players SET last_seen=? WHERE id=?").bind(now,me.id).run();
           const row=await env.DB.prepare("SELECT state_json FROM werewolf_game_state WHERE id=1").first();
           if(!row)return response({error:"Permainan belum dimulai."},404,origin);
-          const game=JSON.parse(row.state_json),self=game.players.find(p=>p.id===me.id);
+          const originalJson=row.state_json,game=JSON.parse(originalJson),self=game.players.find(p=>p.id===me.id);
           if(!self)return response({error:"Kamu tidak terdaftar dalam permainan ini."},403,origin);
-          const wolves= self.role==="werewolf"?game.players.filter(p=>p.role==="werewolf").map(p=>p.id):[];
+          const changed=wwAdvance(game);
+          if(changed&&!await wwSave(game,originalJson))return response({error:"Permainan sedang diperbarui pemain lain. Muat ulang sebentar lagi."},409,origin);
+          const wolves=self.role==="werewolf"?game.players.filter(p=>p.role==="werewolf").map(p=>p.id):[];
           const players=game.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,isAI:p.isAI,alive:p.alive,role:(!p.alive||game.phase==="gameover"||wolves.includes(p.id))?p.role:null,isSelf:p.id===self.id}));
-          return response({success:true,game:{id:game.id,phase:game.phase,round:game.round,deadline:game.deadline,winner:game.winner,players,events:game.events.slice(-80),votes:game.votes,self:{id:self.id,role:self.role,alive:self.alive,memory:self.role==="seer"?{knownWolves:self.memory.knownWolves,knownSafe:self.memory.knownSafe}:{}},nightActions:{self:game.nightActions[self.id]||null},lastGuardTarget:game.lastGuardTarget}},200,origin);
+          const events=game.events.filter(ev=>!ev.privateTo&&!ev.privatePlayerId||(ev.privateTo==="werewolf"&&self.role==="werewolf")||ev.privatePlayerId===self.id).slice(-80);
+          return response({success:true,game:{id:game.id,phase:game.phase,round:game.round,deadline:game.deadline,winner:game.winner,players,events,votes:game.votes,self:{id:self.id,role:self.role,alive:self.alive,memory:self.role==="seer"?{knownWolves:self.memory.knownWolves,knownSafe:self.memory.knownSafe}:{}},privateNotes:(game.privateNotes?.[self.id]||[]),nightActions:{self:game.nightActions[self.id]||null},lastGuardTarget:game.lastGuardTarget}},200,origin);
         }
         if (pathname === "/werewolf/action" && request.method === "POST") {
-          if (!token) return response({error:"Sesi pemain tidak ditemukan."},401,origin);
-          const me=await env.DB.prepare("SELECT id,nickname FROM werewolf_lobby_players WHERE session_token=?").bind(token).first();
+          if(!token)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          const me=await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=?").bind(token).first();
           if(!me)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
+          await env.DB.prepare("UPDATE werewolf_lobby_players SET last_seen=? WHERE id=?").bind(now,me.id).run();
           const row=await env.DB.prepare("SELECT state_json FROM werewolf_game_state WHERE id=1").first();
           if(!row)return response({error:"Permainan belum dimulai."},404,origin);
-          const game=JSON.parse(row.state_json),self=game.players.find(p=>p.id===me.id);
+          const originalJson=row.state_json,game=JSON.parse(originalJson),self=game.players.find(p=>p.id===me.id);
           if(!self||!self.alive)return response({error:"Kamu sudah gugur atau tidak berada dalam permainan."},403,origin);
+          if(wwAdvance(game)){
+            if(!await wwSave(game,originalJson))return response({error:"Fase sedang diperbarui. Coba lagi."},409,origin);
+            return response({error:"Waktu fase sebelumnya telah habis. Pilihan tidak diterima."},409,origin);
+          }
           const body=await request.json().catch(()=>({})),type=String(body.type||""),targetId=String(body.targetId||"");
           const target=game.players.find(p=>p.id===targetId&&p.alive);
-          const push=(kind,text)=>game.events.push({id:++game.eventSeq,type:kind,text,at:new Date().toISOString()});
           if(type==="chat"){
             const message=String(body.message||"").trim().replace(/[<>]/g,"").slice(0,180);
             if(!message)return response({error:"Pesan tidak boleh kosong."},400,origin);
-            if(game.phase!=="day"&&!(game.phase==="night"&&self.role==="werewolf"))return response({error:"Kamu belum dapat berbicara pada fase ini."},409,origin);
-            push("chat",self.name+": "+message);
-          } else if(type==="night"){
+            if(game.phase==="day")wwPush(game,"chat",self.name+": "+message);
+            else if(game.phase==="night"&&self.role==="werewolf")wwPush(game,"chat",self.name+": "+message,{privateTo:"werewolf"});
+            else return response({error:"Kamu belum dapat berbicara pada fase ini."},409,origin);
+          }else if(type==="night"){
             if(game.phase!=="night"||!["werewolf","seer","bodyguard"].includes(self.role)||!target||target.id===self.id)return response({error:"Aksi malam tidak valid."},400,origin);
             if(self.role==="werewolf"&&target.role==="werewolf")return response({error:"Werewolf tidak boleh menyerang rekannya."},400,origin);
             game.nightActions[self.id]=target.id;
-            push("action",self.name+" telah menentukan aksi malam.");
-          } else if(type==="vote"){
+            if(self.role==="bodyguard")self.memory.lastGuardTarget=target.id;
+            wwPush(game,"action",self.name+" telah menentukan aksi malam.",{privatePlayerId:self.id});
+          }else if(type==="vote"){
             if(game.phase!=="day"||!target||target.id===self.id)return response({error:"Pilihan voting tidak valid."},400,origin);
             game.votes[self.id]=target.id;
-            push("vote",self.name+" telah memberikan suara.");
-          } else return response({error:"Jenis aksi tidak dikenal."},400,origin);
-          const alive=()=>game.players.filter(p=>p.alive),humansAlive=()=>alive().filter(p=>!p.isAI);
-          const finish=(winner)=>{game.phase="gameover";game.winner=winner;push("system",winner==="villagers"?"Warga memenangkan permainan!":"Werewolf memenangkan permainan!");};
-          const checkWin=()=>{const a=alive(),w=a.filter(p=>p.role==="werewolf").length;if(!w){finish("villagers");return true;}if(w>=a.length-w){finish("werewolves");return true;}return false;};
-          if(game.phase==="night"){
-            const required=humansAlive().filter(p=>["werewolf","seer","bodyguard"].includes(p.role));
-            if(required.every(p=>game.nightActions[p.id])){
-              const wolves=alive().filter(p=>p.role==="werewolf"),wolfTargets=wolves.map(p=>game.nightActions[p.id]).filter(Boolean);
-              const victimId=wolfTargets.length?wolfTargets[0]:null,guard=alive().find(p=>p.role==="bodyguard"),guardTarget=guard?game.nightActions[guard.id]:null;
-              if(victimId){const victim=game.players.find(p=>p.id===victimId);if(guard&&victimId===guardTarget){guard.alive=false;push("system","Bodyguard gugur saat melindungi target serangan.");}else if(victim){victim.alive=false;push("system","Fajar tiba. "+victim.name+" ditemukan gugur.");if(victim.role==="diseased")game.wolvesFasting=true;}}
-              else push("system","Malam berlalu tanpa korban.");
-              if(!checkWin()){game.phase="day";game.votes={};game.deadline=Date.now()+90000;push("system","Diskusi siang dimulai. Bicarakan siapa yang paling mencurigakan.");
-                const candidates=alive();
-                for(const bot of candidates.filter(p=>p.isAI)){
-                  if(bot.role==="seer"){const known=bot.memory.knownWolves.find(id=>candidates.some(p=>p.id===id));if(known)bot.memory.suspicions[known]=100;}
-                  const pool=candidates.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
-                  if(!pool.length)continue;
-                  const ranked=pool.map(p=>({p,score:(Number(bot.memory.suspicions[p.id]||0)+(bot.role!=="werewolf"&&bot.memory.knownWolves.includes(p.id)?100:0)+(bot.role==="werewolf"&&p.role!=="werewolf"?8:0)+(p.role==="werewolf"&&bot.role==="werewolf"?-100:0))})).sort((a,b)=>b.score-a.score);
-                  const chosen=ranked[0].p;game.votes[bot.id]=chosen.id;
-                  if(bot.role==="seer"&&bot.memory.knownWolves.includes(chosen.id))push("chat",bot.name+": Aku punya petunjuk kuat. Aku curiga "+chosen.name+".");
-                  else if(bot.memory.personality==="agresif")push("chat",bot.name+": Menurutku "+chosen.name+" perlu menjelaskan sikapnya.");
-                  else if(bot.memory.personality==="analitis")push("chat",bot.name+": Aku melihat pola mencurigakan dari "+chosen.name+".");
-                }
-              }
-            }
-          } else if(game.phase==="day"&&humansAlive().every(p=>game.votes[p.id])){
-            const tally={};for(const id of Object.values(game.votes))tally[id]=(tally[id]||0)+1;
-            const top=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0];
-            if(top){const executed=game.players.find(p=>p.id===top[0]);if(executed){executed.alive=false;push("system",executed.name+" dieksekusi warga. Perannya: "+executed.role+".");}}
-            if(!checkWin()){game.round++;game.phase="night";game.votes={};game.nightActions={};game.deadline=Date.now()+60000;push("system","Malam "+game.round+" dimulai.");
-              for(const bot of alive().filter(p=>p.isAI)){
-                if(bot.role==="werewolf"){const t=alive().filter(p=>p.role!=="werewolf").sort((a,b)=>(Number(bot.memory.suspicions[b.id]||0)-Number(bot.memory.suspicions[a.id]||0)))[0];if(t)game.nightActions[bot.id]=t.id;}
-                if(bot.role==="bodyguard"){const t=alive().filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget).sort((a,b)=>Number(bot.memory.suspicions[b.id]||0)-Number(bot.memory.suspicions[a.id]||0))[0];if(t)game.nightActions[bot.id]=t.id;}
-                if(bot.role==="seer"){const t=alive().find(p=>p.id!==bot.id&&!bot.memory.inspected.includes(p.id));if(t){bot.memory.inspected.push(t.id);(t.role==="werewolf"?bot.memory.knownWolves:bot.memory.knownSafe).push(t.id);game.nightActions[bot.id]=t.id;}}
-              }
-            }
-          }
-          game.updatedAt=new Date().toISOString();
-          await env.DB.prepare("UPDATE werewolf_game_state SET state_json=?,updated_at=? WHERE id=1").bind(JSON.stringify(game),game.updatedAt).run();
+            wwPush(game,"vote",self.name+" telah memberikan suara.");
+          }else return response({error:"Jenis aksi tidak dikenal."},400,origin);
+          wwAdvance(game);
+          if(!await wwSave(game,originalJson))return response({error:"Aksi bersamaan sedang diproses. Silakan kirim ulang."},409,origin);
           return response({success:true},200,origin);
         }
         if (pathname === "/werewolf/ready" && request.method === "POST") {
