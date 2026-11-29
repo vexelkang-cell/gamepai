@@ -474,11 +474,12 @@ function quizPresentQuestion(all,order,index,includeKey=false){
 export default {
   async scheduled(controller, env, ctx) {
     if (!env.DB) return;
-    if(controller.cron==="* * * * *"&&env.UPLOAD_KEY){
+    const werewolfCronSecret=env.UPLOAD_KEY||env.AUTH_SECRET;
+    if(controller.cron==="* * * * *"&&werewolfCronSecret){
       try{
         const tick=await fetch("https://vexel-games-uploader.vexelkang.workers.dev/werewolf/tick",{
           method:"POST",
-          headers:{"Origin":ALLOWED_ORIGIN,"Authorization":"Bearer "+env.UPLOAD_KEY,"Content-Type":"application/json"},
+          headers:{"Origin":ALLOWED_ORIGIN,"Authorization":"Bearer "+werewolfCronSecret,"Content-Type":"application/json"},
           body:"{}",
           signal:AbortSignal.timeout(10000)
         });
@@ -590,7 +591,8 @@ export default {
         if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
         // Host tersimpan pada satu baris metadata. Toleransi 120 detik mencegah
         // pergantian Host hanya karena koneksi HP terputus sesaat.
-        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
+        const hostFreshness=new Date(Date.now()-120000).toISOString();
+        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(hostFreshness,hostFreshness).run();
         await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
         const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
         const makeState = async (includeToken = false, selfToken = token) => {
@@ -816,7 +818,8 @@ export default {
           return Number(result?.meta?.changes||0)>0;
         };
         if(pathname==="/werewolf/tick"&&request.method==="POST"){
-          if(!env.UPLOAD_KEY||token!==env.UPLOAD_KEY)return response({error:"Akses internal ditolak."},401,origin);
+          const internalSecret=env.UPLOAD_KEY||env.AUTH_SECRET;
+          if(!internalSecret||token!==internalSecret)return response({error:"Akses internal ditolak."},401,origin);
           const row=await env.DB.prepare("SELECT state_json FROM werewolf_game_state WHERE id=1").first();
           if(!row)return response({success:true,advanced:false},200,origin);
           const game=JSON.parse(row.state_json),changed=wwAdvance(game);
@@ -946,7 +949,8 @@ export default {
           } else if (currentMeta?.game_status !== "active") {
             await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           }
-          await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
+          const hostFreshness=new Date(Date.now()-120000).toISOString();
+        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(hostFreshness,hostFreshness).run();
           await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
           return response({success:true},200,origin);
         }
