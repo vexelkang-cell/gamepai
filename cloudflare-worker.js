@@ -565,14 +565,14 @@ export default {
       try {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_players (id TEXT PRIMARY KEY, nickname TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '🐺', session_token TEXT NOT NULL UNIQUE, role TEXT NOT NULL DEFAULT 'player', joined_at TEXT NOT NULL, last_seen TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_meta (id INTEGER PRIMARY KEY CHECK(id=1), host_player_id TEXT)").run();
+        await env.DB.prepare("INSERT OR IGNORE INTO werewolf_lobby_meta(id,host_player_id) VALUES(1,NULL)").run();
         const now = new Date().toISOString();
         const activeSince = new Date(Date.now() - 45000).toISOString();
         await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
-        const host = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE role='host' AND last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
-        if (!host) {
-          const next = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
-          if (next) await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=? THEN 'host' ELSE 'player' END").bind(next.id).run();
-        }
+        // Satu baris metadata menjadi sumber kebenaran Host untuk mencegah dua Host bersamaan.
+        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(activeSince,activeSince).run();
+        await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
         const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
         const makeState = async (includeToken = false, selfToken = token) => {
           const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN role='host' THEN 0 ELSE 1 END,joined_at LIMIT 12").bind(activeSince).all();
@@ -599,8 +599,9 @@ export default {
             if (Number(count?.total || 0) >= 12) return response({error:"Global Lobby sedang penuh (12/12 pemain). Coba masuk kembali nanti."},409,origin);
             sessionToken = randomString(32);
             const id = "wwp_" + randomString(12);
-            const role = Number(count?.total || 0) === 0 ? "host" : "player";
-            await env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(id,nickname,avatar,sessionToken,role,now,now).run();
+            await env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(id,nickname,avatar,sessionToken,"player",now,now).run();
+            await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=? WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(id,activeSince).run();
+            await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
           }
           const state = await makeState(true,sessionToken);
           return response({...state,sessionToken},200,origin);
@@ -615,8 +616,8 @@ export default {
         }
         if (pathname === "/werewolf/leave" && request.method === "POST") {
           if (token) await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE session_token=?").bind(token).run();
-          const next = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
-          if (next) await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=? THEN 'host' ELSE 'player' END").bind(next.id).run();
+          await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(activeSince,activeSince).run();
+          await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
           return response({success:true},200,origin);
         }
         if (pathname === "/werewolf/chat" && request.method === "POST") {
