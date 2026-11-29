@@ -366,6 +366,17 @@
     "url": "games/werewolf-offline/index.html"
   },
   {
+    "name": "Werewolf Online",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/werewolf-online/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/werewolf-online/index.html"
+  },
+  {
     "name": "Zombie",
     "category": "Aksi",
     "categories": [
