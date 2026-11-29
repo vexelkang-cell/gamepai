@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MINI SOCCER BATTLE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           RESET & PENGATURAN DASAR (MENCEGAH SCROLL & SELEKSI TEKS DI ANDROID/PC)
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a2639;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 100%;
+            max-height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           ANTAR MUKA PENGGUNA (UI OVERLAYS)
+           ========================================================================== */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* HUD ATAS (SKOR, TIMER, KEKUATAN, TOMBOL UTILITAS) */
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px 20px;
+            width: 100%;
+            z-index: 10;
+        }
+
+        .scoreboard {
+            display: flex;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.85);
+            border: 3px solid #f8fafc;
+            border-radius: 24px;
+            padding: 6px 18px;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+            gap: 15px;
+        }
+
+        .team-score {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-blue { background: #3b82f6; color: #fff; box-shadow: 0 3px 0 #1d4ed8; }
+        .badge-red { background: #ef4444; color: #fff; box-shadow: 0 3px 0 #b91c1c; }
+
+        .timer-box {
+            background: #facc15;
+            color: #1e293b;
+            padding: 4px 14px;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            box-shadow: 0 3px 0 #ca8a04;
+        }
+
+        /* INDIKATOR KEKUATAN SPESIAL */
+        .powerup-hud {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .powerup-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 3px solid #fbbf24;
+            border-radius: 20px;
+            padding: 6px 16px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.3);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .powerup-pill.active {
+            transform: scale(1.08);
+            border-color: #4ade80;
+            background: rgba(20, 83, 45, 0.9);
+        }
+
+        .powerup-bar-bg {
+            width: 90px;
+            height: 10px;
+            background: #334155;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .powerup-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b, #fde047);
+            transition: width 0.1s linear;
+        }
+
+        /* TOMBOL UTILITAS KANAN ATAS (MUTE & FULLSCREEN) */
+        .util-buttons {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 3px solid #fff;
+            background: #334155;
+            color: #fff;
+            font-size: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0f172a;
+            transition: transform 0.1s;
+        }
+
+        .btn-icon:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        /* NOTIFIKASI TENGAH LAYAR (GOL & KEKUATAN AKTIF) */
+        .center-banner {
+            position: absolute;
+            top: 28%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: clamp(32px, 6vw, 64px);
+            font-weight: 700;
+            color: #fde047;
+            text-shadow: 0 6px 0 #b45309, 0 0 25px rgba(250, 204, 21, 0.8);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 15;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+            opacity: 0;
+        }
+
+        .center-banner.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        /* ==========================================================================
+           KONTROL SENTUH (MOBILE / TABLET)
+           ========================================================================== */
+        .touch-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 15px 25px 22px 25px;
+            width: 100%;
+            z-index: 20;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 16px;
+            pointer-events: auto;
+        }
+
+        .ctrl-btn {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.85);
+            background: rgba(15, 23, 42, 0.55);
+            color: #fff;
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 0 rgba(15, 23, 42, 0.6);
+            cursor: pointer;
+            transition: none;
+        }
+
+        .ctrl-btn span {
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            margin-top: -2px;
+        }
+
+        .ctrl-btn.pressed, .ctrl-btn:active {
+            transform: translateY(4px) scale(0.95);
+            background: rgba(59, 130, 246, 0.75);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.6);
+        }
+
+        .ctrl-btn.btn-kick {
+            background: rgba(239, 68, 68, 0.55);
+            width: 78px;
+            height: 78px;
+        }
+
+        .ctrl-btn.btn-kick.pressed, .ctrl-btn.btn-kick:active {
+            background: rgba(239, 68, 68, 0.9);
+        }
+
+        .ctrl-btn.btn-jump {
+            background: rgba(34, 197, 94, 0.55);
+            width: 78px;
+            height: 78px;
+        }
+
+        .ctrl-btn.btn-jump.pressed, .ctrl-btn.btn-jump:active {
+            background: rgba(34, 197, 94, 0.9);
+        }
+
+        /* ==========================================================================
+           MODAL MENU UTAMA, PENGATURAN, PETUNJUK & AKHIR PERTANDINGAN
+           ========================================================================== */
+        .modal-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            pointer-events: auto;
+            padding: 20px;
+            transition: opacity 0.25s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .card-box {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+            border: 5px solid #38bdf8;
+            border-radius: 32px;
+            padding: 28px 36px;
+            max-width: 540px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 14px 0 #0284c7, 0 20px 40px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .game-logo {
+            font-size: clamp(32px, 5vw, 48px);
+            font-weight: 700;
+            line-height: 1.05;
+            color: #0284c7;
+            text-shadow: 0 4px 0 #bae6fd;
+            margin-bottom: 6px;
+        }
+
+        .game-logo span {
+            color: #f97316;
+            display: block;
+            font-size: clamp(38px, 6vw, 56px);
+            text-shadow: 0 4px 0 #fed7aa;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 15px;
+            margin-bottom: 22px;
+            font-weight: 600;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .btn-arcade {
+            border: none;
+            border-radius: 20px;
+            padding: 14px 24px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-arcade:active {
+            transform: translateY(4px);
+        }
+
+        .btn-play {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            box-shadow: 0 6px 0 #15803d;
+            font-size: 24px;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 5px 0 #1d4ed8;
+        }
+
+        .btn-warning {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 5px 0 #b45309;
+        }
+
+        /* KONTEN PENGATURAN & PETUNJUK */
+        .guide-list {
+            text-align: left;
+            background: #e2e8f0;
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 20px;
+            max-height: 55vh;
+            overflow-y: auto;
+            color: #1e293b;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .guide-list h3 {
+            color: #0284c7;
+            margin: 10px 0 4px 0;
+            font-size: 16px;
+        }
+
+        .guide-list h3:first-child { margin-top: 0; }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #e2e8f0;
+            padding: 12px 18px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .toggle-btn {
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #15803d;
+        }
+
+        .toggle-btn.off {
+            background: #94a3b8;
+            box-shadow: 0 3px 0 #475569;
+        }
+
+        @media (max-height: 500px) {
+            .ctrl-btn { width: 60px; height: 60px; font-size: 22px; }
+            .ctrl-btn.btn-kick, .ctrl-btn.btn-jump { width: 66px; height: 66px; }
+            .hud-top { padding: 8px 14px; }
+            .team-score { font-size: 20px; }
+            .card-box { padding: 18px 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- KANVAS UTAMA GAME -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD DALAM PERTANDINGAN -->
+    <div id="hudLayer" class="ui-layer hidden">
+        <div class="hud-top">
+            <!-- PAPAN SKOR & WAKTU -->
+            <div class="scoreboard">
+                <div class="team-score">
+                    <span class="badge badge-blue">KAMU</span>
+                    <span id="playerScore">0</span>
+                </div>
+                <div class="timer-box" id="matchTimer">00:00</div>
+                <div class="team-score">
+                    <span id="aiScore">0</span>
+                    <span class="badge badge-red">AI</span>
+                </div>
+            </div>
+
+            <!-- INDIKATOR KEKUATAN SPESIAL -->
+            <div class="powerup-hud">
+                <div id="powerupPill" class="powerup-pill">
+                    <span id="powerupIcon">⚡</span>
+                    <span id="powerupName">SIAPKAN ENERGI...</span>
+                    <div class="powerup-bar-bg">
+                        <div id="powerupBar" class="powerup-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOMBOL MUTE & FULLSCREEN -->
+            <div class="util-buttons">
+                <button id="btnMute" class="btn-icon" title="Suara">🔊</button>
+                <button id="btnFullscreen" class="btn-icon" title="Layar Penuh">⛶</button>
+            </div>
+        </div>
+
+        <!-- BANNER NOTIFIKASI TENGAH (GOL / KEKUATAN) -->
+        <div id="centerBanner" class="center-banner">GOOOOL!</div>
+
+        <!-- KONTROL SENTUH MOBILE (KIRI: GERAK, KANAN: LOMPAT & TENDANG) -->
+        <div id="touchControls" class="touch-controls">
+            <div class="control-group">
+                <button id="btnLeft" class="ctrl-btn">◀<span>MUNDUR</span></button>
+                <button id="btnRight" class="ctrl-btn">▶<span>MAJU</span></button>
+            </div>
+            <div class="control-group">
+                <button id="btnJump" class="ctrl-btn btn-jump">▲<span>LOMPAT</span></button>
+                <button id="btnKick" class="ctrl-btn btn-kick">⚽<span>TENDANG</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENU UTAMA -->
+    <div id="menuModal" class="modal-screen">
+        <div class="card-box">
+            <div class="game-logo">MINI SOCCER<span>BATTLE</span></div>
+            <p class="subtitle">Pertarungan Sepak Bola 1 vs 1 • Pertama 5 Gol Menang!</p>
+            <div class="menu-buttons">
+                <button id="btnStartGame" class="btn-arcade btn-play">▶ MULAI BERMAIN</button>
+                <button id="btnOpenSettings" class="btn-arcade btn-secondary">⚙ PENGATURAN</button>
+                <button id="btnOpenGuide" class="btn-arcade btn-warning">📖 PETUNJUK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN -->
+    <div id="settingsModal" class="modal-screen hidden">
+        <div class="card-box">
+            <h2 class="game-logo" style="font-size: 32px; margin-bottom: 16px;">PENGATURAN</h2>
+            <div class="setting-row">
+                <span>Efek Suara & Musik</span>
+                <button id="toggleAudioSetting" class="toggle-btn">AKTIF</button>
+            </div>
+            <div class="setting-row">
+                <span>Tombol Sentuh di Layar</span>
+                <button id="toggleTouchSetting" class="toggle-btn">TAMPIL</button>
+            </div>
+            <div class="setting-row">
+                <span>Tingkat Kesulitan AI</span>
+                <button id="toggleDifficultySetting" class="toggle-btn">SEDANG</button>
+            </div>
+            <button id="btnCloseSettings" class="btn-arcade btn-play" style="width: 100%; margin-top: 10px;">SIMPAN & KEMBALI</button>
+        </div>
+    </div>
+
+    <!-- MODAL PETUNJUK -->
+    <div id="guideModal" class="modal-screen hidden">
+        <div class="card-box">
+            <h2 class="game-logo" style="font-size: 30px; margin-bottom: 12px;">PETUNJUK BERMAIN</h2>
+            <div class="guide-list">
+                <h3>🎮 Kontrol PC (Keyboard)</h3>
+                <p>• <b>A / Panah Kiri</b>: Mundur ke kiri<br>
+                   • <b>D / Panah Kanan</b>: Maju ke kanan<br>
+                   • <b>W / Spasi</b>: Melompat<br>
+                   • <b>J / K</b>: Menendang bola</p>
+                <h3>📱 Kontrol HP Android / Layar Sentuh</h3>
+                <p>• Gunakan tombol panah di kiri bawah untuk bergerak dan tombol <b>LOMPAT</b> serta <b>TENDANG</b> di kanan bawah.</p>
+                <h3>⚡ 10 Kekuatan Spesial (Aktif Otomatis Berkala)</h3>
+                <p>1. 🔥 <b>FIRE KICK</b>: Bola berapi melesat kencang.<br>
+                   2. ⚡ <b>LIGHTNING SHOT</b>: Tendangan kilat super cepat.<br>
+                   3. 🚀 <b>MEGA JUMP</b>: Lompatan super tinggi dengan aura energi.<br>
+                   4. ❄️ <b>FREEZE BALL</b>: Membekukan & memperlambat AI saat bola menyentuhnya.<br>
+                   5. 💥 <b>MEGA SHOT</b>: Ancang-ancang ledakan energi raksasa!<br>
+                   6. 🌪️ <b>TORNADO CURVE</b>: Bola melengkung tajam & berputar liar di udara.<br>
+                   7. 🧱 <b>GIANT TITAN</b>: Karakter membesar raksasa untuk memblokir gawang & bola.<br>
+                   8. 🧲 <b>BALL MAGNET</b>: Menarik bola mendekat ke arah kakimu saat di udara/lapangan.<br>
+                   9. 👻 <b>GHOST DASH</b>: Lari super cepat & bisa menembus tubuh AI tanpa terhalang.<br>
+                   10. 💣 <b>SHOCKWAVE</b>: Gelombang kejut yang mentalin AI ke belakang saat menendang!</p>
+            </div>
+            <button id="btnCloseGuide" class="btn-arcade btn-play" style="width: 100%;">MENGERTI!</button>
+        </div>
+    </div>
+
+    <!-- MODAL AKHIR PERTANDINGAN (WIN / GAME OVER) -->
+    <div id="endModal" class="modal-screen hidden">
+        <div class="card-box">
+            <h1 id="endTitle" class="game-logo" style="font-size: 44px;">YOU WIN!</h1>
+            <p id="endSubtitle" class="subtitle" style="font-size: 20px; color: #1e293b;">Skor Akhir: 5 - 2</p>
+            <div class="menu-buttons">
+                <button id="btnPlayAgain" class="btn-arcade btn-play">🔄 MAIN LAGI</button>
+                <button id="btnBackToMenu" class="btn-arcade btn-secondary">🏠 KEMBALI KE MENU</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MINI SOCCER BATTLE - ENGINE & LOGIKA PERMAINAN LENGKAP
+ * ============================================================================
+ */
+
+// ============================================================================
+// 1. SISTEM AUDIO (WEB AUDIO API - TANPA FILE EKSTERNAL)
+// ============================================================================
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+            this.stopBGM();
+        } else if (game.state === 'PLAYING') {
+            this.startBGM();
+        }
+        return this.muted;
+    }
+
+    playTone(freq, type, duration, vol = 0.2, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    playKick(isSuper = false) {
+        this.init();
+        if (isSuper) {
+            this.playTone(180, 'sawtooth', 0.35, 0.35, 45);
+            this.playTone(520, 'square', 0.25, 0.2, 120);
+        } else {
+            this.playTone(150, 'triangle', 0.16, 0.3, 55);
+        }
+    }
+
+    playBounce() {
+        this.init();
+        this.playTone(220, 'sine', 0.09, 0.15, 110);
+    }
+
+    playJump(isMega = false) {
+        this.init();
+        if (isMega) {
+            this.playTone(240, 'sine', 0.3, 0.22, 680);
+        } else {
+            this.playTone(200, 'sine', 0.15, 0.15, 420);
+        }
+    }
+
+    playPowerActivate() {
+        this.init();
+        const notes = [440, 554, 659, 880];
+        notes.forEach((n, idx) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.15, 0.2), idx * 55);
+        });
+    }
+
+    playGoal() {
+        this.init();
+        const fanfare = [523.25, 659.25, 783.99, 1046.50];
+        fanfare.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'square', 0.22, 0.2), i * 90);
+        });
+        if (!this.muted && this.ctx) {
+            const bufferSize = this.ctx.sampleRate * 1.1;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 900;
+            const gain = this.ctx.createGain();
+            gain.gain.value = 0.22;
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start();
+        }
+    }
+
+    playWin() {
+        this.init();
+        const melody = [523, 659, 784, 1046, 784, 1046];
+        melody.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.25), i * 130);
+        });
+    }
+
+    playLose() {
+        this.init();
+        const melody = [392, 349, 311, 261];
+        melody.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'sawtooth', 0.28, 0.18), i * 180);
+        });
+    }
+
+    startBGM() {
+        this.stopBGM();
+        if (this.muted) return;
+        const bassline = [130.81, 130.81, 164.81, 196.00, 174.61, 174.61, 146.83, 196.00];
+        this.bgmInterval = setInterval(() => {
+            if (this.muted || game.state !== 'PLAYING') return;
+            const note = bassline[this.bgmStep % bassline.length];
+            this.playTone(note, 'triangle', 0.16, 0.06);
+            this.bgmStep++;
+        }, 260);
+    }
+
+    stopBGM() {
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+    }
+}
+
+const sound = new SoundEngine();
+
+// ============================================================================
+// 2. KONSTANTA ARENA VIRTUAL (KAMERA SELALU MENAMPILKAN SELURUH LAPANGAN)
+// ============================================================================
+const V_WIDTH = 1280;
+const V_HEIGHT = 720;
+const GROUND_Y = 595;
+const FIELD_LEFT = 110;
+const FIELD_RIGHT = 1170;
+const GOAL_WIDTH = 95;
+const GOAL_HEIGHT = 205;
+const GOAL_TOP_Y = GROUND_Y - GOAL_HEIGHT;
+const GRAVITY = 0.78;
+const WIN_SCORE = 5;
+
+const SPECIAL_POWERS = [
+    { id: 'FIRE_KICK', name: 'FIRE KICK', icon: '🔥', color: '#f97316', duration: 6.5 },
+    { id: 'LIGHTNING_SHOT', name: 'LIGHTNING SHOT', icon: '⚡', color: '#eab308', duration: 6.0 },
+    { id: 'MEGA_JUMP', name: 'MEGA JUMP', icon: '🚀', color: '#22c55e', duration: 7.5 },
+    { id: 'FREEZE_BALL', name: 'FREEZE BALL', icon: '❄️', color: '#38bdf8', duration: 7.0 },
+    { id: 'MEGA_SHOT', name: 'MEGA SHOT', icon: '💥', color: '#a855f7', duration: 6.5 },
+    { id: 'TORNADO_CURVE', name: 'TORNADO CURVE', icon: '🌪️', color: '#14b8a6', duration: 7.0 },
+    { id: 'GIANT_GOALIE', name: 'GIANT TITAN', icon: '🧱', color: '#f43f5e', duration: 8.0 },
+    { id: 'BALL_MAGNET', name: 'BALL MAGNET', icon: '🧲', color: '#ec4899', duration: 6.5 },
+    { id: 'GHOST_DASH', name: 'GHOST DASH', icon: '👻', color: '#8b5cf6', duration: 7.0 },
+    { id: 'SHOCKWAVE', name: 'SHOCKWAVE', icon: '💣', color: '#f59e0b', duration: 6.5 }
+];
+
+// ============================================================================
+// 3. SISTEM PARTIKEL EFEK VISUAL
+// ============================================================================
+class Particle {
+    constructor(x, y, vx, vy, color, size, life, type = 'circle') {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.color = color;
+        this.size = size;
+        this.life = life;
+        this.maxLife = life;
+        this.type = type;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.vRot = (Math.random() - 0.5) * 0.2;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.vRot;
+        this.life--;
+    }
+
+    draw(ctx) {
+        const alpha = Math.max(0, this.life / this.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+
+        if (this.type === 'circle') {
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size * alpha, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.type === 'star') {
+            ctx.fillStyle = this.color;
+            ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+        } else if (this.type === 'ring') {
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size * (1.8 - alpha), 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 4. KARAKTER PEMAIN & MUSUH AI (KEPALA BESAR, TUBUH KECIL, EKSPRESIF)
+// ============================================================================
+class Character {
+    constructor(isPlayer) {
+        this.isPlayer = isPlayer;
+        this.resetPosition();
+        this.headRadius = 36;
+        this.bodyHeight = 32;
+        this.footRadius = 15;
+        this.primaryColor = isPlayer ? '#2563eb' : '#dc2626';
+        this.secondaryColor = isPlayer ? '#60a5fa' : '#f87171';
+        this.hairColor = isPlayer ? '#1e293b' : '#451a03';
+        this.skinColor = isPlayer ? '#fed7aa' : '#fde68a';
+        this.facing = isPlayer ? 1 : -1;
+    }
+
+    resetPosition() {
+        this.x = this.isPlayer ? 320 : V_WIDTH - 320;
+        this.y = GROUND_Y;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = true;
+        this.facing = this.isPlayer ? 1 : -1;
+        this.state = 'IDLE'; // IDLE, RUN, JUMP, KICK, STUN, CELEBRATE, LOSE
+        this.kickTimer = 0;
+        this.kickCooldown = 0;
+        this.stunTimer = 0;
+        this.freezeTimer = 0;
+        this.animTime = 0;
+        this.chargeTimer = 0;
+        this.scale = 1;
+    }
+
+    jump(hasMegaJump = false) {
+        if (this.onGround && this.stunTimer <= 0) {
+            const jumpForce = hasMegaJump ? -20.5 : -15.4;
+            this.vy = jumpForce;
+            this.onGround = false;
+            this.state = 'JUMP';
+            sound.playJump(hasMegaJump);
+
+            if (hasMegaJump) {
+                for (let i = 0; i < 14; i++) {
+                    game.particles.push(new Particle(
+                        this.x + (Math.random() - 0.5) * 40,
+                        this.y,
+                        (Math.random() - 0.5) * 6,
+                        Math.random() * 3,
+                        '#4ade80',
+                        8,
+                        25
+                    ));
+                }
+            }
+        }
+    }
+
+    kick(isMegaShot = false) {
+        if (this.kickCooldown <= 0 && this.stunTimer <= 0) {
+            this.kickTimer = 14;
+            this.kickCooldown = 16;
+            this.state = 'KICK';
+            if (isMegaShot) {
+                this.chargeTimer = 10;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    update(inputDir) {
+        this.animTime += 0.16;
+
+        // Skala raksasa halus untuk kekuatan GIANT_GOALIE
+        const targetScale = (this.isPlayer && game.activePower === 'GIANT_GOALIE') ? 1.48 : 1.0;
+        this.scale += (targetScale - this.scale) * 0.15;
+
+        if (this.kickTimer > 0) this.kickTimer--;
+        if (this.kickCooldown > 0) this.kickCooldown--;
+        if (this.stunTimer > 0) this.stunTimer--;
+        if (this.freezeTimer > 0) this.freezeTimer--;
+        if (this.chargeTimer > 0) this.chargeTimer--;
+
+        // Kecepatan lari seimbang: tetap responsif namun terkendali (Ghost Dash lebih cepat)
+        let maxSpeed = this.isPlayer ? 7.6 : game.aiSpeed;
+        if (this.isPlayer && game.activePower === 'GHOST_DASH') {
+            maxSpeed *= 1.48;
+        }
+        if (this.freezeTimer > 0) {
+            maxSpeed *= 0.45;
+        }
+
+        if (this.stunTimer <= 0 && game.goalPauseTimer <= 0) {
+            if (inputDir !== 0) {
+                this.vx += (inputDir * maxSpeed - this.vx) * 0.36;
+                this.facing = inputDir > 0 ? 1 : -1;
+            } else {
+                this.vx *= 0.72;
+                if (Math.abs(this.vx) < 0.2) this.vx = 0;
+            }
+        } else {
+            this.vx *= 0.85;
+        }
+
+        // Gravitasi
+        this.vy += GRAVITY;
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Batas Lantai
+        if (this.y >= GROUND_Y) {
+            this.y = GROUND_Y;
+            this.vy = 0;
+            this.onGround = true;
+        }
+
+        // Batas Dinding Lapangan
+        const minX = FIELD_LEFT + 35;
+        const maxX = FIELD_RIGHT - 35;
+        if (this.x < minX) { this.x = minX; this.vx = 0; }
+        if (this.x > maxX) { this.x = maxX; this.vx = 0; }
+
+        // Penentuan State Animasi
+        if (game.goalPauseTimer > 0) {
+            const playerScored = game.lastScorer === 'PLAYER';
+            if (this.isPlayer) {
+                this.state = playerScored ? 'CELEBRATE' : 'LOSE';
+            } else {
+                this.state = !playerScored ? 'CELEBRATE' : 'LOSE';
+            }
+        } else if (this.stunTimer > 0) {
+            this.state = 'STUN';
+        } else if (this.kickTimer > 0) {
+            this.state = 'KICK';
+        } else if (!this.onGround) {
+            this.state = 'JUMP';
+        } else if (Math.abs(this.vx) > 0.8) {
+            this.state = 'RUN';
+        } else {
+            this.state = 'IDLE';
+        }
+    }
+
+    getHeadCenter() {
+        const bounce = (this.state === 'RUN') ? Math.abs(Math.sin(this.animTime * 2)) * 5 :
+                       (this.state === 'IDLE') ? Math.sin(this.animTime) * 2 : 0;
+        return {
+            x: this.x,
+            y: this.y - (this.bodyHeight + this.headRadius - 6 + bounce) * this.scale
+        };
+    }
+
+    getKickFootPos() {
+        const kickExt = this.kickTimer > 0 ? Math.sin((this.kickTimer / 14) * Math.PI) * 34 * this.scale : 0;
+        return {
+            x: this.x + this.facing * (14 * this.scale + kickExt),
+            y: this.y - 12 * this.scale - (kickExt * 0.45)
+        };
+    }
+
+    draw(ctx) {
+        ctx.save();
+
+        // Bayangan Karakter di Rumput
+        const heightRatio = Math.max(0.3, 1 - (GROUND_Y - this.y) / 300);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * heightRatio})`;
+        ctx.beginPath();
+        ctx.ellipse(this.x, GROUND_Y + 4, 34 * this.scale * heightRatio, 9 * heightRatio, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Efek Transparan Ghost Dash
+        if (this.isPlayer && game.activePower === 'GHOST_DASH') {
+            ctx.globalAlpha = 0.65;
+        }
+
+        // Aura Magnet Bola
+        if (this.isPlayer && game.activePower === 'BALL_MAGNET') {
+            ctx.strokeStyle = 'rgba(236, 72, 153, 0.6)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.arc(this.x, this.y - 45, 95 - ((this.animTime * 25) % 55), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Aura Mega Jump jika aktif
+        if (this.isPlayer && game.activePower === 'MEGA_JUMP') {
+            ctx.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y - 45, 52 + Math.sin(this.animTime * 3) * 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Efek Beku pada AI
+        if (this.freezeTimer > 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(this.x - 42, this.y - 105, 84, 108, 16);
+            ctx.fill();
+        }
+
+        // Terapkan Skala Karakter di sekitar titik kaki (this.x, this.y)
+        ctx.translate(this.x, this.y);
+        ctx.scale(this.scale, this.scale);
+        ctx.translate(-this.x, -this.y);
+
+        const headPos = {
+            x: this.x,
+            y: this.y - this.bodyHeight - this.headRadius + 6 - (
+                (this.state === 'RUN') ? Math.abs(Math.sin(this.animTime * 2)) * 5 :
+                (this.state === 'IDLE') ? Math.sin(this.animTime) * 2 : 0
+            )
+        };
+        const runSwing = this.state === 'RUN' ? Math.sin(this.animTime * 2.2) * 14 : 0;
+
+        // 1. KAKI BELAKANG & SEPATU
+        this.drawShoe(ctx, this.x - this.facing * 8 - runSwing, this.y - 10, false);
+
+        // 2. BADAN KECIL (JERSEY KARTUN)
+        const bodyY = this.y - this.bodyHeight - 8;
+        ctx.fillStyle = this.primaryColor;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(this.x - 16, bodyY, 32, 26, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Garis Stripe Jersey
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(this.x - 4, bodyY + 2, 8, 22);
+
+        // Celana Pendek
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(this.x - 15, bodyY + 18, 30, 12, 5);
+        ctx.fill();
+
+        // 3. TANGAN KECIL
+        const armAngle = this.state === 'CELEBRATE' ? -2.3 :
+                         this.state === 'JUMP' ? -1.8 :
+                         (runSwing * 0.05);
+        ctx.save();
+        ctx.translate(this.x, bodyY + 8);
+        ctx.rotate(armAngle * this.facing);
+        ctx.fillStyle = this.skinColor;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-5, 0, 10, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. KAKI DEPAN / MENENDANG & SEPATU
+        if (this.kickTimer > 0) {
+            const kickExt = Math.sin((this.kickTimer / 14) * Math.PI) * 34;
+            this.drawShoe(ctx, this.x + this.facing * (14 + kickExt), this.y - 12 - (kickExt * 0.45), true, this.facing * -0.5);
+        } else {
+            this.drawShoe(ctx, this.x + this.facing * 8 + runSwing, this.y - 10, true);
+        }
+
+        // 5. KEPALA BESAR (CHIBI / BOBBLEHEAD)
+        ctx.save();
+        ctx.translate(headPos.x, headPos.y);
+        if (this.state === 'STUN') {
+            ctx.rotate(Math.sin(this.animTime * 4) * 0.25);
+        }
+
+        // Bentuk Kepala
+        ctx.fillStyle = this.skinColor;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.headRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rambut / Ikat Kepala Kartun
+        ctx.fillStyle = this.hairColor;
+        ctx.beginPath();
+        ctx.arc(0, -6, this.headRadius + 1, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ikat Kepala (Headband)
+        ctx.fillStyle = this.primaryColor;
+        ctx.fillRect(-this.headRadius + 2, -14, (this.headRadius - 2) * 2, 8);
+
+        // Wajah & Mata Ekspresif
+        const eyeOffsetX = this.facing * 12;
+        this.drawFace(ctx, eyeOffsetX);
+
+        ctx.restore();
+        ctx.restore();
+    }
+
+    drawShoe(ctx, x, y, isFront, angle = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = isFront ? '#facc15' : '#eab308';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-12, -8, 26, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pul Sepatu
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-8, 6, 4, 3);
+        ctx.fillRect(4, 6, 4, 3);
+        ctx.restore();
+    }
+
+    drawFace(ctx, offsetX) {
+        // Mata Kiri & Kanan
+        const eyeX1 = offsetX - 7;
+        const eyeX2 = offsetX + 9;
+        const eyeY = -2;
+
+        if (this.state === 'STUN' || this.state === 'LOSE') {
+            // Mata Silang (X X)
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            [eyeX1, eyeX2].forEach(ex => {
+                ctx.beginPath();
+                ctx.moveTo(ex - 4, eyeY - 4);
+                ctx.lineTo(ex + 4, eyeY + 4);
+                ctx.moveTo(ex + 4, eyeY - 4);
+                ctx.lineTo(ex - 4, eyeY + 4);
+                ctx.stroke();
+            });
+        } else {
+            // Bola Mata Putih Besar
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            [eyeX1, eyeX2].forEach(ex => {
+                ctx.beginPath();
+                ctx.ellipse(ex, eyeY, 6.5, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Pupil
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(ex + this.facing * 2, eyeY, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+            });
+
+            // Alis Tegas
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(eyeX1 - 5, eyeY - 10);
+            ctx.lineTo(eyeX1 + 5, eyeY - 7);
+            ctx.moveTo(eyeX2 - 5, eyeY - 7);
+            ctx.lineTo(eyeX2 + 5, eyeY - 10);
+            ctx.stroke();
+        }
+
+        // Mulut Ekspresif
+        ctx.fillStyle = '#991b1b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (this.state === 'CELEBRATE' || this.state === 'KICK') {
+            ctx.arc(offsetX + 1, 14, 8, 0, Math.PI, false);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (this.state === 'LOSE' || this.state === 'STUN') {
+            ctx.arc(offsetX + 1, 19, 7, Math.PI, 0, false);
+            ctx.stroke();
+        } else {
+            ctx.arc(offsetX + 1, 12, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+        }
+    }
+}
+
+// ============================================================================
+// 5. SISTEM BOLA & FISIKA
+// ============================================================================
+class Ball {
+    constructor() {
+        this.radius = 22;
+        this.reset();
+    }
+
+    reset() {
+        this.x = V_WIDTH / 2;
+        this.y = 240;
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = 0;
+        this.rotation = 0;
+        this.effect = 'NONE'; // NONE, FIRE, LIGHTNING, FREEZE, MEGA
+        this.effectTimer = 0;
+    }
+
+    applyEffect(effectName, durationFrames = 180) {
+        this.effect = effectName;
+        this.effectTimer = durationFrames;
+    }
+
+    update() {
+        if (this.effectTimer > 0) {
+            this.effectTimer--;
+            if (this.effectTimer <= 0) {
+                this.effect = 'NONE';
+            }
+        }
+
+        // Gravitasi & hambatan udara seimbang agar bola mudah dikontrol
+        this.vy += GRAVITY * 0.85;
+        this.vx *= 0.992;
+
+        // Efek lengkung melayang pada TORNADO_CURVE
+        if (this.effect === 'TORNADO') {
+            this.vy += Math.sin(Date.now() * 0.022) * 0.65;
+            this.vx += 0.14;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.rotation += this.vx * 0.045;
+
+        // Partikel Jejak Bola Spesial
+        if (this.effect !== 'NONE' && Math.random() < 0.75) {
+            const pColor = this.effect === 'FIRE' ? '#f97316' :
+                           this.effect === 'LIGHTNING' ? '#fde047' :
+                           this.effect === 'FREEZE' ? '#38bdf8' :
+                           this.effect === 'TORNADO' ? '#2dd4bf' : '#c084fc';
+            game.particles.push(new Particle(
+                this.x + (Math.random() - 0.5) * 18,
+                this.y + (Math.random() - 0.5) * 18,
+                -this.vx * 0.2,
+                (Math.random() - 0.5) * 2,
+                pColor,
+                this.effect === 'MEGA' ? 12 : 8,
+                18
+            ));
+        }
+
+        // Pantulan Lantai Rumput
+        if (this.y + this.radius >= GROUND_Y) {
+            this.y = GROUND_Y - this.radius;
+            if (Math.abs(this.vy) > 2.5) {
+                sound.playBounce();
+            }
+            this.vy = -this.vy * 0.76;
+            this.vx *= 0.95;
+        }
+
+        // Pantulan Langit-langit Virtual
+        if (this.y - this.radius < 45) {
+            this.y = 45 + this.radius;
+            this.vy = Math.abs(this.vy) * 0.7;
+        }
+
+        // Deteksi Tiang Gawang Atas (Mistar Gawang Kiri & Kanan)
+        this.checkCrossbarCollision(FIELD_LEFT, GOAL_TOP_Y);
+        this.checkCrossbarCollision(FIELD_RIGHT, GOAL_TOP_Y);
+
+        // Deteksi Gol atau Dinding Samping
+        if (!game.isGoalScored) {
+            // Masuk Gawang Kiri (AI Mencetak Gol)
+            if (this.x - this.radius < FIELD_LEFT - 18 && this.y > GOAL_TOP_Y) {
+                game.onGoalScored('AI');
+                return;
+            }
+            // Masuk Gawang Kanan (Pemain Mencetak Gol)
+            if (this.x + this.radius > FIELD_RIGHT + 18 && this.y > GOAL_TOP_Y) {
+                game.onGoalScored('PLAYER');
+                return;
+            }
+        } else {
+            // Tahan bola di dalam jaring gawang selama selebrasi agar tidak memantul keluar/masuk lagi
+            this.vx *= 0.7;
+            this.vy *= 0.8;
+        }
+
+        // Pantulan Dinding Luar di Atas Gawang
+        if (this.x - this.radius < FIELD_LEFT && this.y <= GOAL_TOP_Y) {
+            this.x = FIELD_LEFT + this.radius;
+            this.vx = Math.abs(this.vx) * 0.8;
+            sound.playBounce();
+        }
+        if (this.x + this.radius > FIELD_RIGHT && this.y <= GOAL_TOP_Y) {
+            this.x = FIELD_RIGHT - this.radius;
+            this.vx = -Math.abs(this.vx) * 0.8;
+            sound.playBounce();
+        }
+
+        // Batas Jaring Belakang Gawang saat Gol
+        if (this.x - this.radius < FIELD_LEFT - GOAL_WIDTH + 10) {
+            this.x = FIELD_LEFT - GOAL_WIDTH + 10 + this.radius;
+            this.vx *= -0.3;
+        }
+        if (this.x + this.radius > FIELD_RIGHT + GOAL_WIDTH - 10) {
+            this.x = FIELD_RIGHT + GOAL_WIDTH - 10 - this.radius;
+            this.vx *= -0.3;
+        }
+    }
+
+    checkCrossbarCollision(postX, postY) {
+        const dx = this.x - postX;
+        const dy = this.y - postY;
+        const dist = Math.hypot(dx, dy);
+        const postRadius = 10;
+        if (dist < this.radius + postRadius) {
+            const nx = dx / (dist || 1);
+            const ny = dy / (dist || 1);
+            this.x = postX + nx * (this.radius + postRadius + 1);
+            this.y = postY + ny * (this.radius + postRadius + 1);
+            const dot = this.vx * nx + this.vy * ny;
+            this.vx = (this.vx - 2 * dot * nx) * 0.85;
+            this.vy = (this.vy - 2 * dot * ny) * 0.85;
+            sound.playBounce();
+        }
+    }
+
+    drawShadow(ctx) {
+        const height = Math.max(0, GROUND_Y - (this.y + this.radius));
+        const scale = Math.max(0.25, 1 - height / 450);
+        const alpha = Math.max(0.1, 0.4 * scale);
+        ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(this.x, GROUND_Y + 4, this.radius * 1.15 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Aura Efek Spesial pada Bola
+        if (this.effect !== 'NONE') {
+            const glowColor = this.effect === 'FIRE' ? 'rgba(249, 115, 22, 0.55)' :
+                              this.effect === 'LIGHTNING' ? 'rgba(250, 204, 21, 0.65)' :
+                              this.effect === 'FREEZE' ? 'rgba(56, 189, 248, 0.6)' :
+                              this.effect === 'TORNADO' ? 'rgba(20, 184, 166, 0.6)' :
+                              'rgba(168, 85, 247, 0.65)';
+            ctx.fillStyle = glowColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, this.radius + 12 + Math.sin(Date.now() * 0.02) * 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.rotate(this.rotation);
+
+        // Badan Bola Putih
+        ctx.fillStyle = this.effect === 'FREEZE' ? '#e0f2fe' : '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pola Segi Lima Bola Klasik Kartun
+        ctx.fillStyle = this.effect === 'FIRE' ? '#ea580c' :
+                        this.effect === 'FREEZE' ? '#0284c7' : '#1e293b';
+        for (let i = 0; i < 5; i++) {
+            const ang = (i * Math.PI * 2) / 5;
+            const px = Math.cos(ang) * 11;
+            const py = Math.sin(ang) * 11;
+            ctx.beginPath();
+            ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+}
+
+// ============================================================================
+// 6. KONTROLER UTAMA GAME & ARENA STADION
+// ============================================================================
+class SoccerGame {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.state = 'MENU'; // MENU, PLAYING, ENDED
+
+        this.player = new Character(true);
+        this.ai = new Character(false);
+        this.ball = new Ball();
+        this.particles = [];
+
+        this.playerScore = 0;
+        this.aiScore = 0;
+        this.matchSeconds = 0;
+        this.lastTick = 0;
+        this.goalPauseTimer = 0;
+        this.isGoalScored = false;
+        this.lastScorer = null;
+        this.screenShake = 0;
+
+        // Sistem Kekuatan Spesial Berbasis Waktu
+        this.powerCycleTimer = 0;
+        this.powerChargeTarget = 10; // Muncul tiap 10 detik
+        this.activePower = null;
+        this.activePowerTimer = 0;
+        this.powerQueue = [];
+
+        // Pengaturan & AI
+        this.showTouch = true;
+        this.aiDifficulty = 'SEDANG'; // MUDAH, SEDANG, SULIT
+        this.aiSpeed = 5.9;
+        this.aiReactionCooldown = 0;
+
+        // Status Input
+        this.keys = { left: false, right: false, jump: false, kick: false };
+
+        // Penonton Stadion Kartun (Pre-generated agar 60 FPS ringan)
+        this.crowd = this.generateCrowd();
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+    }
+
+    generateCrowd() {
+        const fans = [];
+        const colors = ['#f43f5e', '#3b82f6', '#eab308', '#22c55e', '#a855f7', '#f97316'];
+        for (let row = 0; row < 3; row++) {
+            for (let x = 80; x < V_WIDTH - 80; x += 34) {
+                fans.push({
+                    x: x + (row % 2) * 14,
+                    y: 350 + row * 38,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        return fans;
+    }
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+    }
+
+    startMatch() {
+        sound.init();
+        this.playerScore = 0;
+        this.aiScore = 0;
+        this.matchSeconds = 0;
+        this.goalPauseTimer = 0;
+        this.isGoalScored = false;
+        this.activePower = null;
+        this.activePowerTimer = 0;
+        this.powerCycleTimer = 3; // Kekuatan pertama cepat muncul di awal
+        this.particles = [];
+
+        this.aiSpeed = this.aiDifficulty === 'MUDAH' ? 4.8 :
+                       this.aiDifficulty === 'SULIT' ? 7.0 : 5.9;
+
+        this.player.resetPosition();
+        this.ai.resetPosition();
+        this.ball.reset();
+
+        this.updateScoreUI();
+        this.state = 'PLAYING';
+
+        document.getElementById('menuModal').classList.add('hidden');
+        document.getElementById('endModal').classList.add('hidden');
+        document.getElementById('hudLayer').classList.remove('hidden');
+        document.getElementById('touchControls').style.display = this.showTouch ? 'flex' : 'none';
+
+        sound.startBGM();
+    }
+
+    onGoalScored(scorer) {
+        if (this.isGoalScored) return; // Cegah gol ganda dalam satu kejadian
+        this.isGoalScored = true;
+        this.goalPauseTimer = 95; // ~1.6 detik selebrasi sebelum kick-off ulang
+        this.lastScorer = scorer;
+        this.screenShake = 14;
+        sound.playGoal();
+
+        if (scorer === 'PLAYER') {
+            this.playerScore++;
+            this.showBanner('GOOOOL! KAMU +1', '#4ade80');
+        } else {
+            this.aiScore++;
+            this.showBanner('GOL UNTUK AI!', '#f87171');
+        }
+
+        this.updateScoreUI();
+
+        // Konfeti Perayaan Gol
+        for (let i = 0; i < 45; i++) {
+            const colors = ['#fde047', '#38bdf8', '#f43f5e', '#4ade80', '#ffffff'];
+            this.particles.push(new Particle(
+                this.ball.x,
+                this.ball.y,
+                (Math.random() - 0.5) * 16,
+                (Math.random() - 0.8) * 15,
+                colors[i % colors.length],
+                10,
+                55,
+                'star'
+            ));
+        }
+    }
+
+    checkMatchEnd() {
+        if (this.playerScore >= WIN_SCORE || this.aiScore >= WIN_SCORE) {
+            this.state = 'ENDED';
+            sound.stopBGM();
+            const playerWon = this.playerScore >= WIN_SCORE;
+            const endTitle = document.getElementById('endTitle');
+            const endSub = document.getElementById('endSubtitle');
+
+            if (playerWon) {
+                endTitle.textContent = 'YOU WIN! 🏆';
+                endTitle.style.color = '#16a34a';
+                sound.playWin();
+            } else {
+                endTitle.textContent = 'GAME OVER 😢';
+                endTitle.style.color = '#dc2626';
+                sound.playLose();
+            }
+            endSub.textContent = `Skor Akhir: ${this.playerScore} - ${this.aiScore}`;
+            document.getElementById('endModal').classList.remove('hidden');
+            return true;
+        }
+        return false;
+    }
+
+    showBanner(text, color = '#fde047') {
+        const banner = document.getElementById('centerBanner');
+        banner.textContent = text;
+        banner.style.color = color;
+        banner.classList.add('show');
+        clearTimeout(this.bannerTimeout);
+        this.bannerTimeout = setTimeout(() => {
+            banner.classList.remove('show');
+        }, 1400);
+    }
+
+    updateScoreUI() {
+        document.getElementById('playerScore').textContent = this.playerScore;
+        document.getElementById('aiScore').textContent = this.aiScore;
+    }
+
+    updatePowerupSystem(dt) {
+        const pill = document.getElementById('powerupPill');
+        const iconEl = document.getElementById('powerupIcon');
+        const nameEl = document.getElementById('powerupName');
+        const barEl = document.getElementById('powerupBar');
+
+        if (this.activePower) {
+            this.activePowerTimer -= dt;
+            const powerObj = SPECIAL_POWERS.find(p => p.id === this.activePower);
+            const pct = Math.max(0, (this.activePowerTimer / powerObj.duration) * 100);
+            barEl.style.width = `${pct}%`;
+
+            if (this.activePowerTimer <= 0) {
+                this.activePower = null;
+                pill.classList.remove('active');
+            }
+        } else {
+            this.powerCycleTimer += dt;
+            const pct = Math.min(100, (this.powerCycleTimer / this.powerChargeTarget) * 100);
+            iconEl.textContent = '🔋';
+            nameEl.textContent = 'MENGISI KEKUATAN...';
+            barEl.style.width = `${pct}%`;
+
+            if (this.powerCycleTimer >= this.powerChargeTarget) {
+                this.powerCycleTimer = 0;
+                if (this.powerQueue.length === 0) {
+                    this.powerQueue = [...SPECIAL_POWERS].sort(() => Math.random() - 0.5);
+                }
+                const chosen = this.powerQueue.pop();
+                this.activePower = chosen.id;
+                this.activePowerTimer = chosen.duration;
+
+                pill.classList.add('active');
+                iconEl.textContent = chosen.icon;
+                nameEl.textContent = chosen.name;
+                sound.playPowerActivate();
+                this.showBanner(`${chosen.icon} ${chosen.name} AKTIF!`, chosen.color);
+            }
+        }
+    }
+
+    updateAI() {
+        if (this.isGoalScored || this.goalPauseTimer > 0) return 0;
+
+        this.aiReactionCooldown--;
+        if (this.aiReactionCooldown <= 0) {
+            this.aiReactionCooldown = this.aiDifficulty === 'SULIT' ? 4 :
+                                      this.aiDifficulty === 'MUDAH' ? 12 : 7;
+
+            const ballX = this.ball.x;
+            const ballY = this.ball.y;
+            const aiX = this.ai.x;
+            const distToBall = ballX - aiX;
+
+            // Mode Bertahan vs Menyerang
+            const ballDangerouslyClose = ballX > V_WIDTH * 0.62;
+            const targetX = ballDangerouslyClose ? Math.min(FIELD_RIGHT - 55, ballX + 26) : ballX + 28;
+
+            if (Math.abs(targetX - aiX) > 14) {
+                this.aiDesiredDir = targetX > aiX ? 1 : -1;
+            } else {
+                this.aiDesiredDir = 0;
+            }
+
+            // AI Melompat jika bola melambung di atasnya
+            if (Math.abs(distToBall) < 110 && ballY < GROUND_Y - 125 && ballY > GROUND_Y - 290) {
+                if (Math.random() < 0.72) {
+                    this.ai.jump(false);
+                }
+            }
+
+            // AI Menendang saat bola dalam jangkauan di depannya
+            if (distToBall < 15 && distToBall > -75 && Math.abs(ballY - (this.ai.y - 35)) < 68) {
+                this.ai.facing = -1;
+                if (this.ai.kick(false)) {
+                    this.handleKickCollision(this.ai);
+                }
+            }
+        }
+        return this.aiDesiredDir || 0;
+    }
+
+    handleKickCollision(char) {
+        const foot = char.getKickFootPos();
+        const dx = this.ball.x - foot.x;
+        const dy = this.ball.y - foot.y;
+        const dist = Math.hypot(dx, dy);
+        const kickReach = this.ball.radius + 44 * char.scale;
+
+        if (dist < kickReach) {
+            let kickPowerX = char.facing * 15.5;
+            let kickPowerY = -8.5;
+            let isSuper = false;
+
+            if (char.isPlayer && this.activePower) {
+                if (this.activePower === 'FIRE_KICK') {
+                    kickPowerX = char.facing * 22.0;
+                    kickPowerY = -7.0;
+                    this.ball.applyEffect('FIRE');
+                    this.screenShake = 8;
+                    isSuper = true;
+                } else if (this.activePower === 'LIGHTNING_SHOT') {
+                    kickPowerX = char.facing * 26.0;
+                    kickPowerY = -4.5;
+                    this.ball.applyEffect('LIGHTNING');
+                    this.screenShake = 10;
+                    isSuper = true;
+                } else if (this.activePower === 'FREEZE_BALL') {
+                    kickPowerX = char.facing * 17.5;
+                    kickPowerY = -8.0;
+                    this.ball.applyEffect('FREEZE');
+                    isSuper = true;
+                } else if (this.activePower === 'MEGA_SHOT') {
+                    kickPowerX = char.facing * 24.5;
+                    kickPowerY = -9.5;
+                    this.ball.applyEffect('MEGA');
+                    this.screenShake = 15;
+                    this.particles.push(new Particle(this.ball.x, this.ball.y, 0, 0, '#c084fc', 55, 25, 'ring'));
+                    isSuper = true;
+                } else if (this.activePower === 'TORNADO_CURVE') {
+                    kickPowerX = char.facing * 18.5;
+                    kickPowerY = -11.5;
+                    this.ball.applyEffect('TORNADO', 210);
+                    this.screenShake = 7;
+                    isSuper = true;
+                } else if (this.activePower === 'SHOCKWAVE') {
+                    kickPowerX = char.facing * 19.5;
+                    kickPowerY = -8.0;
+                    this.screenShake = 14;
+                    this.particles.push(new Particle(char.x, char.y - 35, 0, 0, '#f59e0b', 95, 24, 'ring'));
+                    // Mentalin AI jika berada di dekat pemain
+                    if (Math.abs(this.ai.x - char.x) < 340) {
+                        this.ai.vx = 18;
+                        this.ai.vy = -10;
+                        this.ai.stunTimer = 42;
+                        this.showBanner('💣 AI TERPENTAL!', '#f59e0b');
+                    }
+                    isSuper = true;
+                }
+            }
+
+            this.ball.vx = kickPowerX;
+            this.ball.vy = kickPowerY;
+            sound.playKick(isSuper);
+
+            for (let i = 0; i < 10; i++) {
+                this.particles.push(new Particle(
+                    this.ball.x,
+                    this.ball.y,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8,
+                    '#ffffff',
+                    7,
+                    16
+                ));
+            }
+        }
+    }
+
+    resolveCollisions() {
+        // 1. Sundulan Kepala Pemain & AI dengan Bola
+        [this.player, this.ai].forEach(char => {
+            const head = char.getHeadCenter();
+            const scaledHeadR = char.headRadius * char.scale;
+            const dx = this.ball.x - head.x;
+            const dy = this.ball.y - head.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = this.ball.radius + scaledHeadR;
+
+            if (dist < minDist) {
+                const nx = dx / (dist || 1);
+                const ny = dy / (dist || 1);
+                this.ball.x = head.x + nx * (minDist + 1);
+                this.ball.y = head.y + ny * (minDist + 1);
+
+                const relVx = this.ball.vx - char.vx;
+                const relVy = this.ball.vy - char.vy;
+                const speed = Math.hypot(relVx, relVy);
+                const bounceForce = Math.max(7.5, speed * 0.85);
+
+                this.ball.vx = nx * bounceForce + char.vx * 0.65;
+                this.ball.vy = ny * bounceForce - 2.5;
+                sound.playBounce();
+
+                // Jika bola FREEZE mengenai AI
+                if (!char.isPlayer && this.ball.effect === 'FREEZE') {
+                    char.freezeTimer = 150;
+                    this.showBanner('❄️ AI MEMBEKU!', '#38bdf8');
+                }
+            }
+
+            // Tabrakan Badan dengan Bola
+            const bodyCenterY = char.y - 20 * char.scale;
+            const scaledBodyR = 20 * char.scale;
+            const bdx = this.ball.x - char.x;
+            const bdy = this.ball.y - bodyCenterY;
+            const bdist = Math.hypot(bdx, bdy);
+            if (bdist < this.ball.radius + scaledBodyR) {
+                const nx = bdx / (bdist || 1);
+                this.ball.x = char.x + nx * (this.ball.radius + scaledBodyR + 2);
+                this.ball.vx = nx * 6 + char.vx * 0.5;
+                if (!char.isPlayer && this.ball.effect === 'FREEZE') {
+                    char.freezeTimer = 150;
+                }
+            }
+        });
+
+        // 2. Dorongan Antar Karakter (Dilewati saat GHOST_DASH aktif agar bisa menembus AI)
+        if (this.activePower !== 'GHOST_DASH') {
+            const minCharDist = 28 * this.player.scale + 28 * this.ai.scale;
+            const charDx = this.ai.x - this.player.x;
+            const charDy = Math.abs(this.ai.y - this.player.y);
+            if (Math.abs(charDx) < minCharDist && charDy < 65 * this.player.scale) {
+                const overlap = minCharDist - Math.abs(charDx);
+                const dir = charDx >= 0 ? 1 : -1;
+                this.player.x -= dir * (overlap * 0.5);
+                this.ai.x += dir * (overlap * 0.5);
+            }
+        }
+    }
+
+    update(dt) {
+        if (this.state !== 'PLAYING') return;
+
+        if (this.screenShake > 0) this.screenShake--;
+
+        // Jeda Selebrasi Gol
+        if (this.isGoalScored || this.goalPauseTimer > 0) {
+            this.goalPauseTimer--;
+            this.player.update(0);
+            this.ai.update(0);
+            this.ball.update();
+            if (this.goalPauseTimer <= 0) {
+                this.isGoalScored = false;
+                if (!this.checkMatchEnd()) {
+                    this.player.resetPosition();
+                    this.ai.resetPosition();
+                    this.ball.reset();
+                }
+            }
+        } else {
+            // Update Timer Pertandingan
+            this.matchSeconds += dt;
+            const mins = String(Math.floor(this.matchSeconds / 60)).padStart(2, '0');
+            const secs = String(Math.floor(this.matchSeconds % 60)).padStart(2, '0');
+            document.getElementById('matchTimer').textContent = `${mins}:${secs}`;
+
+            this.updatePowerupSystem(dt);
+
+            // Efek Tarikan Magnet Bola jika BALL_MAGNET aktif
+            if (this.activePower === 'BALL_MAGNET') {
+                const targetX = this.player.x + this.player.facing * 32;
+                const targetY = this.player.y - 30;
+                const dx = targetX - this.ball.x;
+                const dy = targetY - this.ball.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 15 && dist < 440) {
+                    this.ball.vx += (dx / dist) * 0.65;
+                    this.ball.vy += (dy / dist) * 0.55;
+                }
+            }
+
+            // Input Pemain
+            let pDir = 0;
+            if (this.keys.left) pDir -= 1;
+            if (this.keys.right) pDir += 1;
+            if (this.keys.jump) {
+                this.player.jump(this.activePower === 'MEGA_JUMP');
+            }
+            if (this.keys.kick) {
+                if (this.player.kick(this.activePower === 'MEGA_SHOT')) {
+                    this.handleKickCollision(this.player);
+                }
+            }
+
+            const aiDir = this.updateAI();
+
+            this.player.update(pDir);
+            this.ai.update(aiDir);
+            this.ball.update();
+            this.resolveCollisions();
+        }
+
+        // Update Partikel
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            this.particles[i].update();
+            if (this.particles[i].life <= 0) {
+                this.particles.splice(i, 1);
+            }
+        }
+    }
+
+    drawStadium(ctx) {
+        // 1. Langit Cerah & Awan Kartun
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        skyGrad.addColorStop(0, '#0284c7');
+        skyGrad.addColorStop(0.55, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+        // Awan Bergerak Lembut
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        const cloudShift = (Date.now() * 0.015) % (V_WIDTH + 300);
+        [150, 560, 980].forEach((cx, idx) => {
+            const x = ((cx + cloudShift) % (V_WIDTH + 300)) - 150;
+            const y = 90 + idx * 35;
+            ctx.beginPath();
+            ctx.arc(x, y, 36, 0, Math.PI * 2);
+            ctx.arc(x + 32, y - 10, 42, 0, Math.PI * 2);
+            ctx.arc(x + 68, y, 34, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 2. Menara Lampu Stadion Kiri & Kanan
+        [165, V_WIDTH - 165].forEach(lx => {
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(lx - 8, 135, 16, 230);
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(lx - 38, 105, 76, 42, 8);
+            ctx.fill();
+
+            // Sorot Lampu Stadion
+            ctx.fillStyle = '#fef08a';
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < 4; c++) {
+                    ctx.beginPath();
+                    ctx.arc(lx - 24 + c * 16, 118 + r * 16, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        });
+
+        // 3. Tribun Stadion & Penonton Kartun
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(40, 320, V_WIDTH - 80, 190, 24);
+        ctx.fill();
+
+        const wave = Date.now() * 0.006;
+        this.crowd.forEach(fan => {
+            const jumpY = Math.sin(wave + fan.phase) * (this.goalPauseTimer > 0 ? 10 : 3);
+            ctx.fillStyle = fan.color;
+            ctx.beginPath();
+            ctx.arc(fan.x, fan.y + jumpY, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(fan.x, fan.y - 12 + jumpY, 7, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Papan Iklan Pinggir Lapangan
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(40, 485, V_WIDTH - 80, 38);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 18px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★ MINI SOCCER BATTLE ★   ARCADE CHAMPIONSHIP   ★ FIRST TO 5 GOALS WINS ★', V_WIDTH / 2, 510);
+
+        // 4. Lapangan Rumput Hijau Cerah Berpola
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(0, 520, V_WIDTH, V_HEIGHT - 520);
+
+        // Garis Belang Rumput
+        const stripeCount = 10;
+        const stripeW = (FIELD_RIGHT - FIELD_LEFT) / stripeCount;
+        for (let i = 0; i < stripeCount; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#16a34a';
+            ctx.fillRect(FIELD_LEFT + i * stripeW, 522, stripeW, GROUND_Y - 522 + 28);
+        }
+
+        // Garis Lapangan Putih & Lingkaran Tengah
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(FIELD_LEFT, 535, FIELD_RIGHT - FIELD_LEFT, 85);
+
+        // Garis Tengah
+        ctx.beginPath();
+        ctx.moveTo(V_WIDTH / 2, 535);
+        ctx.lineTo(V_WIDTH / 2, 620);
+        ctx.stroke();
+
+        // Lingkaran Tengah Perspektif
+        ctx.beginPath();
+        ctx.ellipse(V_WIDTH / 2, 578, 75, 22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    drawGoals(ctx) {
+        // Gawang Kiri (Milik Pemain) & Gawang Kanan (Milik AI)
+        [
+            { x: FIELD_LEFT - GOAL_WIDTH, isLeft: true },
+            { x: FIELD_RIGHT, isLeft: false }
+        ].forEach(g => {
+            ctx.save();
+
+            // Jaring Gawang
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fillRect(g.x, GOAL_TOP_Y, GOAL_WIDTH, GOAL_HEIGHT);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let nx = g.x; nx <= g.x + GOAL_WIDTH; nx += 16) {
+                ctx.moveTo(nx, GOAL_TOP_Y);
+                ctx.lineTo(nx, GROUND_Y);
+            }
+            for (let ny = GOAL_TOP_Y; ny <= GROUND_Y; ny += 18) {
+                ctx.moveTo(g.x, ny);
+                ctx.lineTo(g.x + GOAL_WIDTH, ny);
+            }
+            ctx.stroke();
+
+            // Rangka Tiang Gawang Putih Tebal
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            if (g.isLeft) {
+                ctx.moveTo(FIELD_LEFT, GROUND_Y);
+                ctx.lineTo(FIELD_LEFT, GOAL_TOP_Y);
+                ctx.lineTo(g.x, GOAL_TOP_Y + 12);
+                ctx.lineTo(g.x, GROUND_Y);
+            } else {
+                ctx.moveTo(FIELD_RIGHT, GROUND_Y);
+                ctx.lineTo(FIELD_RIGHT, GOAL_TOP_Y);
+                ctx.lineTo(g.x + GOAL_WIDTH, GOAL_TOP_Y + 12);
+                ctx.lineTo(g.x + GOAL_WIDTH, GROUND_Y);
+            }
+            ctx.stroke();
+
+            // Outline Hitam Kartun Tiang
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.restore();
+        });
+    }
+
+    render() {
+        const ctx = this.ctx;
+        const cw = this.canvas.width;
+        const ch = this.canvas.height;
+
+        ctx.save();
+        // Skala Otomatis Agar Seluruh Lapangan Selalu Terlihat Penuh di HP maupun PC
+        const scaleX = cw / V_WIDTH;
+        const scaleY = ch / V_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+        const offsetX = (cw - V_WIDTH * scale) / 2;
+        const offsetY = (ch - V_HEIGHT * scale) / 2;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, cw, ch);
+
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+
+        // Efek Getar Layar saat Tendangan Super / Gol
+        if (this.screenShake > 0) {
+            ctx.translate(
+                (Math.random() - 0.5) * this.screenShake,
+                (Math.random() - 0.5) * this.screenShake
+            );
+        }
+
+        this.drawStadium(ctx);
+        this.ball.drawShadow(ctx);
+        this.player.draw(ctx);
+        this.ai.draw(ctx);
+        this.ball.draw(ctx);
+        this.drawGoals(ctx);
+
+        this.particles.forEach(p => p.draw(ctx));
+
+        ctx.restore();
+    }
+
+    bindInputs() {
+        // Kontrol Keyboard PC
+        window.addEventListener('keydown', (e) => {
+            const code = e.code;
+            if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = true;
+            if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = true;
+            if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') {
+                e.preventDefault();
+                if (!this.keys.jump && this.state === 'PLAYING') {
+                    this.player.jump(this.activePower === 'MEGA_JUMP');
+                }
+                this.keys.jump = true;
+            }
+            if (code === 'KeyJ' || code === 'KeyK') {
+                if (!this.keys.kick && this.state === 'PLAYING') {
+                    if (this.player.kick(this.activePower === 'MEGA_SHOT')) {
+                        this.handleKickCollision(this.player);
+                    }
+                }
+                this.keys.kick = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const code = e.code;
+            if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = false;
+            if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = false;
+            if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') this.keys.jump = false;
+            if (code === 'KeyJ' || code === 'KeyK') this.keys.kick = false;
+        });
+
+        // Kontrol Multitouch & Mouse untuk Tombol Layar HP
+        const bindTouchBtn = (id, keyName, immediateAction = null) => {
+            const btn = document.getElementById(id);
+            const press = (e) => {
+                e.preventDefault();
+                sound.init();
+                if (!this.keys[keyName] && immediateAction && this.state === 'PLAYING') {
+                    immediateAction();
+                }
+                this.keys[keyName] = true;
+                btn.classList.add('pressed');
+            };
+            const release = (e) => {
+                e.preventDefault();
+                this.keys[keyName] = false;
+                btn.classList.remove('pressed');
+            };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        };
+
+        bindTouchBtn('btnLeft', 'left');
+        bindTouchBtn('btnRight', 'right');
+        bindTouchBtn('btnJump', 'jump', () => {
+            this.player.jump(this.activePower === 'MEGA_JUMP');
+        });
+        bindTouchBtn('btnKick', 'kick', () => {
+            if (this.player.kick(this.activePower === 'MEGA_SHOT')) {
+                this.handleKickCollision(this.player);
+            }
+        });
+
+        // Tombol Menu & Modal
+        document.getElementById('btnStartGame').addEventListener('click', () => this.startMatch());
+        document.getElementById('btnPlayAgain').addEventListener('click', () => this.startMatch());
+
+        document.getElementById('btnBackToMenu').addEventListener('click', () => {
+            this.state = 'MENU';
+            sound.stopBGM();
+            document.getElementById('endModal').classList.add('hidden');
+            document.getElementById('hudLayer').classList.add('hidden');
+            document.getElementById('menuModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnOpenSettings').addEventListener('click', () => {
+            document.getElementById('menuModal').classList.add('hidden');
+            document.getElementById('settingsModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseSettings').addEventListener('click', () => {
+            document.getElementById('settingsModal').classList.add('hidden');
+            document.getElementById('menuModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnOpenGuide').addEventListener('click', () => {
+            document.getElementById('menuModal').classList.add('hidden');
+            document.getElementById('guideModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseGuide').addEventListener('click', () => {
+            document.getElementById('guideModal').classList.add('hidden');
+            document.getElementById('menuModal').classList.remove('hidden');
+        });
+
+        // Pengaturan Audio, Tombol Sentuh & Kesulitan AI
+        const btnMute = document.getElementById('btnMute');
+        const toggleAudioBtn = document.getElementById('toggleAudioSetting');
+        const syncAudioUI = () => {
+            btnMute.textContent = sound.muted ? '🔇' : '🔊';
+            toggleAudioBtn.textContent = sound.muted ? 'MATI' : 'AKTIF';
+            toggleAudioBtn.classList.toggle('off', sound.muted);
+        };
+        btnMute.addEventListener('click', () => { sound.toggleMute(); syncAudioUI(); });
+        toggleAudioBtn.addEventListener('click', () => { sound.toggleMute(); syncAudioUI(); });
+
+        const toggleTouchBtn = document.getElementById('toggleTouchSetting');
+        toggleTouchBtn.addEventListener('click', () => {
+            this.showTouch = !this.showTouch;
+            toggleTouchBtn.textContent = this.showTouch ? 'TAMPIL' : 'SEMBUNYI';
+            toggleTouchBtn.classList.toggle('off', !this.showTouch);
+        });
+
+        const diffLevels = ['MUDAH', 'SEDANG', 'SULIT'];
+        const toggleDiffBtn = document.getElementById('toggleDifficultySetting');
+        toggleDiffBtn.addEventListener('click', () => {
+            const nextIdx = (diffLevels.indexOf(this.aiDifficulty) + 1) % diffLevels.length;
+            this.aiDifficulty = diffLevels[nextIdx];
+            toggleDiffBtn.textContent = this.aiDifficulty;
+        });
+
+        // Mode Layar Penuh (Fullscreen)
+        document.getElementById('btnFullscreen').addEventListener('click', () => {
+            const container = document.getElementById('game-container');
+            if (!document.fullscreenElement) {
+                if (container.requestFullscreen) container.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            }
+        });
+    }
+}
+
+// ============================================================================
+// 7. INISIALISASI & GAME LOOP 60 FPS
+// ============================================================================
+const game = new SoccerGame();
+let lastFrameTime = 0;
+let accumulator = 0;
+const FIXED_STEP = 1 / 60;
+
+function gameLoop(timestamp) {
+    if (!lastFrameTime) lastFrameTime = timestamp;
+    const frameTime = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+    lastFrameTime = timestamp;
+    accumulator += frameTime;
+
+    while (accumulator >= FIXED_STEP) {
+        game.update(FIXED_STEP);
+        accumulator -= FIXED_STEP;
+    }
+
+    game.render();
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+    game.resize();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="bal-balan" defer></script></body>
+</html>
