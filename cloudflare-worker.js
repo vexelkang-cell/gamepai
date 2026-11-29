@@ -690,7 +690,6 @@ export default {
           if(bot.memory?.knownSafe?.includes(p.id))score-=1000;
           if(mode==="attack"&&p.role==="werewolf")score-=10000;
           if(mode==="guard"&&p.id===bot.memory?.lastGuardTarget)score-=100;
-          if(mode==="guard"&&p.role!=="werewolf")score+=2;
           if(mode==="attack"&&p.role!=="werewolf")score+=4;
           return {p,score};
         }).sort((a,b)=>b.score-a.score);
