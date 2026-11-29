@@ -443,6 +443,34 @@ async function generateWeeklyFireflyFacts(env, referenceDate = new Date()) {
   return {weekStart,count:generated.length};
 }
 
+
+// VEXEL QUIZ: pengaturan urutan dan pengacakan tetap per peserta.
+function quizShuffle(values){
+  const out=[...values];
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+  return out;
+}
+async function quizPlayerOrder(env,code,playerId,questions,mode){
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_player_orders (room_code TEXT NOT NULL, player_id TEXT NOT NULL, question_order_json TEXT NOT NULL, option_orders_json TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
+  let saved=await env.DB.prepare("SELECT question_order_json AS questionOrder,option_orders_json AS optionOrders FROM quiz_player_orders WHERE room_code=? AND player_id=?").bind(code,playerId).first();
+  if(!saved){
+    const questionOrder=mode==="random"?quizShuffle(questions.map((_,i)=>i)):questions.map((_,i)=>i);
+    const optionOrders=questions.map(q=>mode==="random"?quizShuffle((q.options||[]).map((_,i)=>i)):(q.options||[]).map((_,i)=>i));
+    const now=new Date().toISOString();
+    await env.DB.prepare("INSERT OR IGNORE INTO quiz_player_orders(room_code,player_id,question_order_json,option_orders_json,created_at) VALUES(?,?,?,?,?)").bind(code,playerId,JSON.stringify(questionOrder),JSON.stringify(optionOrders),now).run();
+    saved=await env.DB.prepare("SELECT question_order_json AS questionOrder,option_orders_json AS optionOrders FROM quiz_player_orders WHERE room_code=? AND player_id=?").bind(code,playerId).first();
+  }
+  return {questionOrder:JSON.parse(saved.questionOrder),optionOrders:JSON.parse(saved.optionOrders)};
+}
+function quizPresentQuestion(all,order,index,includeKey=false){
+  const originalIndex=order.questionOrder[index],q=all[originalIndex];
+  if(!q)return null;
+  const optionOrder=order.optionOrders[originalIndex]||q.options.map((_,i)=>i);
+  const result={index,question:q.question,options:optionOrder.map(i=>q.options[i])};
+  if(includeKey){result.correct=optionOrder.indexOf(Number(q.correct));result.explanation=String(q.explanation||q.explain||"");}
+  return result;
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     if (!env.DB) return;
@@ -1005,6 +1033,8 @@ export default {
             if(!ownedClass)return response({error:"Kelas tidak ditemukan atau bukan milik akun guru ini."},403,origin);
           }
           const durationMinutes=null;
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
+          const questionOrderMode=String(body.questionOrder||"ordered")==="random"?"random":"ordered";
           const allowedGameModes=["race","attack","plane"];
           const gameMode=allowedGameModes.includes(String(body.gameMode||""))?String(body.gameMode):"race";
           const pack=await env.DB.prepare("SELECT id FROM quiz_question_bank WHERE id=?").bind(packId).first();
@@ -1024,6 +1054,7 @@ export default {
             }catch(e){ if(attempt===5) throw e; }
           }
           if(!saved) return response({error:"Kode room belum berhasil dibuat. Coba lagi."},503,origin);
+          await env.DB.prepare("INSERT INTO quiz_room_settings(room_code,question_order) VALUES(?,?)").bind(code,questionOrderMode).run();
           const playerId="qp_"+randomString(12);
 
           await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(playerId,code,hostName,"host",hostToken,now,now).run();
@@ -1067,6 +1098,10 @@ export default {
           if(!room) return response({error:"Room tidak ditemukan."},404,origin);
           const pack=room.packId?await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId).first():null;
           const allQuestions=JSON.parse(pack?.questions_json||"[]");
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
+          const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
+          const questionOrderMode=setting?.questionOrder==="random"?"random":"ordered";
+          room.questionOrder=questionOrderMode;
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
@@ -1078,11 +1113,13 @@ export default {
           const myCompleted=viewer.role==="player"&&myProgress>=allQuestions.length;
           const myScore=Number(me?.score||0);
           let questions=[];
-          if(room.status==="started"&&viewer.role==="player"&&!myCompleted&&allQuestions[myProgress]){
-            const q=allQuestions[myProgress];
-            questions=[{index:myProgress,question:q.question,options:q.options}];
+          if(viewer.role==="player"){
+            const order=await quizPlayerOrder(env,code,viewer.id,allQuestions,questionOrderMode);
+            if(room.status==="started"&&!myCompleted&&myProgress<allQuestions.length)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
+            if(room.status==="completed")questions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
+          }else if(room.status==="completed"){
+            questions=allQuestions.map((q,i)=>({index:i,question:q.question,options:q.options,correct:Number(q.correct),explanation:String(q.explanation||q.explain||"")}));
           }
-          if(room.status==="completed") questions=allQuestions.map((q,i)=>({index:i,question:q.question,options:q.options,correct:Number(q.correct),explanation:String(q.explanation||q.explain||"")}));
           const answerCount=people.filter(p=>p.role==="player").reduce((sum,p)=>sum+Number(p.answeredCount||0),0);
           return response({success:true,room,questions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,viewerRole:viewer.role},200,origin);
         }
@@ -1104,12 +1141,17 @@ export default {
           if(member.status!=="started"||member.submittedAt)return response({error:"Kuis sudah selesai untuk akun ini."},409,origin);
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
           const all=JSON.parse(pack?.questions_json||"[]");
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
+          const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
+          const mode=setting?.questionOrder==="random"?"random":"ordered";
+          const order=await quizPlayerOrder(env,code,member.id,all,mode);
           const progress=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
-          const index=Number(progress?.total||0),q=all[index];
+          const index=Number(progress?.total||0),originalIndex=order.questionOrder[index],q=all[originalIndex];
           if(!q)return response({error:"Seluruh soal sudah dikerjakan."},409,origin);
+          const optionOrder=order.optionOrders[originalIndex]||q.options.map((_,i)=>i);
           const selected=Number(body.answer);
           if(!Number.isInteger(selected)||selected<0||selected>=q.options.length)return response({error:"Pilihan jawaban tidak valid."},400,origin);
-          const now=new Date().toISOString(),correct=selected===Number(q.correct)?1:0;
+          const now=new Date().toISOString(),correct=optionOrder[selected]===Number(q.correct)?1:0;
           const saved=await env.DB.prepare("INSERT INTO quiz_question_answers(id,room_code,player_id,question_index,selected_option,is_correct,submitted_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(room_code,player_id,question_index) DO NOTHING").bind("qa_"+randomString(12),code,member.id,index,selected,correct,now).run();
           if(!saved.meta?.changes)return response({error:"Jawaban soal ini sudah tersimpan. Soal berikutnya sedang dimuat."},409,origin);
           const nextProgress=index+1;
@@ -1129,7 +1171,7 @@ export default {
           }
           await notifyQuizRoom(env,code,completed?"player_completed":"answer_submitted");
           if(roomCompleted)await notifyQuizRoom(env,code,"completed");
-          const nextQuestion=!completed&&all[nextProgress]?{index:nextProgress,question:all[nextProgress].question,options:all[nextProgress].options}:null;
+          const nextQuestion=!completed&&nextProgress<all.length?quizPresentQuestion(all,order,nextProgress,false):null;
           const correctCount=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,member.id).first();
           return response({success:true,saved:true,progress:nextProgress,total:all.length,completed,score,roomCompleted,isCorrect:!!correct,correctCount:Number(correctCount?.total||0),nextQuestion},200,origin);
         }
