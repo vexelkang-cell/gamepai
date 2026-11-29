@@ -686,7 +686,8 @@ export default {
               const ranked=wwRank(bot,alive,"attack").filter(x=>x.p.role!=="werewolf");
               if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
             } else if(bot.role==="bodyguard"){
-              const ranked=wwRank(bot,alive,"guard");
+              const guardPool=alive.filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget);
+              const ranked=wwRank(bot,guardPool,"guard");
               if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
             } else if(bot.role==="seer"){
               const candidates=alive.filter(p=>p.id!==bot.id&&!bot.memory.inspected.includes(p.id));
