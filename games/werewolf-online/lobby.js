@@ -26,7 +26,7 @@
     document.body.appendChild(overlay);
   }
   function showLoading(message){
-    ensureLoadingUI();if(loadingHideTimer){clearTimeout(loadingHideTimer);loadingHideTimer=null;}
+    ensureLoadingUI();if(loadingHideTimer){clearTimeout(loadingHideTimer);loadingHideTimer=null;hideLoading();}
     loadingCount++;const label=$("ww-loading-message");if(label)label.textContent=message||"Memproses...";$("ww-loading-overlay")?.classList.add("ww-visible");
   }
   function hideLoading(){
