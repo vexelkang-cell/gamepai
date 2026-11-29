@@ -21,6 +21,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < cloudflare-worker.js
+          node --check games/werewolf-online/lobby.js
+
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:
