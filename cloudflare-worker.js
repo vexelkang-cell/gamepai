@@ -694,6 +694,7 @@ export default {
           if(mode==="attack"&&p.role!=="werewolf")score+=4;
           return {p,score};
         }).sort((a,b)=>b.score-a.score);
+        const wwPick = ranked => {if(!ranked.length)return null;const best=ranked[0].score;const tied=ranked.filter(x=>x.score===best);return tied[Math.floor(Math.random()*tied.length)]?.p||null;};
         const wwBotNight = game => {
           const alive=wwAlive(game);
           game.nightActions={};
@@ -703,12 +704,12 @@ export default {
               if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
             } else if(bot.role==="bodyguard"){
               const guardPool=alive.filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget);
-              const ranked=wwRank(bot,guardPool,"guard");
-              if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
+              const ranked=wwRank(bot,guardPool,"guard"),target=wwPick(ranked);
+              if(target)game.nightActions[bot.id]=target.id;
             } else if(bot.role==="seer"){
               const candidates=alive.filter(p=>p.id!==bot.id&&!bot.memory.inspected.includes(p.id));
               const ranked=wwRank(bot,candidates,"suspect");
-              const target=ranked[0]?.p;
+              const target=wwPick(ranked);
               if(target){bot.memory.inspected.push(target.id);(target.role==="werewolf"?bot.memory.knownWolves:bot.memory.knownSafe).push(target.id);game.nightActions[bot.id]=target.id;}
             }
           }
@@ -719,7 +720,8 @@ export default {
             const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
             const ranked=wwRank(bot,candidates,"suspect");
             if(!ranked.length)continue;
-            const target=ranked[0].p;
+            const target=wwPick(ranked);
+            if(!target)continue;
             game.votes[bot.id]=target.id;
             if(bot.role==="seer"&&bot.memory.knownWolves.includes(target.id)){
               wwPush(game,"chat",bot.name+": Aku punya hasil penerawangan. "+target.name+" adalah Werewolf.",{});
@@ -755,7 +757,7 @@ export default {
               if(victim.role==="diseased"){game.wolvesFasting=true;wwPush(game,"system","Werewolf terkena racun dan tidak dapat menyerang pada malam berikutnya.");}
               if(victim.role==="hunter"){
                 const targets=wwAlive(game).filter(p=>p.id!==victim.id);
-                const target=targets.sort((a,b)=>Number(victim.memory?.suspicions?.[b.id]||0)-Number(victim.memory?.suspicions?.[a.id]||0)||Number(b.role==="werewolf")-Number(a.role==="werewolf"))[0];
+                const target=targets.sort((a,b)=>Number(victim.memory?.suspicions?.[b.id]||0)-Number(victim.memory?.suspicions?.[a.id]||0))[0];
                 if(target){target.alive=false;wwPush(game,"system","🏹 Hunter membalas sebelum gugur dan menembak "+target.name+". Perannya: "+target.role+".");}
               }
             }
@@ -785,6 +787,16 @@ export default {
           if(sorted.length&&(!sorted[1]||sorted[0][1]>sorted[1][1])){
             const executed=game.players.find(p=>p.id===sorted[0][0]);
             if(executed){
+              const voteSnapshot={...game.votes};
+              for(const bot of wwAlive(game).filter(p=>p.isAI)){
+                for(const [voterId,targetId] of Object.entries(voteSnapshot)){
+                  if(voterId===bot.id)continue;
+                  const voter=game.players.find(p=>p.id===voterId);
+                  if(!voter)continue;
+                  const delta=targetId===executed.id?(executed.role==="werewolf"?-3:2):0;
+                  if(delta)bot.memory.suspicions[voterId]=Number(bot.memory.suspicions[voterId]||0)+delta;
+                }
+              }
               executed.alive=false;
               wwPush(game,"system","⚖️ "+executed.name+" mendapat suara terbanyak dan dieksekusi. Perannya: "+executed.role+".");
               if(executed.role==="hunter"){
