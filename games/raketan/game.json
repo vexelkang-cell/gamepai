@@ -1,0 +1,10 @@
+{
+  "name": "Raketan",
+  "category": "Olahraga",
+  "categories": [
+    "Olahraga"
+  ],
+  "description": "Main bulu tangkis melawan Ai",
+  "image": "games/raketan/__vexel/cover.jpg",
+  "emoji": "🎮"
+}
