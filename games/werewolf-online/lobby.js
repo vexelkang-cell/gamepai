@@ -90,10 +90,10 @@
           const role = document.createElement("span");
           role.className = "px-1.5 py-0.5 rounded bg-" + (player.isHost ? "amber-500/20 text-amber-300" : "emerald-500/20 text-emerald-300") + " text-[9px] font-bold";
           role.textContent = player.isHost ? "HOST" : "PEMAIN";
-          const online = document.createElement("span");
-          online.className = "px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 text-[9px] font-bold";
-          online.textContent = "ONLINE";
-          tags.append(role, online);
+          const ready = document.createElement("span");
+          ready.className = "px-1.5 py-0.5 rounded " + (player.isReady ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400") + " text-[9px] font-bold";
+          ready.textContent = player.isReady ? "SIAP" : "BELUM SIAP";
+          tags.append(role, ready);
           details.append(name, tags);
           slot.append(avatar, details);
           if (player.id === state.selfId) {
@@ -126,13 +126,17 @@
     });
     const roleSummary = $("lobby-role-summary");
     if (roleSummary && roleSummary.parentElement) roleSummary.parentElement.classList.add("hidden");
+    const readyCount = players.filter(p => p.isReady).length;
+    const gameActive = state.room && state.room.status === "active";
     const start = $("btn-start-game");
     if (start) {
-      start.disabled = true;
-      start.classList.add("opacity-60");
-      start.textContent = me && me.isHost ? "FITUR MULAI PERMAINAN MENYUSUL" : "MENUNGGU HOST MEMULAI";
-      start.onclick = () => notify("Lobby online sudah aktif. Sistem pertandingan akan diaktifkan pada tahap berikutnya.");
+      start.disabled = !me || gameActive || count < 5;
+      start.classList.toggle("opacity-60", start.disabled);
+      start.textContent = gameActive ? "DESA TELAH DIBUKA" : (me && me.isReady ? "BATAL SIAP" : "MULAI MASUK DESA");
+      start.onclick = () => setReadyState(!(me && me.isReady));
     }
+    const readyInfo = $("lobby-ready-info");
+    if (readyInfo) readyInfo.textContent = gameActive ? "Semua pemain siap. Desa telah dibuka!" : (count < 5 ? `Menunggu minimal 5 pemain (${count}/5).` : `${readyCount}/${count} pemain sudah siap. Menunggu semua pemain menekan Mulai Masuk Desa.`);
     const messages = Array.isArray(state.messages) ? state.messages : [];
     for (const msg of messages) {
       if (Number(msg.id) > lastChatId) {
@@ -211,8 +215,16 @@
     if (status) status.textContent = "1 Room Permanen • Kapasitas 12 Pemain";
     notify("Kamu telah keluar dari room.");
   };
+  async function setReadyState(ready) {
+    try {
+      const state = await request("/werewolf/ready", { method: "POST", body: JSON.stringify({ ready }) });
+      renderState(state);
+      if (state.room && state.room.status === "active") notify("Semua pemain siap! Desa dibuka.");
+    } catch (error) { notify(error.message); }
+  }
   window.startOnlineGame = function () {
-    notify("Lobby sudah aktif. Sistem pertandingan akan dikerjakan setelah fitur room selesai diuji.");
+    const button = $("btn-start-game");
+    if (button) button.click();
   };
   window.addEventListener("beforeunload", () => {
     // Tidak menghapus pemain saat tab tertutup; heartbeat server akan mengatur status koneksi.
