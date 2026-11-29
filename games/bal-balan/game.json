@@ -1,0 +1,10 @@
+{
+  "name": "Bal Balan",
+  "category": "Olahraga",
+  "categories": [
+    "Olahraga"
+  ],
+  "description": "Main bola yuk",
+  "image": "games/bal-balan/__vexel/cover.jpg",
+  "emoji": "🎮"
+}
