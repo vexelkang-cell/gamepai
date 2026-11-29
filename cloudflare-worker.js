@@ -633,12 +633,13 @@ export default {
             const id = "wwp_" + randomString(12);
             // Batch D1 menjadikan pembuatan pemain dan klaim Host satu transaksi.
             // Klaim bersyarat pada singleton: hanya satu permintaan paralel yang menang.
-            await env.DB.batch([
-              env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen,is_ready) VALUES(?,?,?,?,?,?,?,0)").bind(id,nickname,avatar,sessionToken,"player",now,now),
-              env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0"),
-              env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=? WHERE id=1 AND host_player_id IS NULL").bind(id),
+            const joinBatch=await env.DB.batch([
+              env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen,is_ready) SELECT ?,?,?,?,?,?,?,0 WHERE (SELECT COUNT(*) FROM werewolf_lobby_players WHERE last_seen>=?) < ?").bind(id,nickname,avatar,sessionToken,"player",now,now,activeSince,capacity),
+              env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0 WHERE EXISTS(SELECT 1 FROM werewolf_lobby_players WHERE id=?)").bind(id),
+              env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=? WHERE id=1 AND host_player_id IS NULL AND EXISTS(SELECT 1 FROM werewolf_lobby_players WHERE id=?)").bind(id,id),
               env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END")
             ]);
+            if(Number(joinBatch?.[0]?.meta?.changes||0)===0)return response({error:"Slot manusia baru saja diambil pemain lain. Room sudah penuh."},409,origin);
           }
           const humanCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM werewolf_lobby_players WHERE last_seen>=?").bind(activeSince).first();
           await env.DB.prepare("UPDATE werewolf_lobby_settings SET bot_count=MIN(bot_count,MAX(0,capacity-?)) WHERE id=1").bind(Number(humanCount?.total||0)).run();
