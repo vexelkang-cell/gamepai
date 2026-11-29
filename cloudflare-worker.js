@@ -493,7 +493,7 @@ export default {
     await env.DB.prepare("DELETE FROM quiz_assignment_attempts WHERE assignment_id IN (SELECT id FROM quiz_assignments WHERE due_at IS NOT NULL AND due_at <= ?)").bind(archiveCutoff).run();
     await env.DB.prepare("DELETE FROM quiz_assignments WHERE due_at IS NOT NULL AND due_at <= ?").bind(archiveCutoff).run();
     // Minggu 17.00 UTC = Senin 00.00 WIB: buat 50 fakta baru.
-    if (controller.cron === "0 17 * * 0") {
+    if (controller.cron === "0 17 * * 7") {
       const result = await generateWeeklyFireflyFacts(env, new Date(controller.scheduledTime || Date.now()));
       console.log("VEXEL FIREFLY weekly facts refreshed:", JSON.stringify(result));
     }
