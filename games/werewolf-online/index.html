@@ -109,7 +109,7 @@
             animation: shrinkProgressBar 2.8s linear forwards;
         }
     </style>
-<style>#btn-add-ai,#screen-lobby button[onclick^="fillLobbyWithAI"],#screen-lobby button[onclick="clearAllAIBots()"]{display:none!important}</style>\n</head>
+</head>
 <body class="bg-gothic-night min-h-screen flex flex-col justify-between transition-colors duration-700">
 
     <!-- ==================== TOP NAVBAR ==================== -->
@@ -271,20 +271,20 @@
                                 Memuat / 12 Pemain
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400 mt-1">Kamu adalah <strong class="text-amber-400">Pemilik Room (Host)</strong>. Semua pemain bergabung di satu lobby permanen. Host akan mengelola ruang tunggu.</p>
+                        <p class="text-xs text-slate-400 mt-1">Pemain pertama yang masuk menjadi Host. Host mengatur kapasitas room dan bot pengisi slot kosong.</p>
                     </div>
 
-                    <!-- Host Action Buttons -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="addSingleAIBot()" id="btn-add-ai" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs shadow-lg transition flex items-center gap-1.5">
-                            🤖 + Tambah AI Bot
-                        </button>
-                        <button onclick="fillLobbyWithAI(8)" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition">
-                            ⚡ Isi 8 Pemain
-                        </button>
-                        <button onclick="fillLobbyWithAI(15)" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition">
-                            🔥 Isi Penuh (15)
-                        </button>
+                    <!-- Pengaturan khusus Host -->
+                    <div id="host-room-controls" class="hidden w-full sm:w-auto flex flex-wrap items-center gap-2">
+                        <label class="text-[11px] text-slate-400">Kapasitas
+                            <select id="room-capacity" onchange="saveRoomSettings()" class="ml-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white">
+                                <option value="5">5 pemain</option><option value="6">6 pemain</option><option value="7">7 pemain</option><option value="8">8 pemain</option><option value="9">9 pemain</option><option value="10">10 pemain</option><option value="11">11 pemain</option><option value="12" selected>12 pemain</option>
+                            </select>
+                        </label>
+                        <button onclick="changeLobbyBots(1)" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">🤖 + Bot</button>
+                        <button onclick="changeLobbyBots(-1)" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs">− Bot</button>
+                        <button onclick="fillLobbyMinimum()" class="px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">⚡ Penuhi min. 5</button>
+                        <button onclick="clearLobbyBots()" class="px-3 py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-200 font-bold text-xs">Hapus Bot</button>
                     </div>
                 </div>
 
