@@ -131,6 +131,12 @@ hr{border-color:rgba(5,67,91,.12)}
 <div class="wrap">
 <header class="top"><a class="back" id="backToGames" href="/">← KEMBALI</a><div class="brand">VEXEL <span>QUIZ</span></div><a class="btn make-question-top" id="makeQuestions" href="/vexel-quiz/guru/soal/">＋ Buat Soal Baru</a></header>
 <div id="homePanel">
+<section class="card" id="teacherRoomsCard" style="margin-bottom:16px">
+ <div class="heading"><div><div class="eyebrow">AKSES CEPAT</div><h2>🎮 Room Permainan Anda</h2></div><button class="btn secondary" id="refreshTeacherRooms" type="button">↻ SEGARKAN</button></div>
+ <p class="sub">Room yang sudah dibuat tetap bisa dibuka kembali meskipun Anda tidak sengaja keluar dari halaman permainan.</p>
+ <div id="teacherRoomsStatus" class="sub" role="status">Memeriksa room tersimpan...</div>
+ <div id="teacherRoomsList" class="room-list"></div>
+</section>
 <section class="card question-menu-card assignment-menu-card">
  <div class="question-menu-copy"><div class="eyebrow">PEMBERIAN TUGAS</div><h2>📚 Tugaskan Siswa</h2><p class="sub">Pilih paket soal dari Bank Soal yang sudah dibuat, lalu tugaskan kepada siswa.</p></div>
  <a class="btn question-menu-button" id="assignStudents" href="/vexel-quiz/guru/tugas/">TUGASKAN SISWA</a>
@@ -444,6 +450,64 @@ hr{border-color:rgba(5,67,91,.12)}
   window.addEventListener("pageshow",function(){
     if(!dialogOpen)dialog.classList.remove("show");
   });
+})();
+</script>
+<script>
+/* ROOM ANDA — pulihkan room host dari penyimpanan perangkat dan akun guru. */
+(function(){
+ const API="https://vexel-games-uploader.vexelkang.workers.dev";
+ const SESSION_KEY="vexelQuizLobbySession";
+ const SAVED_KEY="vexelQuizSavedHostRooms";
+ const $=id=>document.getElementById(id);
+ const status=$("teacherRoomsStatus"),list=$("teacherRoomsList"),refresh=$("refreshTeacherRooms");
+ if(!status||!list||!refresh)return;
+ function readSaved(){try{return JSON.parse(localStorage.getItem(SAVED_KEY)||"[]").filter(x=>x&&x.code&&x.token)}catch{return []}}
+ function saveSaved(items){const seen=new Set();const clean=[];for(const x of items){const code=String(x.code||"").toUpperCase();if(!code||!x.token||seen.has(code))continue;seen.add(code);clean.push({code,token:x.token,role:"host"});if(clean.length>=50)break;}try{localStorage.setItem(SAVED_KEY,JSON.stringify(clean))}catch{}return clean}
+ function addCredential(x){if(!x||!x.code||!x.token)return;saveSaved([x,...readSaved()])}
+ function render(rooms){
+  list.innerHTML="";
+  if(!rooms.length){status.textContent="Belum ada room yang tersimpan. Room baru akan otomatis muncul di sini.";return;}
+  status.textContent=rooms.length+" room tersimpan • Room yang sudah dimulai tetap dapat dibuka kembali.";
+  rooms.forEach(room=>{
+   const item=document.createElement("div");item.className="room-item";
+   const meta=document.createElement("div");meta.className="room-meta";
+   const name=document.createElement("strong");name.textContent=room.roomName||"Room VEXEL QUIZ";
+   const detail=document.createElement("small");
+   const state=room.status==="waiting"?"Menunggu":room.status==="completed"?"Selesai":"Sedang berlangsung";
+   detail.textContent=(room.classLevel||"")+(room.subject?" • "+room.subject:"")+" • "+state+" • "+Number(room.playerCount||0)+" murid";
+   const code=document.createElement("div");code.className="room-code";code.textContent=room.code;
+   const open=document.createElement("button");open.className="btn";open.type="button";open.textContent="LANJUTKAN ROOM";
+   open.addEventListener("click",()=>{sessionStorage.setItem(SESSION_KEY,JSON.stringify({code:room.code,token:room.token,role:"host"}));location.href="/vexel-quiz/guru/tugas/bermain/room/";});
+   meta.append(name,detail);item.append(meta,code,open);list.append(item);
+  });
+ }
+ async function load(){
+  refresh.disabled=true;status.textContent="Memuat daftar room...";
+  const accountToken=localStorage.getItem("vexel_player_session")||"";
+  const current=(()=>{try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null")}catch{return null}})();
+  let saved=readSaved();if(current&&current.role==="host")saved=saveSaved([current,...saved]);
+  if(!accountToken){
+   render(saved.map(x=>({code:x.code,token:x.token,roomName:"Room tersimpan",status:"waiting",playerCount:0})));
+   status.textContent=saved.length?"Login akun guru diperlukan untuk memuat nama dan status room. Anda tetap bisa membuka room tersimpan.":"Silakan login akun guru agar daftar Room Anda dapat dipulihkan.";
+   refresh.disabled=false;return;
+  }
+  try{
+   if(saved.length){
+    await fetch(API+"/quiz/claim-rooms",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accountToken},body:JSON.stringify({rooms:saved})});
+   }
+   const response=await fetch(API+"/quiz/my-rooms",{headers:{Authorization:"Bearer "+accountToken},cache:"no-store"});
+   const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||"Daftar room gagal dimuat.");
+   const rooms=data.rooms||[];
+   saveSaved([...rooms.map(r=>({code:r.code,token:r.token})),...saved]);
+   render(rooms);
+   if(!rooms.length&&saved.length)status.textContent="Room tersimpan belum terhubung ke akun ini. Periksa akun guru yang sedang digunakan.";
+  }catch(e){
+   render(saved.map(x=>({code:x.code,token:x.token,roomName:"Room tersimpan",status:"waiting",playerCount:0})));
+   status.textContent=(saved.length?"Daftar server belum tersedia; room tersimpan masih bisa dibuka. ":"")+e.message;
+  }finally{refresh.disabled=false;}
+ }
+ refresh.addEventListener("click",load);
+ load();
 })();
 </script>
 </body>
