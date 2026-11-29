@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Werewolf: Malam Berdarah (Pass & Play)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090b10;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-fantasy {
+            font-family: 'Cinzel', serif;
+        }
+        /* Animasi Kartu 3D */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Latar Atmosferik */
+        .bg-moonlight {
+            background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 45%, #07090e 100%);
+        }
+        .bg-bloodmoon {
+            background: radial-gradient(circle at 50% 0%, #450a0a 0%, #1c0a0e 50%, #090b10 100%);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 28px rgba(239, 68, 68, 0.65); }
+        }
+        .glow-red {
+            animation: pulseGlow 2.5s infinite;
+        }
+    </style>
+</head>
+<body class="bg-moonlight min-h-screen flex flex-col justify-between select-none">
+
+    <!-- Header / Navbar -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🐺</span>
+                <div>
+                    <h1 class="font-fantasy font-bold text-lg tracking-wider text-amber-400 leading-none">WEREWOLF</h1>
+                    <p class="text-[11px] text-slate-400 tracking-widest uppercase mt-0.5" id="header-subtitle">Pass & Play • 5-15 Pemain</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSound()" id="btn-sound" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition" title="Suara Efek">
+                    🔊
+                </button>
+                <button onclick="openRulesModal()" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition text-xs font-semibold">
+                    📜 Aturan
+                </button>
+                <button onclick="confirmResetGame()" id="btn-reset-top" class="hidden p-2.5 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-800/60 transition text-xs font-semibold">
+                    ↺ Ulang
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-xl mx-auto px-4 py-5 flex flex-col">
+
+        <!-- Toast / Message Box (Pengganti alert) -->
+        <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] bg-slate-900 border border-amber-500/60 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 transition-all">
+            <span id="toast-text" class="text-sm font-medium"></span>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-white font-bold px-2">✕</button>
+        </div>
+
+        <!-- ==================== SCREEN 1: SETUP PEMAIN & PERAN ==================== -->
+        <section id="screen-setup" class="space-y-5 animate-fade-in">
+            <!-- Card Daftar Pemain -->
+            <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="font-fantasy text-lg font-bold text-slate-100">1. Daftar Pemain</h2>
+                        <p class="text-xs text-slate-400">Minimal 5 pemain, maksimal 15 pemain.</p>
+                    </div>
+                    <span id="player-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        6 / 15 Pemain
+                    </span>
+                </div>
+
+                <!-- Input Tambah Pemain -->
+                <form onsubmit="handleAddPlayer(event)" class="flex gap-2 mb-3">
+                    <input type="text" id="input-player-name" maxlength="18" placeholder="Ketik nama pemain..." 
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+                    <button type="submit" class="bg-amber-600 hover:bg-amber-500 active:scale-95 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-sm transition shadow-lg">
+                        + Tambah
+                    </button>
+                </form>
+
+                <!-- Aksi Cepat Pemain -->
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button type="button" onclick="quickFillPlayers(8)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                        Isi 8 Contoh
+                    </button>
+                    <button type="button" onclick="quickFillPlayers(12)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                        Isi 12 Contoh
+                    </button>
+                    <button type="button" onclick="quickFillPlayers(15)" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                        Isi 15 Maksimal
+                    </button>
+                </div>
+
+                <!-- List Pemain -->
+                <div id="player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Card Komposisi Peran -->
+            <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="font-fantasy text-lg font-bold text-slate-100">2. Komposisi Kartu Peran</h2>
+                        <p class="text-xs text-slate-400">Sesuaikan peran atau gunakan keseimbangan otomatis.</p>
+                    </div>
+                    <button type="button" onclick="autoBalanceRoles()" class="px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 text-xs font-semibold transition">
+                        ⚖️ Auto-Seimbang
+                    </button>
+                </div>
+
+                <div class="space-y-2.5" id="role-config-list">
+                    <!-- Werewolf -->
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-red-900/40 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🐺</span>
+                            <div>
+                                <div class="font-semibold text-sm text-red-400">Werewolf (Tim Jahat)</div>
+                                <div class="text-[11px] text-slate-400">Memangsa 1 warga setiap malam.</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustRole('werewolf', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+                            <span id="count-werewolf" class="w-6 text-center font-bold text-sm">2</span>
+                            <button type="button" onclick="adjustRole('werewolf', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Seer -->
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🔮</span>
+                            <div>
+                                <div class="font-semibold text-sm text-purple-300">Seer / Penerawang</div>
+                                <div class="text-[11px] text-slate-400">Menerawang 1 pemain tiap malam (Wolf / Bukan).</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustRole('seer', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+                            <span id="count-seer" class="w-6 text-center font-bold text-sm">1</span>
+                            <button type="button" onclick="adjustRole('seer', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Doctor -->
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🛡️</span>
+                            <div>
+                                <div class="font-semibold text-sm text-emerald-300">Doctor / Pelindung</div>
+                                <div class="text-[11px] text-slate-400">Melindungi 1 orang tiap malam dari serangan.</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustRole('doctor', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+                            <span id="count-doctor" class="w-6 text-center font-bold text-sm">1</span>
+                            <button type="button" onclick="adjustRole('doctor', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Hunter -->
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🏹</span>
+                            <div>
+                                <div class="font-semibold text-sm text-amber-300">Hunter / Pemburu</div>
+                                <div class="text-[11px] text-slate-400">Jika mati, bisa menembak 1 pemain lain.</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustRole('hunter', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+                            <span id="count-hunter" class="w-6 text-center font-bold text-sm">0</span>
+                            <button type="button" onclick="adjustRole('hunter', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Tanner -->
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🃏</span>
+                            <div>
+                                <div class="font-semibold text-sm text-pink-300">Tanner / Jester (Netral)</div>
+                                <div class="text-[11px] text-slate-400">Menang sendirian jika dieksekusi voting siang!</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustRole('tanner', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+                            <span id="count-tanner" class="w-6 text-center font-bold text-sm">0</span>
+                            <button type="button" onclick="adjustRole('tanner', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Villager (Auto Remainder) -->
+                    <div class="flex items-center justify-between bg-slate-950/50 border border-slate-800/80 p-3 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🧑‍🌾</span>
+                            <div>
+                                <div class="font-semibold text-sm text-sky-300">Villager / Warga Biasa</div>
+                                <div class="text-[11px] text-slate-400">Otomatis mengisi sisa jumlah pemain.</div>
+                            </div>
+                        </div>
+                        <span id="count-villager" class="px-3 py-1 rounded-lg bg-slate-800 font-bold text-sm text-sky-300">2</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Mulai Game -->
+            <button onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 hover:from-amber-400 hover:to-red-500 text-slate-950 font-fantasy font-black text-lg tracking-wider shadow-xl shadow-red-950/50 active:scale-[0.99] transition">
+                BAGIKAN KARTU & MULAI ➔
+            </button>
+        </section>
+
+        <!-- ==================== SCREEN 2: PEMBAGIAN KARTU (PASS & PLAY) ==================== -->
+        <section id="screen-reveal" class="hidden flex-1 flex flex-col justify-center items-center text-center space-y-6 my-auto">
+            <!-- Layar Oper Perangkat (Privacy Guard) -->
+            <div id="reveal-handoff" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+                <div class="inline-block px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold tracking-wider uppercase">
+                    Pembagian Kartu Rahasia (<span id="reveal-progress">1/6</span>)
+                </div>
+                <div class="space-y-2">
+                    <p class="text-slate-400 text-sm">Berikan perangkat ini kepada:</p>
+                    <h2 id="reveal-player-name" class="font-fantasy text-3xl sm:text-4xl font-black text-white tracking-wide">Nama Pemain</h2>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+                    ⚠️ Pastikan tidak ada pemain lain yang mengintip layar saat kamu membuka kartumu!
+                </div>
+                <button onclick="showSecretCard()" class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base shadow-lg active:scale-95 transition">
+                    👁️ Saya <span id="reveal-btn-name">Pemain</span> — Buka Kartu
+                </button>
+            </div>
+
+            <!-- Layar Kartu Terbuka -->
+            <div id="reveal-card-container" class="hidden w-full space-y-5">
+                <div class="perspective-1000 w-full max-w-sm mx-auto">
+                    <div id="flip-card-inner" class="transform-style-3d relative w-full min-h-[370px] rounded-3xl shadow-2xl">
+                        <!-- Sisi Depan Kartu (Peran) -->
+                        <div id="card-face" class="w-full min-h-[370px] rounded-3xl p-6 flex flex-col justify-between items-center border-2 bg-slate-900 border-amber-500/60 shadow-2xl">
+                            <div class="w-full flex justify-between items-center text-xs font-bold uppercase tracking-wider">
+                                <span id="card-player-label" class="text-slate-400">Pemain</span>
+                                <span id="card-team-badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-200">Tim Warga</span>
+                            </div>
+
+                            <div class="my-4 space-y-3">
+                                <div id="card-icon" class="text-7xl drop-shadow-lg">🐺</div>
+                                <h3 id="card-role-name" class="font-fantasy text-3xl font-black text-white">WEREWOLF</h3>
+                            </div>
+
+                            <div class="w-full space-y-3">
+                                <p id="card-role-desc" class="text-sm text-slate-300 leading-relaxed bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
+                                    Deskripsi peran...
+                                </p>
+                                <!-- Info Rekan Sesama Werewolf -->
+                                <div id="card-wolf-allies" class="hidden p-3 rounded-xl bg-red-950/80 border border-red-700/60 text-xs text-red-200">
+                                    <span class="font-bold block mb-0.5">🐺 Rekan Werewolf-mu:</span>
+                                    <span id="card-wolf-names">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="nextRevealPlayer()" class="w-full max-w-sm mx-auto py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-base shadow-lg active:scale-95 transition">
+                    🙈 Tutup Kartu & Lanjut
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 3: FASE MALAM (PASS & PLAY) ==================== -->
+        <section id="screen-night" class="hidden flex-1 flex flex-col justify-center space-y-5 my-auto">
+            <!-- Sub-layar 3A: Handoff Malam -->
+            <div id="night-handoff" class="bg-slate-900/90 border border-indigo-900/60 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-6">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-950 border border-indigo-700/60 text-indigo-300 text-xs font-bold uppercase tracking-widest">
+                    🌙 Malam Ke-<span id="night-number-label">1</span> • Giliran <span id="night-turn-progress">1/6</span>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-slate-400 text-sm">Semua pemain tutup mata, lalu oper perangkat ke:</p>
+                    <h2 id="night-handoff-name" class="font-fantasy text-3xl sm:text-4xl font-black text-white">Nama Pemain</h2>
+                </div>
+                <p class="text-xs text-slate-400 bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
+                    🤫 Semua pemain hidup mendapat giliran layar malam agar peran rahasia tidak tertebak dari gerakan tangan!
+                </p>
+                <button onclick="openNightAction()" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-base shadow-lg shadow-indigo-950/60 active:scale-95 transition">
+                    🌙 Buka Layar Malam (<span id="night-btn-name">Pemain</span>)
+                </button>
+            </div>
+
+            <!-- Sub-layar 3B: Layar Aksi / Penyamaran Malam -->
+            <div id="night-action-panel" class="hidden bg-slate-900/95 border border-slate-700/80 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span id="night-role-icon" class="text-3xl">🐺</span>
+                        <div>
+                            <h3 id="night-role-title" class="font-fantasy font-bold text-lg text-white">Aksi Malam</h3>
+                            <p id="night-player-subtitle" class="text-xs text-slate-400">Pemain</p>
+                        </div>
+                    </div>
+                    <span id="night-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">Malam 1</span>
+                </div>
+
+                <!-- Instruksi Khusus Peran -->
+                <p id="night-instruction" class="text-sm text-slate-200 leading-relaxed bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
+                    Pilih satu target...
+                </p>
+
+                <!-- Info Tambahan (Misal Rekan Wolf atau Hasil Terawang Seer) -->
+                <div id="night-extra-info" class="hidden p-3.5 rounded-2xl text-sm font-medium"></div>
+
+                <!-- Grid Pilihan Target -->
+                <div id="night-target-grid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Tombol Konfirmasi Giliran Malam -->
+                <button id="btn-confirm-night" onclick="confirmNightTurn()" disabled class="w-full py-3.5 rounded-2xl bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+                    Konfirmasi & Sembunyikan Layar ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 4: TEMBAKAN TERAKHIR HUNTER ==================== -->
+        <section id="screen-hunter" class="hidden flex-1 flex flex-col justify-center my-auto">
+            <div class="bg-amber-950/40 border-2 border-amber-500/70 rounded-3xl p-6 text-center shadow-2xl space-y-5">
+                <div class="text-6xl">🏹</div>
+                <div class="space-y-1">
+                    <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">Kemampuan Terakhir</span>
+                    <h2 class="font-fantasy text-2xl sm:text-3xl font-black text-white mt-2">BALAS DENDAM HUNTER!</h2>
+                    <p class="text-sm text-slate-300">
+                        <strong id="hunter-name-label" class="text-amber-300">Pemain</strong> adalah seorang Hunter yang baru saja gugur! Sebelum mengembuskan napas terakhir, pilih 1 pemain untuk ditembak mati:
+                    </p>
+                </div>
+
+                <div id="hunter-target-grid" class="grid grid-cols-2 gap-2.5 text-left max-h-60 overflow-y-auto">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <button id="btn-confirm-hunter" onclick="confirmHunterShot()" disabled class="w-full py-4 rounded-2xl bg-red-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-red-500 text-white font-bold text-base shadow-lg transition">
+                    💥 Tembak Target Sekarang!
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 5: FASE SIANG & DISKUSI ==================== -->
+        <section id="screen-day" class="hidden space-y-5">
+            <!-- Pengumuman Pagi -->
+            <div class="bg-slate-900/90 border border-amber-500/40 rounded-3xl p-5 shadow-xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                        ☀️ Siang Ke-<span id="day-number-label">1</span>
+                    </span>
+                    <span class="text-xs text-slate-400" id="alive-counter-label">6 Hidup</span>
+                </div>
+                <h2 class="font-fantasy text-xl font-bold text-white">Laporan Kejadian Malam</h2>
+                <div id="morning-report-box" class="space-y-2 text-sm">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Timer Diskusi -->
+            <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-5 text-center shadow-xl space-y-3">
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold">⏱️ Waktu Diskusi & Debat Warga</p>
+                <div id="discussion-timer" class="font-fantasy text-5xl font-black text-amber-400 tracking-wider">
+                    03:00
+                </div>
+                <div class="flex justify-center gap-2">
+                    <button onclick="adjustTimer(-60)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">-1m</button>
+                    <button onclick="toggleTimer()" id="btn-timer-toggle" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold">▶ Mulai Timer</button>
+                    <button onclick="adjustTimer(60)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">+1m</button>
+                    <button onclick="resetTimer()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">↺</button>
+                </div>
+            </div>
+
+            <!-- Status Pemain (Hidup & Mati) -->
+            <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-fantasy text-base font-bold text-slate-200">Status Warga Desa</h3>
+                <div id="day-players-status" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Pilihan Metode Voting -->
+            <div class="bg-slate-900/90 border border-red-900/50 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-fantasy text-base font-bold text-red-400 text-center">⚖️ Eksekusi Voting Siang Hari</h3>
+                <p class="text-xs text-slate-400 text-center">Pilih cara voting setelah waktu diskusi selesai:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button onclick="startQuickVote()" class="p-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-left transition group">
+                        <div class="font-bold text-sm text-amber-300 group-hover:text-amber-200">✋ Voting Cepat (Tunjuk)</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Hitung suara manual, lalu pilih langsung siapa yang digantung.</div>
+                    </button>
+                    <button onclick="startSecretVote()" class="p-3.5 rounded-2xl bg-red-950/70 hover:bg-red-900/70 border border-red-700/60 text-left transition group">
+                        <div class="font-bold text-sm text-red-300 group-hover:text-red-200">🗳️ Voting Rahasia (Oper HP)</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Perangkat dioper agar tiap pemain memilih secara rahasia.</div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 6: FASE VOTING (CEPAT & RAHASIA) ==================== -->
+        <section id="screen-vote" class="hidden flex-1 flex flex-col justify-center my-auto space-y-5">
+            <!-- Sub-layar 6A: Handoff Voting Rahasia -->
+            <div id="vote-handoff" class="hidden bg-slate-900/90 border border-red-800/60 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-6">
+                <div class="inline-block px-3.5 py-1 rounded-full bg-red-500/20 text-red-300 text-xs font-bold uppercase tracking-wider">
+                    🗳️ Voting Rahasia (<span id="vote-turn-progress">1/6</span>)
+                </div>
+                <div class="space-y-2">
+                    <p class="text-slate-400 text-sm">Oper perangkat untuk memberikan suara rahasia ke:</p>
+                    <h2 id="vote-handoff-name" class="font-fantasy text-3xl font-black text-white">Nama Pemain</h2>
+                </div>
+                <button onclick="openSecretVotePanel()" class="w-full py-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold text-base shadow-lg transition">
+                    🗳️ Buka Bilik Suara (<span id="vote-btn-name">Pemain</span>)
+                </button>
+            </div>
+
+            <!-- Sub-layar 6B: Panel Pemilihan Voting -->
+            <div id="vote-panel" class="bg-slate-900/95 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+                <div class="text-center space-y-1">
+                    <span id="vote-mode-badge" class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase">Voting Cepat</span>
+                    <h2 id="vote-panel-title" class="font-fantasy text-xl font-bold text-white pt-1">Siapa yang Akan Dieksekusi?</h2>
+                    <p id="vote-panel-desc" class="text-xs text-slate-400">Pilih pemain dengan suara terbanyak, atau lewati jika seri.</p>
+                </div>
+
+                <div id="vote-target-grid" class="grid grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                    <button onclick="selectSkipVote()" id="btn-skip-vote" class="flex-1 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-semibold text-sm transition">
+                        🏳️ Tidak Ada / Lewati Voting
+                    </button>
+                    <button onclick="confirmVoteChoice()" id="btn-confirm-vote" disabled class="flex-1 py-3.5 rounded-2xl bg-red-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-red-500 text-white font-bold text-sm shadow-lg transition">
+                        ⚖️ Konfirmasi Pilihan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 7: LAYAR KEMENANGAN & LOG ==================== -->
+        <section id="screen-gameover" class="hidden space-y-5 pb-6">
+            <div id="victory-banner" class="rounded-3xl p-6 sm:p-8 text-center border-2 shadow-2xl space-y-3 bg-slate-900 border-amber-500">
+                <div id="victory-icon" class="text-6xl">🏆</div>
+                <div class="text-xs font-bold uppercase tracking-widest text-amber-300">Permainan Berakhir</div>
+                <h2 id="victory-title" class="font-fantasy text-3xl sm:text-4xl font-black text-white">TIM WARGA MENANG!</h2>
+                <p id="victory-desc" class="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+                    Seluruh Werewolf berhasil dimusnahkan dari desa!
+                </p>
+            </div>
+
+            <!-- Pengungkapan Semua Peran -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-fantasy text-lg font-bold text-white">🎭 Identitas Asli Semua Pemain</h3>
+                <div id="gameover-roles-list" class="space-y-2">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Riwayat Kejadian (Game Log) -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-fantasy text-lg font-bold text-white">📜 Kronologi Peristiwa</h3>
+                <div id="gameover-log-list" class="space-y-2 max-h-60 overflow-y-auto text-xs text-slate-300 pr-1">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <button onclick="playAgainKeepPlayers()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-fantasy font-black text-lg shadow-xl transition">
+                🔄 MAIN LAGI (PEMAIN SAMA)
+            </button>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL PANDUAN ATURAN ==================== -->
+    <div id="modal-rules" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-fantasy text-lg font-bold text-amber-400">📜 Panduan & Aturan Main</h3>
+                <button onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-300 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-white mb-1">🎯 Tujuan Permainan</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-xs">
+                        <li><strong class="text-sky-300">Tim Warga:</strong> Menemukan dan mengeksekusi semua Werewolf.</li>
+                        <li><strong class="text-red-400">Tim Werewolf:</strong> Memangsa warga hingga jumlah Werewolf sama atau lebih banyak dari warga yang hidup.</li>
+                        <li><strong class="text-pink-300">Tanner (Netral):</strong> Menang sendirian jika berhasil memancing warga agar mengeksekusinya di siang hari.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">🤫 Sistem Anti-Curang Pass & Play</h4>
+                    <p class="text-xs text-slate-400">
+                        Di malam hari, <strong>semua pemain yang masih hidup</strong> akan mendapat giliran memegang perangkat. Warga biasa, Hunter, dan Tanner akan mendapat layar <em>"Catatan Kecurigaan"</em> sehingga pemain lain tidak bisa menebak siapa yang punya kekuatan malam.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-1">🃏 Daftar Peran</h4>
+                    <ul class="space-y-1.5 text-xs">
+                        <li>🐺 <strong>Werewolf:</strong> Memilih 1 korban tiap malam. Jika ada lebih dari 1 Wolf, suara terbanyak menentukan korban.</li>
+                        <li>🔮 <strong>Seer:</strong> Menerawang 1 pemain tiap malam untuk tahu apakah dia Werewolf atau bukan.</li>
+                        <li>🛡️ <strong>Doctor:</strong> Melindungi 1 pemain tiap malam (tidak boleh orang yang sama 2 malam berturut-turut).</li>
+                        <li>🏹 <strong>Hunter:</strong> Jika terbunuh (malam atau siang), langsung menembak mati 1 pemain lain.</li>
+                        <li>🃏 <strong>Tanner:</strong> Menang jika digantung saat voting siang.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-800">
+                <button onclick="closeRulesModal()" class="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Mengerti!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI RESET ==================== -->
+    <div id="modal-confirm-reset" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+            <div class="text-4xl">⚠️</div>
+            <h3 class="font-fantasy text-lg font-bold text-white">Ulangi Permainan?</h3>
+            <p class="text-xs text-slate-400">Progres permainan saat ini akan dihapus dan kembali ke layar pengaturan pemain.</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm">Batal</button>
+                <button onclick="executeResetGame()" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm">Ya, Ulangi</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. AUDIO SYNTHESIZER (WEB AUDIO API - TANPA FILE EKSTERNAL)
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playTone(520, 'sine', 0.12, 0.15);
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.2, volume = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) { /* Abaikan jika browser memblokir autoplay */ }
+        }
+
+        const SFX = {
+            tap: () => playTone(440, 'sine', 0.08, 0.1),
+            flip: () => {
+                playTone(300, 'triangle', 0.12, 0.15, 0);
+                playTone(550, 'triangle', 0.18, 0.15, 0.08);
+            },
+            night: () => {
+                playTone(220, 'sine', 0.5, 0.18, 0);
+                playTone(164.81, 'sine', 0.7, 0.18, 0.25);
+            },
+            morning: () => {
+                playTone(392, 'triangle', 0.2, 0.18, 0);
+                playTone(493.88, 'triangle', 0.2, 0.18, 0.15);
+                playTone(587.33, 'triangle', 0.4, 0.2, 0.3);
+            },
+            shot: () => {
+                playTone(140, 'sawtooth', 0.35, 0.25, 0);
+                playTone(75, 'square', 0.4, 0.25, 0.05);
+            },
+            win: () => {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                    playTone(f, 'triangle', 0.35, 0.18, i * 0.12);
+                });
+            }
+        };
+
+        /* ==========================================================================
+           2. DATA KONFIGURASI PERAN & STATE PERMAINAN
+           ========================================================================== */
+        const ROLES_META = {
+            werewolf: {
+                id: 'werewolf',
+                name: 'WEREWOLF',
+                team: 'Tim Werewolf',
+                teamType: 'wolf',
+                icon: '🐺',
+                colorClass: 'text-red-400',
+                borderClass: 'border-red-500/70',
+                badgeClass: 'bg-red-950 text-red-300 border border-red-700/60',
+                desc: 'Setiap malam kamu bangun diam-diam untuk memilih satu warga sebagai mangsa. Berbaurlah di siang hari agar tidak ketahuan!'
+            },
+            seer: {
+                id: 'seer',
+                name: 'SEER (PENERAWANG)',
+                team: 'Tim Warga',
+                teamType: 'village',
+                icon: '🔮',
+                colorClass: 'text-purple-300',
+                borderClass: 'border-purple-500/70',
+                badgeClass: 'bg-purple-950 text-purple-300 border border-purple-700/60',
+                desc: 'Setiap malam kamu dapat menerawang 1 pemain untuk mengetahui apakah dia seorang WEREWOLF atau BUKAN.'
+            },
+            doctor: {
+                id: 'doctor',
+                name: 'DOCTOR (PELINDUNG)',
+                team: 'Tim Warga',
+                teamType: 'village',
+                icon: '🛡️',
+                colorClass: 'text-emerald-300',
+                borderClass: 'border-emerald-500/70',
+                badgeClass: 'bg-emerald-950 text-emerald-300 border border-emerald-700/60',
+                desc: 'Setiap malam kamu dapat melindungi 1 pemain (termasuk dirimu) dari serangan Werewolf. Tidak bisa melindungi orang yang sama 2 malam berturut-turut.'
+            },
+            hunter: {
+                id: 'hunter',
+                name: 'HUNTER (PEMBURU)',
+                team: 'Tim Warga',
+                teamType: 'village',
+                icon: '🏹',
+                colorClass: 'text-amber-300',
+                borderClass: 'border-amber-500/70',
+                badgeClass: 'bg-amber-950 text-amber-300 border border-amber-700/60',
+                desc: 'Jika kamu terbunuh di malam hari atau dieksekusi di siang hari, kamu langsung berhak menembak mati 1 pemain lain!'
+            },
+            tanner: {
+                id: 'tanner',
+                name: 'TANNER (JESTER)',
+                team: 'Tim Netral',
+                teamType: 'neutral',
+                icon: '🃏',
+                colorClass: 'text-pink-300',
+                borderClass: 'border-pink-500/70',
+                badgeClass: 'bg-pink-950 text-pink-300 border border-pink-700/60',
+                desc: 'Kamu membenci hidupmu! Kamu MENANG SENDIRIAN jika berhasil memancing warga untuk menggantungmu saat voting siang.'
+            },
+            villager: {
+                id: 'villager',
+                name: 'VILLAGER (WARGA)',
+                team: 'Tim Warga',
+                teamType: 'village',
+                icon: '🧑‍🌾',
+                colorClass: 'text-sky-300',
+                borderClass: 'border-sky-500/70',
+                badgeClass: 'bg-sky-950 text-sky-300 border border-sky-700/60',
+                desc: 'Kamu warga desa biasa tanpa kekuatan malam. Gunakan intuisi, analisis argumen, dan voting siang untuk membasmi Werewolf!'
+            }
+        };
+
+        const DEFAULT_NAMES = ['Budi', 'Siti', 'Andi', 'Rina', 'Dimas', 'Tari', 'Reza', 'Nadia', 'Fajar', 'Ayu', 'Gilang', 'Laras', 'Bayu', 'Putri', 'Rizky'];
+
+        let setupPlayers = [];
+        let roleCounts = {
+            werewolf: 2,
+            seer: 1,
+            doctor: 1,
+            hunter: 0,
+            tanner: 0
+        };
+
+        // State Aktif Permainan
+        let game = {
+            players: [], // { id, name, role, alive, notes: [] }
+            round: 1,
+            revealIndex: 0,
+            nightAliveQueue: [],
+            nightTurnIndex: 0,
+            nightSelectedTargetId: null,
+            nightWolfVotes: [], // array playerId yang dipilih para wolf
+            nightDoctorTargetId: null,
+            lastDoctorTargetId: null,
+            seerInspectedThisTurn: false,
+            pendingHunterId: null,
+            hunterContext: null, // 'night' | 'day'
+            hunterSelectedTargetId: null,
+            morningMessages: [],
+            voteMode: 'quick', // 'quick' | 'secret'
+            voteAliveQueue: [],
+            voteTurnIndex: 0,
+            voteSelectedTargetId: null, // 'SKIP' atau playerId
+            secretVotes: [], // array 'SKIP' atau playerId
+            logs: [],
+            timerSeconds: 180,
+            timerInterval: null,
+            timerRunning: false
+        };
+
+        /* ==========================================================================
+           3. INISIALISASI & FUNGSI UTILITAS UI
+           ========================================================================== */
+        window.onload = function () {
+            loadSavedPlayers();
+            renderSetupPlayers();
+            autoBalanceRoles();
+        };
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(hideToast, 3500);
+        }
+
+        function hideToast() {
+            document.getElementById('toast-box').classList.add('hidden');
+        }
+
+        function switchScreen(screenId) {
+            const screens = ['screen-setup', 'screen-reveal', 'screen-night', 'screen-hunter', 'screen-day', 'screen-vote', 'screen-gameover'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // Ubah atmosfer latar belakang sesuai fase
+            if (screenId === 'screen-night' || screenId === 'screen-hunter') {
+                document.body.classList.remove('bg-moonlight');
+                document.body.classList.add('bg-bloodmoon');
+            } else {
+                document.body.classList.remove('bg-bloodmoon');
+                document.body.classList.add('bg-moonlight');
+            }
+
+            // Tampilkan tombol ulang jika sedang bermain
+            const resetBtn = document.getElementById('btn-reset-top');
+            if (screenId === 'screen-setup') {
+                resetBtn.classList.add('hidden');
+            } else {
+                resetBtn.classList.remove('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openRulesModal() {
+            SFX.tap();
+            document.getElementById('modal-rules').classList.remove('hidden');
+        }
+
+        function closeRulesModal() {
+            SFX.tap();
+            document.getElementById('modal-rules').classList.add('hidden');
+        }
+
+        function confirmResetGame() {
+            SFX.tap();
+            document.getElementById('modal-confirm-reset').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            SFX.tap();
+            document.getElementById('modal-confirm-reset').classList.add('hidden');
+        }
+
+        function executeResetGame() {
+            closeResetModal();
+            stopTimer();
+            document.getElementById('header-subtitle').textContent = 'Pass & Play • 5-15 Pemain';
+            switchScreen('screen-setup');
+        }
+
+        /* ==========================================================================
+           4. LOGIKA LAYAR SETUP PEMAIN & PERAN
+           ========================================================================== */
+        function loadSavedPlayers() {
+            try {
+                const saved = localStorage.getItem('werewolf_players_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length >= 5 && parsed.length <= 15) {
+                        setupPlayers = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            setupPlayers = DEFAULT_NAMES.slice(0, 6);
+        }
+
+        function savePlayersToStorage() {
+            try {
+                localStorage.setItem('werewolf_players_v1', JSON.stringify(setupPlayers));
+            } catch (e) {}
+        }
+
+        function handleAddPlayer(e) {
+            e.preventDefault();
+            const input = document.getElementById('input-player-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (setupPlayers.length >= 15) {
+                showToast('Maksimal 15 pemain sudah tercapai!');
+                return;
+            }
+            if (setupPlayers.some(p => p.toLowerCase() === name.toLowerCase())) {
+                showToast('Nama pemain sudah ada, gunakan nama lain.');
+                return;
+            }
+
+            SFX.tap();
+            setupPlayers.push(name);
+            input.value = '';
+            savePlayersToStorage();
+            renderSetupPlayers();
+            autoBalanceRoles();
+        }
+
+        function removePlayer(index) {
+            if (setupPlayers.length <= 5) {
+                showToast('Minimal harus ada 5 pemain!');
+                return;
+            }
+            SFX.tap();
+            setupPlayers.splice(index, 1);
+            savePlayersToStorage();
+            renderSetupPlayers();
+            autoBalanceRoles();
+        }
+
+        function quickFillPlayers(count) {
+            SFX.tap();
+            setupPlayers = DEFAULT_NAMES.slice(0, count);
+            savePlayersToStorage();
+            renderSetupPlayers();
+            autoBalanceRoles();
+            showToast(`Daftar diisi ${count} pemain.`);
+        }
+
+        function renderSetupPlayers() {
+            const listEl = document.getElementById('player-list');
+            const badgeEl = document.getElementById('player-count-badge');
+            badgeEl.textContent = `${setupPlayers.length} / 15 Pemain`;
+
+            listEl.innerHTML = setupPlayers.map((name, idx) => `
+                <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 px-3 py-2 rounded-xl">
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="text-xs font-bold text-slate-500 w-5">${idx + 1}.</span>
+                        <span class="text-sm font-medium text-slate-200 truncate">${escapeHtml(name)}</span>
+                    </div>
+                    <button type="button" onclick="removePlayer(${idx})" class="text-slate-500 hover:text-red-400 px-2 py-0.5 text-sm font-bold transition" title="Hapus">
+                        ✕
+                    </button>
+                </div>
+            `).join('');
+            updateRoleUI();
+        }
+
+        function autoBalanceRoles() {
+            const n = setupPlayers.length;
+            if (n <= 6) {
+                roleCounts = { werewolf: 1, seer: 1, doctor: 1, hunter: 0, tanner: 0 };
+            } else if (n <= 8) {
+                roleCounts = { werewolf: 2, seer: 1, doctor: 1, hunter: 0, tanner: 0 };
+            } else if (n <= 10) {
+                roleCounts = { werewolf: 2, seer: 1, doctor: 1, hunter: 1, tanner: 0 };
+            } else if (n <= 12) {
+                roleCounts = { werewolf: 2, seer: 1, doctor: 1, hunter: 1, tanner: 1 };
+            } else {
+                roleCounts = { werewolf: 3, seer: 1, doctor: 1, hunter: 1, tanner: 1 };
+            }
+            updateRoleUI();
+        }
+
+        function adjustRole(roleKey, delta) {
+            const n = setupPlayers.length;
+            const current = roleCounts[roleKey];
+            const next = current + delta;
+
+            const limits = {
+                werewolf: [1, 4],
+                seer: [0, 1],
+                doctor: [0, 1],
+                hunter: [0, 1],
+                tanner: [0, 1]
+            };
+
+            if (next < limits[roleKey][0] || next > limits[roleKey][1]) return;
+
+            const tempCounts = { ...roleCounts, [roleKey]: next };
+            const specialSum = tempCounts.werewolf + tempCounts.seer + tempCounts.doctor + tempCounts.hunter + tempCounts.tanner;
+
+            // Pastikan minimal ada 1 villager atau total peran spesial tidak melebihi jumlah pemain
+            if (specialSum > n) {
+                showToast('Jumlah peran melebihi total pemain!');
+                return;
+            }
+            if (tempCounts.werewolf >= Math.ceil(n / 2)) {
+                showToast('Jumlah Werewolf terlalu banyak dibanding warga!');
+                return;
+            }
+
+            SFX.tap();
+            roleCounts = tempCounts;
+            updateRoleUI();
+        }
+
+        function updateRoleUI() {
+            const n = setupPlayers.length;
+            const specialSum = roleCounts.werewolf + roleCounts.seer + roleCounts.doctor + roleCounts.hunter + roleCounts.tanner;
+            const villagerCount = Math.max(0, n - specialSum);
+
+            document.getElementById('count-werewolf').textContent = roleCounts.werewolf;
+            document.getElementById('count-seer').textContent = roleCounts.seer;
+            document.getElementById('count-doctor').textContent = roleCounts.doctor;
+            document.getElementById('count-hunter').textContent = roleCounts.hunter;
+            document.getElementById('count-tanner').textContent = roleCounts.tanner;
+            document.getElementById('count-villager').textContent = villagerCount;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /* ==========================================================================
+           5. MULAI PERMAINAN & PEMBAGIAN KARTU (REVEAL PHASE)
+           ========================================================================== */
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function startGame() {
+            const n = setupPlayers.length;
+            if (n < 5 || n > 15) {
+                showToast('Jumlah pemain harus antara 5 sampai 15 orang.');
+                return;
+            }
+
+            // Susun dek kartu
+            let deck = [];
+            for (let i = 0; i < roleCounts.werewolf; i++) deck.push('werewolf');
+            for (let i = 0; i < roleCounts.seer; i++) deck.push('seer');
+            for (let i = 0; i < roleCounts.doctor; i++) deck.push('doctor');
+            for (let i = 0; i < roleCounts.hunter; i++) deck.push('hunter');
+            for (let i = 0; i < roleCounts.tanner; i++) deck.push('tanner');
+            while (deck.length < n) deck.push('villager');
+
+            deck = shuffleArray(deck);
+
+            // Reset state permainan
+            game = {
+                players: setupPlayers.map((name, idx) => ({
+                    id: `p_${idx}`,
+                    name: name,
+                    role: deck[idx],
+                    alive: true,
+                    suspicionNote: null
+                })),
+                round: 1,
+                revealIndex: 0,
+                nightAliveQueue: [],
+                nightTurnIndex: 0,
+                nightSelectedTargetId: null,
+                nightWolfVotes: [],
+                nightDoctorTargetId: null,
+                lastDoctorTargetId: null,
+                seerInspectedThisTurn: false,
+                pendingHunterId: null,
+                hunterContext: null,
+                hunterSelectedTargetId: null,
+                morningMessages: [],
+                voteMode: 'quick',
+                voteAliveQueue: [],
+                voteTurnIndex: 0,
+                voteSelectedTargetId: null,
+                secretVotes: [],
+                logs: [`Permainan dimulai dengan ${n} pemain.`],
+                timerSeconds: 180,
+                timerInterval: null,
+                timerRunning: false
+            };
+
+            SFX.flip();
+            document.getElementById('header-subtitle').textContent = `Pembagian Kartu • ${n} Pemain`;
+            prepareRevealHandoff();
+            switchScreen('screen-reveal');
+        }
+
+        function prepareRevealHandoff() {
+            const p = game.players[game.revealIndex];
+            document.getElementById('reveal-progress').textContent = `${game.revealIndex + 1}/${game.players.length}`;
+            document.getElementById('reveal-player-name').textContent = p.name;
+            document.getElementById('reveal-btn-name').textContent = p.name;
+
+            document.getElementById('reveal-handoff').classList.remove('hidden');
+            document.getElementById('reveal-card-container').classList.add('hidden');
+        }
+
+        function showSecretCard() {
+            SFX.flip();
+            const p = game.players[game.revealIndex];
+            const meta = ROLES_META[p.role];
+
+            document.getElementById('card-player-label').textContent = p.name;
+            const teamBadge = document.getElementById('card-team-badge');
+            teamBadge.textContent = meta.team;
+            teamBadge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${meta.badgeClass}`;
+
+            document.getElementById('card-icon').textContent = meta.icon;
+            const roleNameEl = document.getElementById('card-role-name');
+            roleNameEl.textContent = meta.name;
+            roleNameEl.className = `font-fantasy text-2xl sm:text-3xl font-black ${meta.colorClass}`;
+
+            document.getElementById('card-role-desc').textContent = meta.desc;
+
+            const cardFace = document.getElementById('card-face');
+            cardFace.className = `w-full min-h-[370px] rounded-3xl p-6 flex flex-col justify-between items-center border-2 bg-slate-900 shadow-2xl ${meta.borderClass}`;
+
+            // Tampilkan sesama Werewolf jika kartu adalah Werewolf
+            const wolfAlliesBox = document.getElementById('card-wolf-allies');
+            if (p.role === 'werewolf') {
+                const allies = game.players.filter(other => other.role === 'werewolf' && other.id !== p.id);
+                wolfAlliesBox.classList.remove('hidden');
+                document.getElementById('card-wolf-names').textContent = allies.length > 0
+                    ? allies.map(a => a.name).join(', ')
+                    : 'Kamu adalah satu-satunya Werewolf!';
+            } else {
+                wolfAlliesBox.classList.add('hidden');
+            }
+
+            document.getElementById('reveal-handoff').classList.add('hidden');
+            document.getElementById('reveal-card-container').classList.remove('hidden');
+        }
+
+        function nextRevealPlayer() {
+            SFX.tap();
+            game.revealIndex++;
+            if (game.revealIndex < game.players.length) {
+                prepareRevealHandoff();
+            } else {
+                startNightPhase();
+            }
+        }
+
+        /* ==========================================================================
+           6. FASE MALAM (PASS & PLAY + ANTI-CURANG DECOY SCREEN)
+           ========================================================================== */
+        function startNightPhase() {
+            SFX.night();
+            game.nightAliveQueue = game.players.filter(p => p.alive);
+            game.nightTurnIndex = 0;
+            game.nightWolfVotes = [];
+            game.nightDoctorTargetId = null;
+
+            document.getElementById('header-subtitle').textContent = `Malam Ke-${game.round}`;
+            prepareNightHandoff();
+            switchScreen('screen-night');
+        }
+
+        function prepareNightHandoff() {
+            const p = game.nightAliveQueue[game.nightTurnIndex];
+            document.getElementById('night-number-label').textContent = game.round;
+            document.getElementById('night-turn-progress').textContent = `${game.nightTurnIndex + 1}/${game.nightAliveQueue.length}`;
+            document.getElementById('night-handoff-name').textContent = p.name;
+            document.getElementById('night-btn-name').textContent = p.name;
+
+            document.getElementById('night-handoff').classList.remove('hidden');
+            document.getElementById('night-action-panel').classList.add('hidden');
+        }
+
+        function openNightAction() {
+            SFX.tap();
+            const p = game.nightAliveQueue[game.nightTurnIndex];
+            const meta = ROLES_META[p.role];
+
+            game.nightSelectedTargetId = null;
+            game.seerInspectedThisTurn = false;
+
+            document.getElementById('night-role-icon').textContent = meta.icon;
+            document.getElementById('night-role-title').textContent = meta.name;
+            document.getElementById('night-player-subtitle').textContent = `Giliran: ${p.name}`;
+            document.getElementById('night-badge').textContent = `Malam ${game.round}`;
+
+            const instEl = document.getElementById('night-instruction');
+            const extraEl = document.getElementById('night-extra-info');
+            const confirmBtn = document.getElementById('btn-confirm-night');
+
+            extraEl.classList.add('hidden');
+            extraEl.innerHTML = '';
+            confirmBtn.disabled = true;
+
+            const alivePlayers = game.players.filter(pl => pl.alive);
+
+            if (p.role === 'werewolf') {
+                instEl.innerHTML = '🐺 <strong>Waktunya Berburu!</strong> Pilih 1 warga yang ingin kamu mangsa malam ini.';
+                const allies = alivePlayers.filter(a => a.role === 'werewolf' && a.id !== p.id);
+                if (allies.length > 0) {
+                    extraEl.classList.remove('hidden');
+                    extraEl.className = 'p-3 rounded-2xl text-xs bg-red-950/70 border border-red-800/60 text-red-200';
+                    extraEl.innerHTML = `Rekan Werewolf hidup: <strong>${allies.map(a => escapeHtml(a.name)).join(', ')}</strong>`;
+                }
+                renderNightTargets(alivePlayers, target => target.role === 'werewolf', 'Sesama Wolf');
+            } 
+            else if (p.role === 'seer') {
+                instEl.innerHTML = '🔮 <strong>Penglihatan Batin:</strong> Pilih 1 pemain untuk diterawang identitas aslinya malam ini.';
+                renderNightTargets(alivePlayers, target => target.id === p.id, 'Dirimu');
+            } 
+            else if (p.role === 'doctor') {
+                instEl.innerHTML = '🛡️ <strong>Perlindungan Medis:</strong> Pilih 1 pemain untuk dilindungi dari serangan Werewolf malam ini.';
+                if (game.lastDoctorTargetId) {
+                    const prevDoc = game.players.find(pl => pl.id === game.lastDoctorTargetId);
+                    if (prevDoc) {
+                        extraEl.classList.remove('hidden');
+                        extraEl.className = 'p-3 rounded-2xl text-xs bg-emerald-950/70 border border-emerald-800/60 text-emerald-200';
+                        extraEl.innerHTML = `Malam lalu kamu melindungi <strong>${escapeHtml(prevDoc.name)}</strong> (tidak bisa dipilih lagi malam ini).`;
+                    }
+                }
+                renderNightTargets(alivePlayers, target => target.id === game.lastDoctorTargetId, 'Malam Lalu');
+            } 
+            else {
+                // Layar Penyamaran (Decoy) untuk Villager, Hunter, dan Tanner
+                instEl.innerHTML = '📝 <strong>Catatan Kecurigaan (Penyamaran Malam):</strong> Pilih 1 pemain yang paling kamu curigai agar pemain lain tidak tahu kamu sedang tidak beraksi!';
+                if (p.suspicionNote) {
+                    extraEl.classList.remove('hidden');
+                    extraEl.className = 'p-3 rounded-2xl text-xs bg-slate-800/80 border border-slate-700 text-slate-300';
+                    extraEl.innerHTML = `Catatanmu sebelumnya: <strong>${escapeHtml(p.suspicionNote)}</strong>`;
+                }
+                renderNightTargets(alivePlayers, target => target.id === p.id, 'Dirimu');
+            }
+
+            document.getElementById('night-handoff').classList.add('hidden');
+            document.getElementById('night-action-panel').classList.remove('hidden');
+        }
+
+        function renderNightTargets(alivePlayers, disablePredicate, disabledReason) {
+            const grid = document.getElementById('night-target-grid');
+            grid.innerHTML = alivePlayers.map(target => {
+                const isDisabled = disablePredicate(target);
+                return `
+                    <button type="button" 
+                        data-target-id="${target.id}"
+                        onclick="selectNightTarget('${target.id}')"
+                        ${isDisabled ? 'disabled' : ''}
+                        class="night-target-btn p-3 rounded-2xl border text-left transition flex flex-col justify-between
+                        ${isDisabled 
+                            ? 'bg-slate-950/40 border-slate-800/60 text-slate-600 cursor-not-allowed' 
+                            : 'bg-slate-950/90 border-slate-800 hover:border-amber-500/60 text-slate-200 active:scale-95'}">
+                        <span class="font-semibold text-sm truncate">${escapeHtml(target.name)}</span>
+                        <span class="text-[10px] mt-1 ${isDisabled ? 'text-slate-600' : 'text-slate-400'}">
+                            ${isDisabled ? disabledReason : 'Ketuk untuk pilih'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectNightTarget(targetId) {
+            const p = game.nightAliveQueue[game.nightTurnIndex];
+            // Jika Seer sudah menerawang pada giliran ini, kunci pilihan agar tidak mengintip 2 orang
+            if (p.role === 'seer' && game.seerInspectedThisTurn) return;
+
+            SFX.tap();
+            game.nightSelectedTargetId = targetId;
+
+            // Sorot tombol terpilih
+            document.querySelectorAll('.night-target-btn').forEach(btn => {
+                if (btn.dataset.targetId === targetId) {
+                    btn.classList.remove('border-slate-800', 'bg-slate-950/90');
+                    btn.classList.add('border-amber-400', 'bg-amber-500/20', 'ring-2', 'ring-amber-400/50');
+                } else if (!btn.disabled) {
+                    btn.classList.add('border-slate-800', 'bg-slate-950/90');
+                    btn.classList.remove('border-amber-400', 'bg-amber-500/20', 'ring-2', 'ring-amber-400/50');
+                }
+            });
+
+            // Jika Seer, langsung tampilkan hasil penerawangan
+            if (p.role === 'seer') {
+                game.seerInspectedThisTurn = true;
+                const target = game.players.find(pl => pl.id === targetId);
+                const isWolf = target.role === 'werewolf';
+                const extraEl = document.getElementById('night-extra-info');
+                extraEl.classList.remove('hidden');
+
+                if (isWolf) {
+                    extraEl.className = 'p-4 rounded-2xl text-sm font-bold bg-red-950 border-2 border-red-500 text-red-200 text-center glow-red';
+                    extraEl.innerHTML = `🐺 HASIL TERAWANG: <span class="underline">${escapeHtml(target.name)}</span> ADALAH WEREWOLF!`;
+                } else {
+                    extraEl.className = 'p-4 rounded-2xl text-sm font-bold bg-emerald-950 border-2 border-emerald-500 text-emerald-200 text-center';
+                    extraEl.innerHTML = `✨ HASIL TERAWANG: <span class="underline">${escapeHtml(target.name)}</span> BUKAN WEREWOLF.`;
+                }
+
+                // Nonaktifkan tombol lain
+                document.querySelectorAll('.night-target-btn').forEach(btn => btn.disabled = true);
+            }
+
+            document.getElementById('btn-confirm-night').disabled = false;
+        }
+
+        function confirmNightTurn() {
+            if (!game.nightSelectedTargetId) return;
+            SFX.tap();
+
+            const p = game.nightAliveQueue[game.nightTurnIndex];
+            const target = game.players.find(pl => pl.id === game.nightSelectedTargetId);
+
+            if (p.role === 'werewolf') {
+                game.nightWolfVotes.push(game.nightSelectedTargetId);
+            } else if (p.role === 'doctor') {
+                game.nightDoctorTargetId = game.nightSelectedTargetId;
+            } else if (p.role !== 'seer') {
+                // Simpan catatan kecurigaan untuk pemain decoy
+                p.suspicionNote = target ? target.name : null;
+            }
+
+            game.nightTurnIndex++;
+            if (game.nightTurnIndex < game.nightAliveQueue.length) {
+                prepareNightHandoff();
+            } else {
+                resolveNightOutcome();
+            }
+        }
+
+        function resolveNightOutcome() {
+            // Simpan target dokter malam ini untuk pembatasan malam berikutnya
+            game.lastDoctorTargetId = game.nightDoctorTargetId;
+            game.morningMessages = [];
+
+            // Hitung suara terbanyak dari Werewolf
+            let victimId = null;
+            if (game.nightWolfVotes.length > 0) {
+                const counts = {};
+                game.nightWolfVotes.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+                let maxVotes = 0;
+                let topCandidates = [];
+                for (const [id, c] of Object.entries(counts)) {
+                    if (c > maxVotes) {
+                        maxVotes = c;
+                        topCandidates = [id];
+                    } else if (c === maxVotes) {
+                        topCandidates.push(id);
+                    }
+                }
+                // Jika seri antar wolf, pilih acak dari kandidat teratas
+                victimId = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+            }
+
+            if (!victimId) {
+                game.morningMessages.push('🌙 Malam berlalu dengan tenang tanpa ada korban jiwa.');
+                game.logs.push(`Malam ${game.round}: Tidak ada korban.`);
+                proceedToMorningOrHunter();
+                return;
+            }
+
+            const victim = game.players.find(p => p.id === victimId);
+
+            if (victimId === game.nightDoctorTargetId) {
+                game.morningMessages.push('🛡️ Serangan Werewolf terjadi malam tadi, namun <strong>Doctor berhasil menyelamatkan nyawa korban!</strong> Tidak ada yang mati.');
+                game.logs.push(`Malam ${game.round}: ${victim.name} diserang Wolf, tapi diselamatkan Doctor.`);
+                proceedToMorningOrHunter();
+            } else {
+                victim.alive = false;
+                game.morningMessages.push(`💀 Tragedi pagi ini! <strong class="text-red-400">${escapeHtml(victim.name)}</strong> ditemukan tewas dimangsa Werewolf.`);
+                game.logs.push(`Malam ${game.round}: ${victim.name} (${ROLES_META[victim.role].name}) tewas dimangsa Werewolf.`);
+
+                // Cek apakah korban adalah Hunter
+                if (victim.role === 'hunter') {
+                    game.pendingHunterId = victim.id;
+                    game.hunterContext = 'night';
+                }
+                proceedToMorningOrHunter();
+            }
+        }
+
+        function proceedToMorningOrHunter() {
+            if (game.pendingHunterId) {
+                openHunterRevengeScreen();
+            } else {
+                if (checkWinConditions()) return;
+                enterDayPhase();
+            }
+        }
+
+        /* ==========================================================================
+           7. KEMAMPUAN KHUSUS HUNTER (TEMBAKAN TERAKHIR)
+           ========================================================================== */
+        function openHunterRevengeScreen() {
+            SFX.shot();
+            const hunter = game.players.find(p => p.id === game.pendingHunterId);
+            game.hunterSelectedTargetId = null;
+
+            document.getElementById('hunter-name-label').textContent = hunter.name;
+            document.getElementById('btn-confirm-hunter').disabled = true;
+
+            const aliveTargets = game.players.filter(p => p.alive);
+            const grid = document.getElementById('hunter-target-grid');
+            grid.innerHTML = aliveTargets.map(t => `
+                <button type="button" data-hunter-target="${t.id}" onclick="selectHunterTarget('${t.id}')"
+                    class="hunter-target-btn p-3 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-amber-500 text-left transition">
+                    <div class="font-bold text-sm text-white truncate">${escapeHtml(t.name)}</div>
+                    <div class="text-[10px] text-amber-400/80 mt-0.5">Bidik target</div>
+                </button>
+            `).join('');
+
+            switchScreen('screen-hunter');
+        }
+
+        function selectHunterTarget(targetId) {
+            SFX.tap();
+            game.hunterSelectedTargetId = targetId;
+            document.querySelectorAll('.hunter-target-btn').forEach(btn => {
+                if (btn.dataset.hunterTarget === targetId) {
+                    btn.classList.add('border-red-500', 'bg-red-950/70', 'ring-2', 'ring-red-500/50');
+                } else {
+                    btn.classList.remove('border-red-500', 'bg-red-950/70', 'ring-2', 'ring-red-500/50');
+                }
+            });
+            document.getElementById('btn-confirm-hunter').disabled = false;
+        }
+
+        function confirmHunterShot() {
+            if (!game.hunterSelectedTargetId) return;
+            SFX.shot();
+
+            const hunter = game.players.find(p => p.id === game.pendingHunterId);
+            const shotVictim = game.players.find(p => p.id === game.hunterSelectedTargetId);
+            shotVictim.alive = false;
+
+            const msg = `🏹 Sebelum gugur, Hunter <strong>${escapeHtml(hunter.name)}</strong> melepaskan tembakan terakhir dan menewaskan <strong class="text-amber-300">${escapeHtml(shotVictim.name)}</strong>!`;
+            game.logs.push(`Balas Dendam Hunter: ${hunter.name} menembak mati ${shotVictim.name} (${ROLES_META[shotVictim.role].name}).`);
+
+            const context = game.hunterContext;
+            game.pendingHunterId = null;
+            game.hunterContext = null;
+
+            if (checkWinConditions()) return;
+
+            if (context === 'night') {
+                game.morningMessages.push(msg);
+                enterDayPhase();
+            } else {
+                // Jika ditembak saat voting siang, langsung masuk ke malam berikutnya
+                showToast(`${shotVictim.name} tewas tertembak oleh Hunter!`);
+                game.round++;
+                startNightPhase();
+            }
+        }
+
+        /* ==========================================================================
+           8. FASE SIANG, TIMER DISKUSI & STATUS PEMAIN
+           ========================================================================== */
+        function enterDayPhase() {
+            SFX.morning();
+            document.getElementById('header-subtitle').textContent = `Siang Ke-${game.round} • Diskusi`;
+            document.getElementById('day-number-label').textContent = game.round;
+
+            const aliveCount = game.players.filter(p => p.alive).length;
+            document.getElementById('alive-counter-label').textContent = `${aliveCount} Hidup / ${game.players.length} Total`;
+
+            // Tampilkan laporan pagi
+            const reportBox = document.getElementById('morning-report-box');
+            reportBox.innerHTML = game.morningMessages.map(m => `
+                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-slate-200 leading-relaxed">
+                    ${m}
+                </div>
+            `).join('');
+
+            // Render status pemain hidup & mati
+            const statusGrid = document.getElementById('day-players-status');
+            statusGrid.innerHTML = game.players.map(p => `
+                <div class="px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2
+                    ${p.alive 
+                        ? 'bg-slate-950/90 border-slate-800 text-slate-200' 
+                        : 'bg-red-950/20 border-red-900/30 text-slate-500 line-through'}">
+                    <span class="text-xs font-semibold truncate">${escapeHtml(p.name)}</span>
+                    <span class="text-xs">${p.alive ? '🟢' : '💀'}</span>
+                </div>
+            `).join('');
+
+            resetTimer();
+            switchScreen('screen-day');
+        }
+
+        // Kontrol Timer Diskusi
+        function updateTimerDisplay() {
+            const mins = Math.floor(game.timerSeconds / 60);
+            const secs = game.timerSeconds % 60;
+            const el = document.getElementById('discussion-timer');
+            el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            if (game.timerSeconds <= 30 && game.timerSeconds > 0) {
+                el.classList.replace('text-amber-400', 'text-red-400');
+            } else {
+                el.classList.replace('text-red-400', 'text-amber-400');
+            }
+        }
+
+        function toggleTimer() {
+            SFX.tap();
+            if (game.timerRunning) {
+                stopTimer();
+            } else {
+                game.timerRunning = true;
+                document.getElementById('btn-timer-toggle').textContent = '⏸ Jeda Timer';
+                game.timerInterval = setInterval(() => {
+                    if (game.timerSeconds > 0) {
+                        game.timerSeconds--;
+                        updateTimerDisplay();
+                        if (game.timerSeconds === 0) {
+                            stopTimer();
+                            SFX.morning();
+                            showToast('⏰ Waktu diskusi habis! Saatnya melakukan voting.');
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            game.timerRunning = false;
+            clearInterval(game.timerInterval);
+            const btn = document.getElementById('btn-timer-toggle');
+            if (btn) btn.textContent = '▶ Mulai Timer';
+        }
+
+        function adjustTimer(delta) {
+            SFX.tap();
+            game.timerSeconds = Math.max(30, Math.min(900, game.timerSeconds + delta));
+            updateTimerDisplay();
+        }
+
+        function resetTimer() {
+            stopTimer();
+            game.timerSeconds = 180;
+            updateTimerDisplay();
+        }
+
+        /* ==========================================================================
+           9. FASE VOTING SIANG (VOTING CEPAT & VOTING RAHASIA PASS & PLAY)
+           ========================================================================== */
+        function startQuickVote() {
+            SFX.tap();
+            stopTimer();
+            game.voteMode = 'quick';
+            game.voteSelectedTargetId = null;
+
+            document.getElementById('vote-handoff').classList.add('hidden');
+            document.getElementById('vote-panel').classList.remove('hidden');
+
+            document.getElementById('vote-mode-badge').textContent = '✋ Voting Cepat (Tunjuk Tangan)';
+            document.getElementById('vote-panel-title').textContent = 'Pilih Terdakwa yang Dieksekusi';
+            document.getElementById('vote-panel-desc').textContent = 'Pilih pemain dengan suara terbanyak dari hasil diskusi, atau lewati jika suara seri.';
+
+            renderVoteCandidates();
+            switchScreen('screen-vote');
+        }
+
+        function startSecretVote() {
+            SFX.tap();
+            stopTimer();
+            game.voteMode = 'secret';
+            game.voteAliveQueue = game.players.filter(p => p.alive);
+            game.voteTurnIndex = 0;
+            game.secretVotes = [];
+
+            prepareSecretVoteHandoff();
+            switchScreen('screen-vote');
+        }
+
+        function prepareSecretVoteHandoff() {
+            const p = game.voteAliveQueue[game.voteTurnIndex];
+            document.getElementById('vote-turn-progress').textContent = `${game.voteTurnIndex + 1}/${game.voteAliveQueue.length}`;
+            document.getElementById('vote-handoff-name').textContent = p.name;
+            document.getElementById('vote-btn-name').textContent = p.name;
+
+            document.getElementById('vote-handoff').classList.remove('hidden');
+            document.getElementById('vote-panel').classList.add('hidden');
+        }
+
+        function openSecretVotePanel() {
+            SFX.tap();
+            const p = game.voteAliveQueue[game.voteTurnIndex];
+            game.voteSelectedTargetId = null;
+
+            document.getElementById('vote-mode-badge').textContent = `🗳️ Bilik Suara: ${p.name}`;
+            document.getElementById('vote-panel-title').textContent = 'Siapa yang Kamu Curigai?';
+            document.getElementById('vote-panel-desc').textContent = 'Pilihanmu bersifat rahasia dan akan digabungkan di akhir.';
+
+            renderVoteCandidates();
+            document.getElementById('vote-handoff').classList.add('hidden');
+            document.getElementById('vote-panel').classList.remove('hidden');
+        }
+
+        function renderVoteCandidates() {
+            const alivePlayers = game.players.filter(p => p.alive);
+            const grid = document.getElementById('vote-target-grid');
+            const confirmBtn = document.getElementById('btn-confirm-vote');
+            const skipBtn = document.getElementById('btn-skip-vote');
+
+            confirmBtn.disabled = true;
+            skipBtn.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
+
+            grid.innerHTML = alivePlayers.map(p => `
+                <button type="button" data-vote-id="${p.id}" onclick="selectVoteCandidate('${p.id}')"
+                    class="vote-candidate-btn p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-red-500/60 text-left transition active:scale-95">
+                    <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Pilih untuk eksekusi</div>
+                </button>
+            `).join('');
+        }
+
+        function selectVoteCandidate(playerId) {
+            SFX.tap();
+            game.voteSelectedTargetId = playerId;
+
+            document.getElementById('btn-skip-vote').classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
+            document.querySelectorAll('.vote-candidate-btn').forEach(btn => {
+                if (btn.dataset.voteId === playerId) {
+                    btn.classList.add('border-red-500', 'bg-red-950/70', 'ring-2', 'ring-red-500/50');
+                } else {
+                    btn.classList.remove('border-red-500', 'bg-red-950/70', 'ring-2', 'ring-red-500/50');
+                }
+            });
+            document.getElementById('btn-confirm-vote').disabled = false;
+        }
+
+        function selectSkipVote() {
+            SFX.tap();
+            game.voteSelectedTargetId = 'SKIP';
+
+            document.querySelectorAll('.vote-candidate-btn').forEach(btn => {
+                btn.classList.remove('border-red-500', 'bg-red-950/70', 'ring-2', 'ring-red-500/50');
+            });
+            document.getElementById('btn-skip-vote').classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
+            document.getElementById('btn-confirm-vote').disabled = false;
+        }
+
+        function confirmVoteChoice() {
+            if (!game.voteSelectedTargetId) return;
+            SFX.tap();
+
+            if (game.voteMode === 'quick') {
+                executeDayElimination(game.voteSelectedTargetId);
+            } else {
+                game.secretVotes.push(game.voteSelectedTargetId);
+                game.voteTurnIndex++;
+                if (game.voteTurnIndex < game.voteAliveQueue.length) {
+                    prepareSecretVoteHandoff();
+                } else {
+                    tallySecretVotes();
+                }
+            }
+        }
+
+        function tallySecretVotes() {
+            const counts = {};
+            game.secretVotes.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+
+            let maxVotes = 0;
+            let leaders = [];
+            for (const [id, c] of Object.entries(counts)) {
+                if (c > maxVotes) {
+                    maxVotes = c;
+                    leaders = [id];
+                } else if (c === maxVotes) {
+                    leaders.push(id);
+                }
+            }
+
+            // Jika seri atau suara terbanyak adalah SKIP
+            if (leaders.length !== 1 || leaders[0] === 'SKIP') {
+                game.logs.push(`Siang ${game.round}: Hasil voting seri atau memilih abstain. Tidak ada yang dieksekusi.`);
+                showToast('⚖️ Hasil voting seri / abstain! Tidak ada warga yang dieksekusi.');
+                if (checkWinConditions()) return;
+                game.round++;
+                startNightPhase();
+            } else {
+                executeDayElimination(leaders[0]);
+            }
+        }
+
+        function executeDayElimination(targetId) {
+            if (targetId === 'SKIP') {
+                game.logs.push(`Siang ${game.round}: Warga sepakat tidak mengeksekusi siapa pun.`);
+                showToast('🏳️ Tidak ada yang dieksekusi hari ini. Malam segera tiba...');
+                if (checkWinConditions()) return;
+                game.round++;
+                startNightPhase();
+                return;
+            }
+
+            const executed = game.players.find(p => p.id === targetId);
+            executed.alive = false;
+            game.logs.push(`Siang ${game.round}: ${executed.name} (${ROLES_META[executed.role].name}) dieksekusi oleh warga.`);
+
+            // Cek kondisi menang Tanner (menang seketika jika digantung siang hari)
+            if (executed.role === 'tanner') {
+                triggerVictory(
+                    'TANNER MENANG SENDIRIAN!',
+                    `Warga desa tertipu dan menggantung ${executed.name} (Tanner)! Sesuai tujuannya, Tanner memenangkan permainan ini!`,
+                    '🃏',
+                    'border-pink-500 bg-pink-950/30'
+                );
+                return;
+            }
+
+            // Cek apakah yang digantung adalah Hunter
+            if (executed.role === 'hunter') {
+                game.pendingHunterId = executed.id;
+                game.hunterContext = 'day';
+                openHunterRevengeScreen();
+                return;
+            }
+
+            showToast(`⚖️ ${executed.name} telah dieksekusi oleh warga desa!`);
+            if (checkWinConditions()) return;
+
+            game.round++;
+            startNightPhase();
+        }
+
+        /* ==========================================================================
+           10. PENGECEKAN KONDISI KEMENANGAN & LAYAR AKHIR
+           ========================================================================== */
+        function checkWinConditions() {
+            const alivePlayers = game.players.filter(p => p.alive);
+            const aliveWolves = alivePlayers.filter(p => p.role === 'werewolf');
+            const aliveNonWolves = alivePlayers.filter(p => p.role !== 'werewolf');
+
+            if (aliveWolves.length === 0) {
+                triggerVictory(
+                    'TIM WARGA MENANG!',
+                    'Seluruh Werewolf berhasil ditumpas! Kedamaian kembali menyelimuti desa.',
+                    '🏆',
+                    'border-sky-400 bg-sky-950/30'
+                );
+                return true;
+            }
+
+            if (aliveWolves.length >= aliveNonWolves.length) {
+                triggerVictory(
+                    'TIM WEREWOLF MENANG!',
+                    'Jumlah Werewolf kini telah menguasai desa. Tidak ada lagi warga yang mampu melawan!',
+                    '🐺',
+                    'border-red-500 bg-red-950/40'
+                );
+                return true;
+            }
+
+            return false;
+        }
+
+        function triggerVictory(title, desc, icon, bannerClasses) {
+            stopTimer();
+            SFX.win();
+
+            document.getElementById('header-subtitle').textContent = 'Permainan Selesai';
+            const banner = document.getElementById('victory-banner');
+            banner.className = `rounded-3xl p-6 sm:p-8 text-center border-2 shadow-2xl space-y-3 ${bannerClasses}`;
+
+            document.getElementById('victory-icon').textContent = icon;
+            document.getElementById('victory-title').textContent = title;
+            document.getElementById('victory-desc').textContent = desc;
+
+            // Tampilkan semua peran asli pemain
+            const rolesList = document.getElementById('gameover-roles-list');
+            rolesList.innerHTML = game.players.map(p => {
+                const meta = ROLES_META[p.role];
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/90 border border-slate-800">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${meta.icon}</span>
+                            <div>
+                                <div class="font-bold text-sm text-white">${escapeHtml(p.name)}</div>
+                                <div class="text-xs font-semibold ${meta.colorClass}">${meta.name}</div>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${p.alive ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/50' : 'bg-red-950 text-red-300 border border-red-800/50'}">
+                            ${p.alive ? '🟢 Hidup' : '💀 Gugur'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Tampilkan log peristiwa
+            const logList = document.getElementById('gameover-log-list');
+            logList.innerHTML = game.logs.map((entry, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    <span class="text-slate-500 font-bold mr-1.5">${idx + 1}.</span> ${escapeHtml(entry)}
+                </div>
+            `).join('');
+
+            switchScreen('screen-gameover');
+        }
+
+        function playAgainKeepPlayers() {
+            SFX.tap();
+            document.getElementById('header-subtitle').textContent = 'Pass & Play • 5-15 Pemain';
+            renderSetupPlayers();
+            switchScreen('screen-setup');
+        }
+    </script>
+<script src="/vexel-leaderboard.js" data-game-id="werewolf-offline" defer></script></body>
+</html>
