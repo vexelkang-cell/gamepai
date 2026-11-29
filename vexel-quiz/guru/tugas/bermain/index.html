@@ -308,7 +308,10 @@ $("assignmentForm").addEventListener("submit",async e=>{
    teacherTaskIds=[data.assignment.id,...teacherTaskIds.filter(x=>x!==data.assignment.id)].slice(0,30);localStorage.setItem("vexelQuizTeacherTaskIds",JSON.stringify(teacherTaskIds));
    msg.textContent="Tugas mandiri berhasil diterbitkan. Siswa dapat membukanya dari halaman Murid setelah waktu tersedia.";msg.classList.remove("hidden");$("taskCreatedInfo").textContent="Tugas: "+data.assignment.title+" • Durasi setiap siswa: "+duration+" menit • Mulai: "+new Date(data.assignment.startAt).toLocaleString("id-ID");$("taskCreatedInfo").classList.remove("hidden");await loadTeacherTasks();
   }else{
-   const response=await fetch(API+"/quiz/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hostName:"Guru",roomName:$("assignRoom").value.trim(),classLevel:selectedPack?.classLevel||"Umum",subject:selectedPack?.subject||"",packId:selectedId,scheduledAt,gameMode:selectedGameMode})});
+   const accountToken=localStorage.getItem("vexel_player_session")||"";
+   const createHeaders={"Content-Type":"application/json"};
+   if(accountToken)createHeaders.Authorization="Bearer "+accountToken;
+   const response=await fetch(API+"/quiz/create",{method:"POST",headers:createHeaders,body:JSON.stringify({hostName:"Guru",roomName:$("assignRoom").value.trim(),classLevel:selectedPack?.classLevel||"Umum",subject:selectedPack?.subject||"",packId:selectedId,scheduledAt,gameMode:selectedGameMode})});
    const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||"Room gagal dibuat.");enterLobby(data);
   }
  }catch(err){msg.textContent=err.message||"Terjadi kesalahan.";msg.classList.remove("hidden");}
@@ -319,6 +322,11 @@ const LOBBY_STORE="vexelQuizLobbySession";
 function enterLobby(data){
  const roomSession={code:data.code,token:data.token,role:data.role};
  sessionStorage.setItem(LOBBY_STORE,JSON.stringify(roomSession));
+ try{
+  const key="vexelQuizSavedHostRooms";
+  const old=JSON.parse(localStorage.getItem(key)||"[]");
+  localStorage.setItem(key,JSON.stringify([roomSession,...old.filter(x=>x&&x.code!==roomSession.code)].slice(0,50)));
+ }catch(e){}
  window.location.href="/vexel-quiz/guru/tugas/bermain/room/";
 }
 loadBank();
