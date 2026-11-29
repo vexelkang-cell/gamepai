@@ -19,4 +19,4 @@ new_sqlite_classes = ["QuizRoom"]
 binding = "AI"
 
 [triggers]
-crons = ["* * * * *", "0 17 * * 0"]
+crons = ["* * * * *", "0 17 * * 7"]
