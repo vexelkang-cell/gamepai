@@ -573,17 +573,18 @@ export default {
         const now = new Date().toISOString();
         const activeSince = new Date(Date.now() - 45000).toISOString();
         await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
-        // Satu baris metadata menjadi sumber kebenaran Host untuk mencegah dua Host bersamaan.
-        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(activeSince,activeSince).run();
+        // Host tersimpan pada satu baris metadata. Toleransi 120 detik mencegah
+        // pergantian Host hanya karena koneksi HP terputus sesaat.
+        await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
         await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
-        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
+        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").slice(0, 100);
         const makeState = async (includeToken = false, selfToken = token) => {
-          const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,is_ready,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN role='host' THEN 0 ELSE 1 END,joined_at LIMIT 12").bind(activeSince).all();
+          const meta = await env.DB.prepare("SELECT host_player_id AS hostPlayerId,game_status AS gameStatus,started_at AS startedAt FROM werewolf_lobby_meta WHERE id=1").first();
+          const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,is_ready,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END,joined_at,id LIMIT 12").bind(activeSince,meta?.hostPlayerId || "").all();
           const messages = await env.DB.prepare("SELECT id,nickname,message,created_at AS createdAt FROM werewolf_lobby_chat ORDER BY id DESC LIMIT 40").all();
-          const players = (rows.results || []).map(p => ({ id:p.id,nickname:p.nickname,avatar:p.avatar,isHost:p.role==='host',isReady:Number(p.is_ready||0)===1 }));
+          const players = (rows.results || []).map(p => ({ id:p.id,nickname:p.nickname,avatar:p.avatar,isHost:p.id===meta?.hostPlayerId,isReady:Number(p.is_ready||0)===1 }));
           const self = selfToken ? await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE session_token=?").bind(selfToken).first() : null;
-          const meta = await env.DB.prepare("SELECT game_status AS gameStatus,started_at AS startedAt FROM werewolf_lobby_meta WHERE id=1").first();
-          return { success:true, room:{id:"werewolf-global",name:"Global Lobby VEXEL WEREWOLF",status:meta?.gameStatus||"waiting",startedAt:meta?.startedAt||null,capacity:12,minPlayers:5}, players, selfId:self?.id || null, messages:(messages.results||[]).reverse() };
+          return { success:true, room:{id:"werewolf-global",name:"Global Lobby VEXEL WEREWOLF",status:meta?.gameStatus||"waiting",startedAt:meta?.startedAt||null,capacity:12,minPlayers:5,hostPlayerId:meta?.hostPlayerId||null}, players, selfId:self?.id || null, messages:(messages.results||[]).reverse() };
         };
         if (pathname === "/werewolf/lobby-public" && request.method === "GET") {
           const state = await makeState(false);
@@ -605,10 +606,14 @@ export default {
             if (Number(count?.total || 0) >= 12) return response({error:"Global Lobby sedang penuh (12/12 pemain). Coba masuk kembali nanti."},409,origin);
             sessionToken = randomString(32);
             const id = "wwp_" + randomString(12);
-            await env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen,is_ready) VALUES(?,?,?,?,?,?,?,0)").bind(id,nickname,avatar,sessionToken,"player",now,now).run();
-            await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
-            await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=? WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(id,activeSince).run();
-            await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
+            // Batch D1 menjadikan pembuatan pemain dan klaim Host satu transaksi.
+            // Klaim bersyarat pada singleton: hanya satu permintaan paralel yang menang.
+            await env.DB.batch([
+              env.DB.prepare("INSERT INTO werewolf_lobby_players(id,nickname,avatar,session_token,role,joined_at,last_seen,is_ready) VALUES(?,?,?,?,?,?,?,0)").bind(id,nickname,avatar,sessionToken,"player",now,now),
+              env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0"),
+              env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=? WHERE id=1 AND host_player_id IS NULL").bind(id),
+              env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END")
+            ]);
           }
           const state = await makeState(true,sessionToken);
           return response({...state,sessionToken},200,origin);
@@ -647,7 +652,7 @@ export default {
           } else if (currentMeta?.game_status !== "active") {
             await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           }
-          await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(activeSince,activeSince).run();
+          await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
           await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
           return response({success:true},200,origin);
         }
