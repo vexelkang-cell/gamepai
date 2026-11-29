@@ -89,7 +89,7 @@
           tags.className = "flex items-center gap-1 mt-1";
           const role = document.createElement("span");
           role.className = "px-1.5 py-0.5 rounded bg-" + (player.isHost ? "amber-500/20 text-amber-300" : "emerald-500/20 text-emerald-300") + " text-[9px] font-bold";
-          role.textContent = "PEMAIN";
+          role.textContent = player.isHost ? "HOST ROOM" : "PEMAIN";
           const ready = document.createElement("span");
           ready.className = "px-1.5 py-0.5 rounded " + (player.isReady ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400") + " text-[9px] font-bold";
           ready.textContent = player.isReady ? "SIAP" : "BELUM SIAP";
@@ -116,7 +116,7 @@
     }
     const host = players.find(p => p.isHost);
     const intro = document.querySelector("#screen-lobby .border-b.border-slate-800 p");
-    if (intro) intro.textContent = "Semua pemain berkumpul di satu desa. Tekan Mulai Masuk Desa jika sudah siap.";
+    if (intro) intro.textContent = host ? "Host adalah pemain pertama yang berhasil mengunci room. Jika Host keluar, kepemilikan berpindah ke pemain aktif tertua." : "Pemain pertama yang masuk menjadi Host dan mengatur jalannya room. Pemain berikutnya otomatis menjadi anggota.";
     const aiButtons = ["btn-add-ai"];
     aiButtons.forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
     document.querySelectorAll("#screen-lobby button").forEach(button => {
