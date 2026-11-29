@@ -801,7 +801,7 @@ export default {
               wwPush(game,"system","⚖️ "+executed.name+" mendapat suara terbanyak dan dieksekusi. Perannya: "+executed.role+".");
               if(executed.role==="hunter"){
                 const targets=wwAlive(game).filter(p=>p.id!==executed.id);
-                const target=targets.sort((a,b)=>Number(executed.memory?.suspicions?.[b.id]||0)-Number(executed.memory?.suspicions?.[a.id]||0)||Number(b.role==="werewolf")-Number(a.role==="werewolf"))[0];
+                const target=targets.sort((a,b)=>Number(executed.memory?.suspicions?.[b.id]||0)-Number(executed.memory?.suspicions?.[a.id]||0))[0];
                 if(target){target.alive=false;wwPush(game,"system","🏹 Hunter membalas dan menembak "+target.name+". Perannya: "+target.role+".");}
               }
             }
