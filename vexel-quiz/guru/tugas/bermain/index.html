@@ -135,7 +135,8 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
      <button class="game-mode-btn" type="button" data-game-mode="race" aria-pressed="false"><span class="game-mode-icon">🏃</span><strong>1. Balapan Lari</strong><small>Berlomba mencapai garis akhir</small></button>
      <button class="game-mode-btn" type="button" data-game-mode="attack" aria-pressed="false"><span class="game-mode-icon">⚔️</span><strong>2. Serang dan Bertahan</strong><small>Strategi menyerang dan bertahan</small></button>
      <button class="game-mode-btn" type="button" data-game-mode="plane" aria-pressed="false"><span class="game-mode-icon">✈️</span><strong>3. Pesawat Terbang</strong><small>Terbang menuju garis akhir</small></button>
-    </div></div>
+    </div></div>     <div class="field" id="questionOrderField"><label for="questionOrder">Urutan soal</label><select id="questionOrder"><option value="ordered" selected>Urut — sesuai Bank Soal</option><option value="random">Acak — berbeda untuk setiap murid</option></select><small class="selected-meta">Jika memilih acak, urutan soal dan pilihan jawaban diacak dan disimpan untuk setiap murid.</small></div>
+
     <div class="field"><label for="assignSchedule">Jadwalkan tugas</label><select id="assignSchedule"><option value="now" selected>Kerjakan sekarang</option><option value="later">Kerjakan nanti</option></select></div>
     <div class="field hidden" id="scheduleTimeWrap"><label for="assignStartAt">Waktu mulai tugas</label><input id="assignStartAt" type="datetime-local"></div>
     <div class="field hidden" id="dueTimeWrap"><label for="assignDueAt">Batas akhir pengumpulan (opsional)</label><input id="assignDueAt" type="datetime-local"><small class="selected-meta">Kosongkan jika tugas tidak memiliki batas akhir.</small></div>
@@ -311,7 +312,7 @@ $("assignmentForm").addEventListener("submit",async e=>{
    const accountToken=localStorage.getItem("vexel_player_session")||"";
    const createHeaders={"Content-Type":"application/json"};
    if(accountToken)createHeaders.Authorization="Bearer "+accountToken;
-   const response=await fetch(API+"/quiz/create",{method:"POST",headers:createHeaders,body:JSON.stringify({hostName:"Guru",roomName:$("assignRoom").value.trim(),classLevel:selectedPack?.classLevel||"Umum",subject:selectedPack?.subject||"",packId:selectedId,scheduledAt,gameMode:selectedGameMode})});
+   const response=await fetch(API+"/quiz/create",{method:"POST",headers:createHeaders,body:JSON.stringify({hostName:"Guru",roomName:$("assignRoom").value.trim(),classLevel:selectedPack?.classLevel||"Umum",subject:selectedPack?.subject||"",packId:selectedId,scheduledAt,gameMode:selectedGameMode,questionOrder:$("questionOrder").value})});
    const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||"Room gagal dibuat.");enterLobby(data);
   }
  }catch(err){msg.textContent=err.message||"Terjadi kesalahan.";msg.classList.remove("hidden");}
