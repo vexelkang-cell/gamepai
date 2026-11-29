@@ -64,6 +64,20 @@ hr{border-color:rgba(5,67,91,.12)}
 .modal,.overlay{background:rgba(3,42,55,.48)!important}
 .modal-box{background:#fff!important;color:#073451!important}
 
+
+/* Optimasi scroll untuk perangkat mobile */
+@media(max-width:700px){
+ body{
+  background:linear-gradient(135deg,#78f5df 0%,#6cebdc 52%,#a1fff0 100%)!important;
+  background-attachment:scroll!important;
+ }
+ body:before{content:none!important;display:none!important}
+ .hero,.card,.panel,.box,.modal-box,.choice,[class*="card"],[class*="panel"],[class*="tile"],[class*="stat"],[class*="item"]{
+  box-shadow:0 3px 10px rgba(0,83,105,.07)!important;
+ }
+ .activity-option{transition:none!important}
+ .activity-option:hover{transform:none!important}
+}
 </style>
 </head><body><main class="wrap">
 <header class="top"><a class="back" href="/guru/kelas/">← KEMBALI KE KELAS</a><div class="brand">VEXEL <span>QUIZ</span></div></header>
