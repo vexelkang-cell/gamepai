@@ -577,7 +577,7 @@ export default {
         // pergantian Host hanya karena koneksi HP terputus sesaat.
         await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id))").bind(new Date(Date.now() - 120000).toISOString()).run();
         await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
-        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").slice(0, 100);
+        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
         const makeState = async (includeToken = false, selfToken = token) => {
           const meta = await env.DB.prepare("SELECT host_player_id AS hostPlayerId,game_status AS gameStatus,started_at AS startedAt FROM werewolf_lobby_meta WHERE id=1").first();
           const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,is_ready,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END,joined_at,id LIMIT 12").bind(activeSince,meta?.hostPlayerId || "").all();
