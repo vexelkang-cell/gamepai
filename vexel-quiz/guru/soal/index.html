@@ -1,5 +1,62 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b16"><title>VEXEL QUIZ — Editor Soal</title><style>
-:root{color-scheme:dark;--bg:#080b16;--line:#263650;--muted:#9eacc4}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#29346a55,transparent 35%),var(--bg);color:#f5f7ff;font-family:Inter,system-ui,sans-serif}.wrap{width:min(900px,100%);margin:auto;padding:18px 15px 45px}.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}.back{color:#dce8ff;text-decoration:none;border:1px solid var(--line);padding:10px 13px;border-radius:12px;font-size:13px;font-weight:800}.brand{font-weight:950}.brand span{color:#8ab8ff}.hero,.card{padding:clamp(18px,4vw,28px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#11182a,#17213a);margin-bottom:16px}.hero{background:radial-gradient(circle at 90% 10%,#7c4dff28,transparent 38%),linear-gradient(135deg,#17213a,#11182a)}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:900;color:#8dbaff}.hero h1{font-size:clamp(30px,7vw,43px);margin:9px 0}.hero p,.muted{color:var(--muted);line-height:1.65;font-size:13px;margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:800;color:#c8d6ef;margin-bottom:7px}input[type=text],select,textarea{width:100%;padding:13px 14px;border-radius:11px;border:1px solid #30415f;background:#080b16;color:#fff;font:inherit;outline:none}textarea{min-height:76px;resize:vertical}.question{padding:16px;margin:14px 0;border:1px solid #30415f;border-radius:15px;background:#11182a}.qhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}.qhead strong{color:#9fcaff}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}.choice{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #293b59;border-radius:10px;background:#ffffff05}.choice b{color:#9fcaff}.choice input{padding:9px;min-width:0}.correct{display:flex;gap:8px;align-items:center;margin-top:12px;color:#b9c9e3;font-size:12px}.correct select{max-width:150px;padding:9px}.btn{border:0;border-radius:11px;padding:13px 16px;color:white;font-weight:900;font-size:12px;background:linear-gradient(105deg,#3988ff,#945cff);cursor:pointer}.btn:disabled{opacity:.5}.btn.secondary{background:#202d49;border:1px solid #334666}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1;min-width:140px}.message{display:none;padding:12px 14px;border-radius:11px;margin:12px 0;font-size:12px;line-height:1.5}.message.show{display:block}.message.error{background:#3b1d2a;border:1px solid #74364b;color:#ffc0cb}.message.ok{background:#123528;border:1px solid #28684e;color:#b4f4d6}.pagination{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}.pagination .btn{min-width:94px}.page-info{font-size:12px;color:var(--muted);font-weight:700;min-width:110px;text-align:center}.pack,.preview-question{padding:13px;margin:10px 0;border-radius:12px;background:#ffffff06;border:1px solid #2d4163}.pack strong{display:block}.pack .pack-actions{display:flex;gap:8px;flex-wrap:wrap}.pack .delete-pack{background:linear-gradient(105deg,#a92d48,#e34c61)}.pack small{display:block;color:var(--muted);margin:5px 0 9px}.preview-question{font-size:13px;line-height:1.6}.preview-question ol{padding-left:22px;color:#c4d1e8}@media(max-width:560px){.grid,.choices{grid-template-columns:1fr}.actions{flex-direction:column}.actions .btn{width:100%}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script></head><body><main class="wrap">
+:root{color-scheme:dark;--bg:#080b16;--line:#263650;--muted:#9eacc4}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#29346a55,transparent 35%),var(--bg);color:#f5f7ff;font-family:Inter,system-ui,sans-serif}.wrap{width:min(900px,100%);margin:auto;padding:18px 15px 45px}.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}.back{color:#dce8ff;text-decoration:none;border:1px solid var(--line);padding:10px 13px;border-radius:12px;font-size:13px;font-weight:800}.brand{font-weight:950}.brand span{color:#8ab8ff}.hero,.card{padding:clamp(18px,4vw,28px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#11182a,#17213a);margin-bottom:16px}.hero{background:radial-gradient(circle at 90% 10%,#7c4dff28,transparent 38%),linear-gradient(135deg,#17213a,#11182a)}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:900;color:#8dbaff}.hero h1{font-size:clamp(30px,7vw,43px);margin:9px 0}.hero p,.muted{color:var(--muted);line-height:1.65;font-size:13px;margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:800;color:#c8d6ef;margin-bottom:7px}input[type=text],select,textarea{width:100%;padding:13px 14px;border-radius:11px;border:1px solid #30415f;background:#080b16;color:#fff;font:inherit;outline:none}textarea{min-height:76px;resize:vertical}.question{padding:16px;margin:14px 0;border:1px solid #30415f;border-radius:15px;background:#11182a}.qhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}.qhead strong{color:#9fcaff}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}.choice{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #293b59;border-radius:10px;background:#ffffff05}.choice b{color:#9fcaff}.choice input{padding:9px;min-width:0}.correct{display:flex;gap:8px;align-items:center;margin-top:12px;color:#b9c9e3;font-size:12px}.correct select{max-width:150px;padding:9px}.btn{border:0;border-radius:11px;padding:13px 16px;color:white;font-weight:900;font-size:12px;background:linear-gradient(105deg,#3988ff,#945cff);cursor:pointer}.btn:disabled{opacity:.5}.btn.secondary{background:#202d49;border:1px solid #334666}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1;min-width:140px}.message{display:none;padding:12px 14px;border-radius:11px;margin:12px 0;font-size:12px;line-height:1.5}.message.show{display:block}.message.error{background:#3b1d2a;border:1px solid #74364b;color:#ffc0cb}.message.ok{background:#123528;border:1px solid #28684e;color:#b4f4d6}.pagination{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}.pagination .btn{min-width:94px}.page-info{font-size:12px;color:var(--muted);font-weight:700;min-width:110px;text-align:center}.pack,.preview-question{padding:13px;margin:10px 0;border-radius:12px;background:#ffffff06;border:1px solid #2d4163}.pack strong{display:block}.pack .pack-actions{display:flex;gap:8px;flex-wrap:wrap}.pack .delete-pack{background:linear-gradient(105deg,#a92d48,#e34c61)}.pack small{display:block;color:var(--muted);margin:5px 0 9px}.preview-question{font-size:13px;line-height:1.6}.preview-question ol{padding-left:22px;color:#c4d1e8}@media(max-width:560px){.grid,.choices{grid-template-columns:1fr}.actions{flex-direction:column}.actions .btn{width:100%}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><style id="vexel-home-light-theme">
+
+/* TEMA TERANG VEXEL GAME — disamakan dengan beranda */
+:root{
+ color-scheme:light;
+ --bg:#70f0df;--panel:#fff;--panel2:#e7fffb;
+ --blue:#087db8;--purple:#05a9a4;--text:#073451;
+ --muted:#397487;--line:rgba(5,67,91,.14);--border:rgba(5,67,91,.12);
+}
+html{background:#70f0df}
+body{
+ color:#073451!important;
+ background:
+  radial-gradient(ellipse at 12% 22%,rgba(0,194,190,.30),transparent 28%),
+  radial-gradient(ellipse at 88% 49%,rgba(0,164,181,.20),transparent 25%),
+  linear-gradient(135deg,#78f5df 0%,#6cebdc 48%,#a1fff0 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.20;
+ background-image:linear-gradient(135deg,transparent 0 48%,#08b8bd 48.2% 49%,transparent 49.2%),linear-gradient(45deg,transparent 0 68%,#fff 68.2% 69%,transparent 69.2%);
+ background-size:520px 420px,430px 390px;background-position:40% 0,100% 30%;
+}
+.hero,.card,.panel,.box,.modal-box,.choice,[class*="card"],[class*="panel"],[class*="tile"],[class*="stat"],[class*="item"]{
+ background:#fff!important;color:#073451!important;
+ border-color:rgba(5,67,91,.12)!important;
+ box-shadow:0 8px 24px rgba(0,83,105,.10)!important;
+}
+.hero p,.card p,.panel p,.muted,.hint,small,.description,.subtitle{color:#397487!important}
+h1,h2,h3,h4,strong,label,.brand{color:#073451}
+.brand span,.eyebrow,.kicker{color:#0783a4!important}
+a{color:#087db8}
+.back,.nav a,.top a{
+ color:#08749a!important;background:rgba(255,255,255,.88);
+ border:1px solid rgba(5,67,91,.12)!important;border-radius:12px;
+}
+button,.btn,.button,[type=submit],.primary,.primary-btn,.action-btn{
+ color:#fff!important;background:linear-gradient(100deg,#087fb5,#08b8ad)!important;
+ border:0!important;box-shadow:0 5px 14px rgba(0,131,153,.16);
+}
+button:disabled{opacity:.55}
+input,select,textarea{
+ color:#073451!important;background:#f5fcff!important;
+ border:1px solid #cce9e7!important;
+}
+input::placeholder,textarea::placeholder{color:#6a9aa4!important}
+table{color:#073451}
+th{background:#e7fffb!important;color:#07536c!important}
+td{border-color:rgba(5,67,91,.12)!important}
+hr{border-color:rgba(5,67,91,.12)}
+.badge,.pill,[class*="badge"],[class*="tag"]{
+ background:#e3faf5!important;color:#087b91!important;border-color:#bdece4!important;
+}
+.modal,.overlay{background:rgba(3,42,55,.48)!important}
+.modal-box{background:#fff!important;color:#073451!important}
+
+</style>
+</head><body><main class="wrap">
 <header class="top"><a class="back" href="/vexel-quiz/guru/">← KEMBALI KE GURU</a><div class="brand">VEXEL <span>QUIZ</span></div></header>
 <section class="hero"><div class="eyebrow">BANK SOAL BERSAMA</div><h1>📝 Editor Soal</h1><p>Buat paket soal pilihan ganda untuk digunakan kembali pada kuis dan tugas siswa. Jumlah soal bebas ditambahkan sesuai kebutuhan. Setiap soal wajib memiliki minimal 2 pilihan (A dan B). Pilihan C dan D boleh dikosongkan.</p></section>
 <section class="card"><div class="eyebrow">INFORMASI PAKET</div><div class="field"><label>Nama Paket Soal</label><input id="packTitle" type="text" maxlength="60" placeholder="Contoh: PAI Kelas 2 — Surah Al-Naas"></div><div class="grid"><div class="field"><label>Kelas</label><select id="packClass"><option value="">Pilih kelas</option><optgroup label="SD"><option>1 SD</option><option>2 SD</option><option>3 SD</option><option>4 SD</option><option>5 SD</option><option>6 SD</option></optgroup><optgroup label="SMP"><option>7 SMP</option><option>8 SMP</option><option>9 SMP</option></optgroup><optgroup label="SMA"><option>10 SMA</option><option>11 SMA</option><option>12 SMA</option></optgroup><option>Umum</option></select></div><div class="field"><label for="packSubject">Mata Pelajaran</label><select id="packSubject" required><option value="">Pilih mata pelajaran</option><optgroup label="SD"><option>Pendidikan Agama Islam dan Budi Pekerti</option><option>Pendidikan Pancasila</option><option>Bahasa Indonesia</option><option>Matematika</option><option>IPAS</option><option>PJOK</option><option>Seni Budaya</option><option>Bahasa Inggris</option><option>Bahasa Jawa / Muatan Lokal</option></optgroup><optgroup label="SMP"><option>PAI dan Budi Pekerti</option><option>Pendidikan Pancasila</option><option>Bahasa Indonesia</option><option>Matematika</option><option>IPA</option><option>IPS</option><option>Bahasa Inggris</option><option>Informatika</option><option>PJOK</option><option>Seni Budaya</option><option>Prakarya</option><option>Bahasa Jawa / Muatan Lokal</option></optgroup><optgroup label="SMA"><option>Pendidikan Agama dan Budi Pekerti</option><option>Pendidikan Pancasila</option><option>Bahasa Indonesia</option><option>Matematika</option><option>Bahasa Inggris</option><option>Sejarah</option><option>Geografi</option><option>Ekonomi</option><option>Sosiologi</option><option>Fisika</option><option>Kimia</option><option>Biologi</option><option>Informatika</option><option>PJOK</option><option>Seni Budaya</option><option>Bahasa Jawa / Muatan Lokal</option></optgroup><optgroup label="Umum"><option>Pengetahuan Umum</option><option>Tematik</option><option>Lainnya</option></optgroup></select></div></div></section>
