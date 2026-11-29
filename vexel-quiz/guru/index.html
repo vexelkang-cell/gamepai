@@ -56,6 +56,63 @@
 .return-dialog-actions button:focus-visible{outline:3px solid #9fc5ff;outline-offset:3px}
 .make-question-top{margin-left:auto;padding:9px 12px;border-radius:10px;font-size:11px;white-space:nowrap;text-decoration:none;box-shadow:0 5px 16px #3988ff33}.top{gap:10px}.brand{white-space:nowrap}
 </style>
+<style id="vexel-home-light-theme">
+
+/* TEMA TERANG VEXEL GAME — disamakan dengan beranda */
+:root{
+ color-scheme:light;
+ --bg:#70f0df;--panel:#fff;--panel2:#e7fffb;
+ --blue:#087db8;--purple:#05a9a4;--text:#073451;
+ --muted:#397487;--line:rgba(5,67,91,.14);--border:rgba(5,67,91,.12);
+}
+html{background:#70f0df}
+body{
+ color:#073451!important;
+ background:
+  radial-gradient(ellipse at 12% 22%,rgba(0,194,190,.30),transparent 28%),
+  radial-gradient(ellipse at 88% 49%,rgba(0,164,181,.20),transparent 25%),
+  linear-gradient(135deg,#78f5df 0%,#6cebdc 48%,#a1fff0 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.20;
+ background-image:linear-gradient(135deg,transparent 0 48%,#08b8bd 48.2% 49%,transparent 49.2%),linear-gradient(45deg,transparent 0 68%,#fff 68.2% 69%,transparent 69.2%);
+ background-size:520px 420px,430px 390px;background-position:40% 0,100% 30%;
+}
+.hero,.card,.panel,.box,.modal-box,.choice,[class*="card"],[class*="panel"],[class*="tile"],[class*="stat"],[class*="item"]{
+ background:#fff!important;color:#073451!important;
+ border-color:rgba(5,67,91,.12)!important;
+ box-shadow:0 8px 24px rgba(0,83,105,.10)!important;
+}
+.hero p,.card p,.panel p,.muted,.hint,small,.description,.subtitle{color:#397487!important}
+h1,h2,h3,h4,strong,label,.brand{color:#073451}
+.brand span,.eyebrow,.kicker{color:#0783a4!important}
+a{color:#087db8}
+.back,.nav a,.top a{
+ color:#08749a!important;background:rgba(255,255,255,.88);
+ border:1px solid rgba(5,67,91,.12)!important;border-radius:12px;
+}
+button,.btn,.button,[type=submit],.primary,.primary-btn,.action-btn{
+ color:#fff!important;background:linear-gradient(100deg,#087fb5,#08b8ad)!important;
+ border:0!important;box-shadow:0 5px 14px rgba(0,131,153,.16);
+}
+button:disabled{opacity:.55}
+input,select,textarea{
+ color:#073451!important;background:#f5fcff!important;
+ border:1px solid #cce9e7!important;
+}
+input::placeholder,textarea::placeholder{color:#6a9aa4!important}
+table{color:#073451}
+th{background:#e7fffb!important;color:#07536c!important}
+td{border-color:rgba(5,67,91,.12)!important}
+hr{border-color:rgba(5,67,91,.12)}
+.badge,.pill,[class*="badge"],[class*="tag"]{
+ background:#e3faf5!important;color:#087b91!important;border-color:#bdece4!important;
+}
+.modal,.overlay{background:rgba(3,42,55,.48)!important}
+.modal-box{background:#fff!important;color:#073451!important}
+
+</style>
 </head>
 <body>
 
