@@ -573,7 +573,7 @@ export default {
           const next = await env.DB.prepare("SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at LIMIT 1").bind(activeSince).first();
           if (next) await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=? THEN 'host' ELSE 'player' END").bind(next.id).run();
         }
-        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").slice(0, 100);
+        const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
         const makeState = async (includeToken = false, selfToken = token) => {
           const rows = await env.DB.prepare("SELECT id,nickname,avatar,role,session_token AS sessionToken,joined_at AS joinedAt,last_seen AS lastSeen FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY CASE WHEN role='host' THEN 0 ELSE 1 END,joined_at LIMIT 12").bind(activeSince).all();
           const messages = await env.DB.prepare("SELECT id,nickname,message,created_at AS createdAt FROM werewolf_lobby_chat ORDER BY id DESC LIMIT 40").all();
@@ -587,7 +587,7 @@ export default {
         }
         if (pathname === "/werewolf/join" && request.method === "POST") {
           const body = await request.json().catch(() => ({}));
-          const nickname = String(body.nickname || "").trim().replace(/[<>]/g, "").replace(/\\s+/g, " ").slice(0, 16);
+          const nickname = String(body.nickname || "").trim().replace(/[<>]/g, "").replace(/\s+/g, " ").slice(0, 16);
           const avatar = String(body.avatar || "🐺").slice(0, 8);
           let sessionToken = String(body.sessionToken || token || "").slice(0, 100);
           if (nickname.length < 2) return response({error:"Nickname minimal 2 karakter."},400,origin);
