@@ -1,252 +1,41 @@
 (() => {
   "use strict";
-  const API = "https://vexel-games-uploader.vexelkang.workers.dev";
-  const TOKEN_KEY = "vexelWerewolfLobbyToken";
-  const NAME_KEY = "vexelWerewolfNickname";
-  const AVATAR_KEY = "vexelWerewolfAvatar";
-  let token = localStorage.getItem(TOKEN_KEY) || "";
-  let pollTimer = null;
-  let busy = false;
-  let lastChatId = 0;
-  let joined = false;
-  const $ = (id) => document.getElementById(id);
-  const authHeaders = () => token ? { Authorization: "Bearer " + token } : {};
-  async function request(path, options = {}) {
-    const response = await fetch(API + path, {
-      ...options,
-      headers: { "Content-Type": "application/json", ...authHeaders(), ...(options.headers || {}) },
-      cache: "no-store"
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Koneksi room gagal.");
-    return data;
+  const API="https://vexel-games-uploader.vexelkang.workers.dev";
+  const TOKEN_KEY="vexelWerewolfLobbyToken",NAME_KEY="vexelWerewolfNickname",AVATAR_KEY="vexelWerewolfAvatar";
+  let token=localStorage.getItem(TOKEN_KEY)||"",pollTimer=null,busy=false,lastChatId=0,joined=false,latestState=null;
+  const $=id=>document.getElementById(id);
+  const authHeaders=()=>token?{Authorization:"Bearer "+token}:{};
+  async function request(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",...authHeaders(),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Koneksi room gagal.");return d;}
+  function notify(m){if(typeof window.showToast==="function")window.showToast(m);else alert(m);}
+  function stopPolling(){if(pollTimer)clearInterval(pollTimer);pollTimer=null;}
+  function showLobby(){if(window.switchScreen)window.switchScreen("screen-lobby");if($("nav-status-text"))$("nav-status-text").textContent="Global Lobby • 1 Room Permanen";if($("btn-leave-room"))$("btn-leave-room").classList.remove("hidden");}
+  function showLogin(){if(window.switchScreen)window.switchScreen("screen-login");}
+  function appendChat(sender,message,system){const box=$("lobby-chat-messages");if(!box)return;const row=document.createElement("div");row.className="leading-relaxed break-words";const n=document.createElement("strong");n.className=system?"text-amber-400":"text-sky-300";n.textContent=system?"🔔 Sistem: ":sender+": ";const b=document.createElement("span");b.className=system?"text-amber-200/90 italic":"text-slate-200";b.textContent=message;row.append(n,b);box.appendChild(row);while(box.children.length>60)box.removeChild(box.firstChild);box.scrollTop=box.scrollHeight;}
+  function roleComposition(n){if(n<=6)return{wolf:1,seer:1,guard:1,sick:n>=5?1:0,hunter:0,tanner:0,villager:Math.max(0,n-3-(n>=5?1:0))};if(n<=9)return{wolf:2,seer:1,guard:1,sick:1,hunter:1,tanner:0,villager:n-6};return{wolf:2,seer:1,guard:1,sick:1,hunter:1,tanner:1,villager:n-7};}
+  function renderRoles(n){const c=roleComposition(n),box=$("lobby-role-summary");if(!box)return;box.innerHTML="";[["🐺 Werewolf",c.wolf],["🔮 Seer",c.seer],["🛡️ Bodyguard",c.guard],["🤒 Penyakitan",c.sick],["🏹 Hunter",c.hunter],["🃏 Tanner",c.tanner],["🧑‍🌾 Villager",c.villager]].filter(x=>x[1]>0).forEach(x=>{const e=document.createElement("span");e.className="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700";e.textContent=x[0]+": "+x[1];box.appendChild(e);});const note=document.createElement("span");note.className="w-full text-[10px] text-slate-500 mt-1";note.textContent="Komposisi peran otomatis mengikuti jumlah pemain manusia + bot.";box.appendChild(note);}
+  function renderState(s){latestState=s;const ps=s.players||[],bs=s.bots||[],me=ps.find(p=>p.id===s.selfId),room=s.room||{},cap=Number(room.capacity||12),total=ps.length+bs.length;joined=!!me;
+    if($("lobby-slot-badge"))$("lobby-slot-badge").textContent=total+" / "+cap+" Pemain";if($("nav-status-text"))$("nav-status-text").textContent="Global Lobby • "+total+"/"+cap+" Pemain";
+    const count=document.querySelector("#screen-login .bg-slate-950\\/90 strong");if(count)count.textContent=ps.length+" / "+cap+" Pemain manusia";
+    const host=!!(me&&me.isHost),active=room.status==="active",controls=$("host-room-controls");if(controls)controls.classList.toggle("hidden",!host);const sel=$("room-capacity");if(sel){sel.value=String(cap);sel.disabled=!host||active;}document.querySelectorAll("#host-room-controls button").forEach(b=>b.disabled=!host||active);
+    const intro=document.querySelector("#screen-lobby .border-b.border-slate-800 p");if(intro)intro.textContent=host?"Kamu adalah HOST ROOM. Atur kapasitas dan bot untuk mengisi slot yang belum ditempati manusia.":"Host mengatur kapasitas dan bot. Kamu dapat menekan Mulai Masuk Desa setelah siap."; 
+    const grid=$("lobby-players-grid");if(grid){grid.innerHTML="";const roster=[...ps.map(p=>({...p,kind:"human"})),...bs.map(p=>({...p,kind:"bot"}))];for(let i=0;i<cap;i++){const p=roster[i],slot=document.createElement("div");slot.className=p?"relative bg-slate-950/90 border "+(p.isHost?"border-amber-500/60":"border-slate-800")+" rounded-2xl p-3 flex items-center gap-2.5 min-w-0":"bg-slate-950/30 border border-dashed border-slate-800/80 rounded-2xl p-3 flex items-center gap-2.5 text-slate-600";if(p){const av=document.createElement("span");av.className="text-2xl";av.textContent=p.avatar||"🤖";const d=document.createElement("div");d.className="min-w-0 flex-1";const nm=document.createElement("div");nm.className="text-xs font-bold text-white truncate";nm.textContent=p.nickname;const tag=document.createElement("span");tag.className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold "+(p.isHost?"bg-amber-500/20 text-amber-300":p.kind==="bot"?"bg-indigo-500/20 text-indigo-300":p.isReady?"bg-emerald-500/20 text-emerald-300":"bg-slate-700 text-slate-300");tag.textContent=p.isHost?"HOST":p.kind==="bot"?"AI BOT":p.isReady?"SIAP":"BELUM SIAP";d.append(nm,tag);slot.append(av,d);if(p.id===s.selfId){const you=document.createElement("b");you.className="text-[9px] text-amber-300";you.textContent="KAMU";slot.append(you);}}else{const n=document.createElement("span");n.className="w-7 h-7 rounded-full bg-slate-900 flex items-center justify-center text-xs font-bold";n.textContent=String(i+1);const label=document.createElement("span");label.className="text-xs";label.textContent="Slot Kosong";slot.append(n,label);}grid.append(slot);}}
+    renderRoles(total);const ready=ps.filter(p=>p.isReady).length,start=$("btn-start-game");if(start){start.disabled=!me||active||total<5;start.classList.toggle("opacity-60",start.disabled);start.textContent=active?"DESA TELAH DIBUKA":me&&me.isReady?"BATAL SIAP":"MULAI MASUK DESA";start.onclick=()=>setReady(!(me&&me.isReady));}
+    const info=$("lobby-ready-info");if(info)info.textContent=active?"Semua pemain manusia sudah siap. Room dibuka.":total<5?"Tambahkan "+(5-total)+" bot atau tunggu pemain manusia ("+total+"/5).":ready+"/"+ps.length+" pemain manusia siap • "+bs.length+" bot mengisi slot. Menunggu semua pemain manusia siap."; 
+    (s.messages||[]).forEach(m=>{if(Number(m.id)>lastChatId){lastChatId=Number(m.id);appendChat(m.nickname||"Pemain",m.message,!!m.isSystem);}});
   }
-  function notify(message) {
-    if (typeof window.showToast === "function") window.showToast(message);
-    else alert(message);
-  }
-  function stopPolling() {
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = null;
-  }
-  function showLobby() {
-    if (typeof window.switchScreen === "function") window.switchScreen("screen-lobby");
-    const status = $("nav-status-text");
-    if (status) status.textContent = "Global Lobby • 1 Room Permanen";
-    const leave = $("btn-leave-room");
-    if (leave) leave.classList.remove("hidden");
-  }
-  function showLogin() {
-    if (typeof window.switchScreen === "function") window.switchScreen("screen-login");
-  }
-  function appendChat(sender, message, system, mine) {
-    const box = $("lobby-chat-messages");
-    if (!box) return;
-    const row = document.createElement("div");
-    row.className = "leading-relaxed break-words";
-    const name = document.createElement("strong");
-    name.className = system ? "text-amber-400" : (mine ? "text-emerald-300" : "text-sky-300");
-    name.textContent = system ? "🔔 Sistem: " : sender + ": ";
-    const body = document.createElement("span");
-    body.className = system ? "text-amber-200/90 italic" : "text-slate-200";
-    body.textContent = message;
-    row.append(name, body);
-    box.appendChild(row);
-    while (box.children.length > 60) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
-  }
-  function renderState(state) {
-    const players = Array.isArray(state.players) ? state.players : [];
-    const me = players.find(p => p.id === state.selfId);
-    joined = Boolean(me);
-    const count = players.length;
-    const badge = $("lobby-slot-badge");
-    if (badge) badge.textContent = count + " / 12 Pemain";
-    const nav = $("nav-status-text");
-    if (nav) nav.textContent = "Global Lobby • " + count + "/12 Pemain";
-    const card = document.querySelector("#screen-login .bg-slate-950\/90");
-    const loginCount = document.querySelector("#screen-login .bg-slate-950\/90 strong");
-    if (loginCount) loginCount.textContent = count + " / 12 Pemain";
-    const grid = $("lobby-players-grid");
-    if (grid) {
-      grid.innerHTML = "";
-      for (let i = 0; i < 12; i++) {
-        const player = players[i];
-        const slot = document.createElement("div");
-        slot.className = player
-          ? "relative bg-slate-950/90 border " + (player.isHost ? "border-amber-500/60" : "border-slate-800") + " rounded-2xl p-3 flex items-center gap-2.5 min-w-0"
-          : "bg-slate-950/30 border border-dashed border-slate-800/80 rounded-2xl p-3 flex items-center gap-2.5 text-slate-600";
-        if (player) {
-          const avatar = document.createElement("span");
-          avatar.className = "text-2xl";
-          avatar.textContent = player.avatar || "🙂";
-          const details = document.createElement("div");
-          details.className = "min-w-0 flex-1";
-          const name = document.createElement("div");
-          name.className = "text-xs font-bold text-white truncate";
-          name.textContent = player.nickname;
-          const tags = document.createElement("div");
-          tags.className = "flex items-center gap-1 mt-1";
-          const role = document.createElement("span");
-          role.className = "px-1.5 py-0.5 rounded bg-" + (player.isHost ? "amber-500/20 text-amber-300" : "emerald-500/20 text-emerald-300") + " text-[9px] font-bold";
-          role.textContent = player.isHost ? "HOST ROOM" : "PEMAIN";
-          const ready = document.createElement("span");
-          ready.className = "px-1.5 py-0.5 rounded " + (player.isReady ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400") + " text-[9px] font-bold";
-          ready.textContent = player.isReady ? "SIAP" : "BELUM SIAP";
-          tags.append(role, ready);
-          details.append(name, tags);
-          slot.append(avatar, details);
-          if (player.id === state.selfId) {
-            const you = document.createElement("span");
-            you.className = "text-[9px] text-amber-300 font-bold";
-            you.textContent = "KAMU";
-            slot.append(you);
-          }
-        } else {
-          const number = document.createElement("span");
-          number.className = "w-7 h-7 rounded-full bg-slate-900 flex items-center justify-center text-xs font-bold";
-          number.textContent = String(i + 1);
-          const label = document.createElement("span");
-          label.className = "text-xs";
-          label.textContent = "Slot Kosong";
-          slot.append(number, label);
-        }
-        grid.appendChild(slot);
-      }
-    }
-    const host = players.find(p => p.isHost);
-    const intro = document.querySelector("#screen-lobby .border-b.border-slate-800 p");
-    if (intro) intro.textContent = host ? "Host adalah pemain pertama yang berhasil mengunci room. Jika Host keluar, kepemilikan berpindah ke pemain aktif tertua." : "Pemain pertama yang masuk menjadi Host dan mengatur jalannya room. Pemain berikutnya otomatis menjadi anggota.";
-    const aiButtons = ["btn-add-ai"];
-    aiButtons.forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
-    document.querySelectorAll("#screen-lobby button").forEach(button => {
-      if (/Isi 8 Pemain|Isi Penuh|Hapus Semua AI|Tambah AI Bot/.test(button.textContent || "")) button.classList.add("hidden");
-    });
-    const roleSummary = $("lobby-role-summary");
-    if (roleSummary && roleSummary.parentElement) roleSummary.parentElement.classList.add("hidden");
-    const readyCount = players.filter(p => p.isReady).length;
-    const gameActive = state.room && state.room.status === "active";
-    const start = $("btn-start-game");
-    if (start) {
-      start.disabled = !me || gameActive || count < 5;
-      start.classList.toggle("opacity-60", start.disabled);
-      start.textContent = gameActive ? "DESA TELAH DIBUKA" : (me && me.isReady ? "BATAL SIAP" : "MULAI MASUK DESA");
-      start.onclick = () => setReadyState(!(me && me.isReady));
-    }
-    const readyInfo = $("lobby-ready-info");
-    if (readyInfo) readyInfo.textContent = gameActive ? "Semua pemain siap. Desa telah dibuka!" : (count < 5 ? `Menunggu minimal 5 pemain (${count}/5).` : `${readyCount}/${count} pemain sudah siap. Menunggu semua pemain menekan Mulai Masuk Desa.`);
-    const messages = Array.isArray(state.messages) ? state.messages : [];
-    for (const msg of messages) {
-      if (Number(msg.id) > lastChatId) {
-        lastChatId = Number(msg.id);
-        appendChat(msg.nickname || "Pemain", msg.message, Boolean(msg.isSystem), msg.sessionToken === token);
-      }
-    }
-  }
-  async function refreshLobby() {
-    if (!token || busy) return;
-    busy = true;
-    try {
-      const state = await request("/werewolf/lobby");
-      renderState(state);
-      if (!joined) {
-        stopPolling();
-        localStorage.removeItem(TOKEN_KEY);
-        token = "";
-        showLogin();
-      } else showLobby();
-    } catch (error) {
-      if (/sesi|token|pemain tidak ditemukan/i.test(error.message)) {
-        stopPolling();
-        token = "";
-        localStorage.removeItem(TOKEN_KEY);
-        joined = false;
-        showLogin();
-      }
-    } finally {
-      busy = false;
-    }
-  }
-  function startPolling() {
-    stopPolling();
-    refreshLobby();
-    pollTimer = setInterval(refreshLobby, 3000);
-  }
-  window.joinMainRoom = async function () {
-    const nickname = ($("input-nickname")?.value || "").trim().replace(/[<>]/g, "").slice(0, 16);
-    if (!nickname) return notify("Masukkan nickname terlebih dahulu.");
-    const avatar = (typeof selectedAvatar !== "undefined" ? selectedAvatar : "") || localStorage.getItem(AVATAR_KEY) || "🐺";
-    try {
-      const result = await request("/werewolf/join", {
-        method: "POST",
-        body: JSON.stringify({ nickname, avatar, sessionToken: token })
-      });
-      token = result.sessionToken;
-      localStorage.setItem(TOKEN_KEY, token);
-      localStorage.setItem(NAME_KEY, nickname);
-      localStorage.setItem(AVATAR_KEY, avatar);
-      lastChatId = 0;
-      showLobby();
-      startPolling();
-      notify("Berhasil masuk ke Global Lobby VEXEL WEREWOLF.");
-    } catch (error) { notify(error.message); }
-  };
-  window.renderLobby = function () { refreshLobby(); };
-  window.sendLobbyChat = async function (event) {
-    if (event) event.preventDefault();
-    const input = $("input-lobby-chat");
-    const message = (input?.value || "").trim().slice(0, 180);
-    if (!message) return;
-    if (input) input.value = "";
-    try { await request("/werewolf/chat", { method: "POST", body: JSON.stringify({ message }) }); await refreshLobby(); }
-    catch (error) { notify(error.message); }
-  };
-  window.confirmLeaveToLogin = async function () {
-    if (!confirm("Keluar dari Global Lobby?")) return;
-    stopPolling();
-    try { await request("/werewolf/leave", { method: "POST", body: "{}" }); } catch (_) {}
-    localStorage.removeItem(TOKEN_KEY);
-    token = "";
-    joined = false;
-    showLogin();
-    const status = $("nav-status-text");
-    if (status) status.textContent = "1 Room Permanen • Kapasitas 12 Pemain";
-    notify("Kamu telah keluar dari room.");
-  };
-  async function setReadyState(ready) {
-    try {
-      const state = await request("/werewolf/ready", { method: "POST", body: JSON.stringify({ ready }) });
-      renderState(state);
-      if (state.room && state.room.status === "active") notify("Semua pemain siap! Desa dibuka.");
-    } catch (error) { notify(error.message); }
-  }
-  window.startOnlineGame = function () {
-    const button = $("btn-start-game");
-    if (button) button.click();
-  };
-  window.addEventListener("beforeunload", () => {
-    // Tidak menghapus pemain saat tab tertutup; heartbeat server akan mengatur status koneksi.
-    stopPolling();
-  });
-  window.addEventListener("DOMContentLoaded", async () => {
-    const name = localStorage.getItem(NAME_KEY);
-    const avatar = localStorage.getItem(AVATAR_KEY);
-    if (name && $("input-nickname")) $("input-nickname").value = name;
-    if (avatar && typeof window.chooseAvatar === "function") window.chooseAvatar(avatar);
-    const loginCard = document.querySelector("#screen-login .bg-slate-950\/90");
-    if (loginCard) {
-      const title = loginCard.querySelector("strong");
-      if (title) title.textContent = "Memuat status room...";
-    }
-    if (token) {
-      await refreshLobby();
-      if (joined) startPolling();
-    } else {
-      try {
-        const state = await request("/werewolf/lobby-public");
-        const badge = document.querySelector("#screen-login .bg-slate-950\/90 strong");
-        if (badge) badge.textContent = state.players.length + " / 12 Pemain";
-      } catch (_) {}
-    }
-  });
+  async function refresh(){if(!token||busy)return;busy=true;try{const s=await request("/werewolf/lobby");renderState(s);if(!joined){stopPolling();localStorage.removeItem(TOKEN_KEY);token="";showLogin();}else showLobby();}catch(e){if(/sesi|token|pemain tidak ditemukan/i.test(e.message)){stopPolling();token="";localStorage.removeItem(TOKEN_KEY);joined=false;showLogin();}}finally{busy=false;}}
+  function startPolling(){stopPolling();refresh();pollTimer=setInterval(refresh,3000);}
+  async function saveSettings(cap,botCount){try{const s=await request("/werewolf/settings",{method:"POST",body:JSON.stringify({capacity:cap,botCount})});renderState(s);notify("Pengaturan room berhasil disimpan.");}catch(e){notify(e.message);refresh();}}
+  window.saveRoomSettings=function(){const cap=Number($("room-capacity")?.value||12),humans=(latestState?.players||[]).length;saveSettings(cap,Math.min((latestState?.bots||[]).length,Math.max(0,cap-humans)));};
+  window.changeLobbyBots=function(delta){const s=latestState||{},count=(s.bots||[]).length,humans=(s.players||[]).length,cap=Number(s.room?.capacity||12);saveSettings(cap,Math.max(0,Math.min(cap-humans,count+delta)));};
+  window.fillLobbyMinimum=function(){const s=latestState||{},humans=(s.players||[]).length,cap=Number(s.room?.capacity||12);saveSettings(cap,Math.max(0,Math.min(cap-humans,5-humans)));};
+  window.clearLobbyBots=function(){const s=latestState||{};saveSettings(Number(s.room?.capacity||12),0);};
+  window.joinMainRoom=async function(){const name=($("input-nickname")?.value||"").trim().replace(/[<>]/g,"").slice(0,16);if(name.length<2)return notify("Nickname minimal 2 karakter.");const avatar=(typeof selectedAvatar!=="undefined"?selectedAvatar:"")||localStorage.getItem(AVATAR_KEY)||"🐺";try{const s=await request("/werewolf/join",{method:"POST",body:JSON.stringify({nickname:name,avatar,sessionToken:token})});token=s.sessionToken;localStorage.setItem(TOKEN_KEY,token);localStorage.setItem(NAME_KEY,name);localStorage.setItem(AVATAR_KEY,avatar);lastChatId=0;showLobby();startPolling();notify("Berhasil masuk ke Global Lobby.");}catch(e){notify(e.message);}};
+  window.renderLobby=refresh;
+  window.sendLobbyChat=async function(ev){if(ev)ev.preventDefault();const input=$("input-lobby-chat"),message=(input?.value||"").trim().slice(0,180);if(!message)return;if(input)input.value="";try{await request("/werewolf/chat",{method:"POST",body:JSON.stringify({message})});await refresh();}catch(e){notify(e.message);}};
+  window.confirmLeaveToLogin=async function(){if(!confirm("Keluar dari Global Lobby?"))return;stopPolling();try{await request("/werewolf/leave",{method:"POST",body:"{}"});}catch(_){}localStorage.removeItem(TOKEN_KEY);token="";joined=false;showLogin();notify("Kamu telah keluar dari room.");};
+  async function setReady(ready){try{const s=await request("/werewolf/ready",{method:"POST",body:JSON.stringify({ready})});renderState(s);if(s.room?.status==="active")notify("Semua pemain manusia siap. Room dibuka.");}catch(e){notify(e.message);}}
+  window.startOnlineGame=function(){const b=$("btn-start-game");if(b)b.click();};
+  window.addEventListener("beforeunload",stopPolling);
+  window.addEventListener("DOMContentLoaded",async()=>{const name=localStorage.getItem(NAME_KEY),avatar=localStorage.getItem(AVATAR_KEY);if(name&&$("input-nickname"))$("input-nickname").value=name;if(avatar&&window.chooseAvatar)window.chooseAvatar(avatar);if(token){await refresh();if(joined)startPolling();}else{try{const s=await request("/werewolf/lobby-public"),badge=document.querySelector("#screen-login .bg-slate-950\\/90 strong");if(badge)badge.textContent=(s.players||[]).length+" / "+(s.room?.capacity||12)+" Pemain";}catch(_){}}});
 })();
