@@ -355,6 +355,17 @@
     "url": "games/water-simulator/index.html"
   },
   {
+    "name": "Werewolf Offline",
+    "category": "Aksi",
+    "categories": [
+      "Aksi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/werewolf-offline/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/werewolf-offline/index.html"
+  },
+  {
     "name": "Zombie",
     "category": "Aksi",
     "categories": [
