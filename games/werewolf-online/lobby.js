@@ -89,7 +89,7 @@
           tags.className = "flex items-center gap-1 mt-1";
           const role = document.createElement("span");
           role.className = "px-1.5 py-0.5 rounded bg-" + (player.isHost ? "amber-500/20 text-amber-300" : "emerald-500/20 text-emerald-300") + " text-[9px] font-bold";
-          role.textContent = player.isHost ? "HOST" : "PEMAIN";
+          role.textContent = "PEMAIN";
           const ready = document.createElement("span");
           ready.className = "px-1.5 py-0.5 rounded " + (player.isReady ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400") + " text-[9px] font-bold";
           ready.textContent = player.isReady ? "SIAP" : "BELUM SIAP";
@@ -116,9 +116,7 @@
     }
     const host = players.find(p => p.isHost);
     const intro = document.querySelector("#screen-lobby .border-b.border-slate-800 p");
-    if (intro) intro.textContent = me && me.isHost
-      ? "Kamu adalah Host Global Lobby. Kamu mengelola ruang tunggu bersama."
-      : "Host saat ini: " + (host ? host.nickname : "Menunggu pemain") + ". Semua pemain berada di satu lobby yang sama.";
+    if (intro) intro.textContent = "Semua pemain berkumpul di satu desa. Tekan Mulai Masuk Desa jika sudah siap.";
     const aiButtons = ["btn-add-ai"];
     aiButtons.forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
     document.querySelectorAll("#screen-lobby button").forEach(button => {
