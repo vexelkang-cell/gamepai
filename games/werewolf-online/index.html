@@ -109,7 +109,7 @@
             animation: shrinkProgressBar 2.8s linear forwards;
         }
     </style>
-</head>
+<style>#btn-add-ai,#screen-lobby button[onclick^="fillLobbyWithAI"],#screen-lobby button[onclick="clearAllAIBots()"]{display:none!important}</style>\n</head>
 <body class="bg-gothic-night min-h-screen flex flex-col justify-between transition-colors duration-700">
 
     <!-- ==================== TOP NAVBAR ==================== -->
@@ -124,7 +124,7 @@
                         <h1 class="font-fantasy font-bold text-base sm:text-lg tracking-wider text-amber-400 leading-none">WEREWOLF ONLINE</h1>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SIMULASI</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5" id="nav-status-text">1 Room Server • Kapasitas 15 Pemain</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5" id="nav-status-text">1 Room Permanen • Kapasitas 12 Pemain</p>
                 </div>
             </div>
 
@@ -246,8 +246,8 @@
                         </span>
                     </div>
                     <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-2.5">
-                        <span>Kapasitas Slot: <strong class="text-slate-200">1 / 15 Pemain</strong></span>
-                        <span>Mode: <strong class="text-amber-300">Host + AI Bot</strong></span>
+                        <span>Kapasitas Slot: <strong class="text-slate-200">Memuat...</strong></span>
+                        <span>Mode: <strong class="text-amber-300">Global Multiplayer</strong></span>
                     </div>
                 </div>
 
@@ -268,10 +268,10 @@
                         <div class="flex items-center gap-2">
                             <h2 class="font-fantasy text-xl font-bold text-white">Lobby Room Utama</h2>
                             <span id="lobby-slot-badge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                                1 / 15 Pemain
+                                Memuat / 12 Pemain
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400 mt-1">Kamu adalah <strong class="text-amber-400">Pemilik Room (Host)</strong>. Tambahkan AI Bot agar bisa mulai bermain (minimal 5 pemain).</p>
+                        <p class="text-xs text-slate-400 mt-1">Kamu adalah <strong class="text-amber-400">Pemilik Room (Host)</strong>. Semua pemain bergabung di satu lobby permanen. Host akan mengelola ruang tunggu.</p>
                     </div>
 
                     <!-- Host Action Buttons -->
@@ -2040,5 +2040,6 @@
             switchScreen('screen-lobby');
         }
     </script>
-<script src="/vexel-leaderboard.js" data-game-id="werewolf-online" defer></script></body>
+<script src="/vexel-leaderboard.js" data-game-id="werewolf-online" defer></script>    <script src="./lobby.js"></script>
+</body>
 </html>
