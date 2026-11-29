@@ -190,6 +190,17 @@
     "url": "games/puzzle-3x3/index.html"
   },
   {
+    "name": "Raketan",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "Main bulu tangkis melawan Ai",
+    "image": "games/raketan/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/raketan/index.html"
+  },
+  {
     "name": "robot virus buster",
     "category": "Game Score",
     "categories": [
