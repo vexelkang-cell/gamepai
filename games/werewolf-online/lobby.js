@@ -99,5 +99,14 @@
   async function setReady(ready){try{const s=await request("/werewolf/ready",{method:"POST",body:JSON.stringify({ready})});renderState(s);if(s.room?.status==="active")notify("Semua pemain manusia siap. Room dibuka.");}catch(e){notify(e.message);}}
   window.startOnlineGame=function(){const b=$("btn-start-game");if(b)b.click();};
   window.addEventListener("beforeunload",stopPolling);
+  // Saat tab benar-benar ditinggalkan, kirim permintaan keluar tanpa menunggu halaman tetap terbuka.
+  // Jangan menghapus token lokal di sini: jika browser masuk BFCache, sesi masih dapat dipulihkan.
+  window.addEventListener("pagehide",()=>{
+    stopPolling();
+    if(gamePollTimer)clearInterval(gamePollTimer);
+    gamePollTimer=null;
+    if(!token)return;
+    try{fetch(API+"/werewolf/leave",{method:"POST",headers:{"Content-Type":"application/json",...authHeaders()},body:"{}",keepalive:true,cache:"no-store"}).catch(()=>{});}catch(_){}
+  });
   window.addEventListener("DOMContentLoaded",async()=>{ensureLoadingUI();if($("input-nickname"))$("input-nickname").value="";if(window.chooseAvatar)window.chooseAvatar(null);showLogin();try{const s=await request("/werewolf/lobby-public"),badge=document.querySelector("#screen-login .bg-slate-950\\/90 strong");if(badge)badge.textContent=(s.players||[]).length+" / "+(s.room?.capacity||12)+" Pemain";}catch(_){}});
 })();
