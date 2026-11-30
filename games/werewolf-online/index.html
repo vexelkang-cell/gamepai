@@ -2072,41 +2072,58 @@
           .map(id => document.getElementById(id)).filter(Boolean);
         if (!inputs.length) return;
         let scrollTimer = null;
+        const placeLobbyChatAboveKeyboard = () => {
+          const input = document.activeElement;
+          if (!input || input.id !== 'input-lobby-chat') return;
+          const form = input.closest('form');
+          if (!form) return;
+          const vv = window.visualViewport;
+          // Gunakan koordinat visual viewport secara langsung; jangan mengandalkan
+          // bottom:0 karena Android Chrome dapat mempertahankan layout viewport.
+          const viewportTop = vv ? vv.offsetTop : 0;
+          const viewportHeight = vv ? vv.height : window.innerHeight;
+          form.style.setProperty('position', 'fixed', 'important');
+          form.style.setProperty('left', '12px', 'important');
+          form.style.setProperty('right', '12px', 'important');
+          form.style.setProperty('width', 'auto', 'important');
+          form.style.setProperty('bottom', 'auto', 'important');
+          form.style.setProperty('top', Math.max(8, viewportTop + viewportHeight - form.offsetHeight - 12) + 'px', 'important');
+          form.style.setProperty('z-index', '9999', 'important');
+          form.style.setProperty('margin', '0', 'important');
+        };
         const keepActiveInputVisible = () => {
           const input = document.activeElement;
           if (!inputs.includes(input)) return;
           document.body.classList.add('ww-keyboard-open');
+          if (input.id === 'input-lobby-chat') {
+            placeLobbyChatAboveKeyboard();
+            const chat = document.getElementById('lobby-chat-messages');
+            if (chat) chat.scrollTop = chat.scrollHeight;
+            return;
+          }
           const viewport = window.visualViewport;
           const visibleHeight = viewport ? viewport.height : window.innerHeight;
           const viewportTop = viewport ? viewport.offsetTop : 0;
-          const keyboardGap = viewport ? Math.max(0, window.innerHeight - (viewport.offsetTop + viewport.height)) : 0;
-          const lobbyForm = input.id === 'input-lobby-chat' ? input.closest('form') : null;
-          if (lobbyForm) {
-            lobbyForm.style.bottom = (keyboardGap + 8) + 'px';
-            lobbyForm.style.left = '12px';
-            lobbyForm.style.right = '12px';
-          }
           const rect = input.getBoundingClientRect();
-          const safeBottom = viewportTop + visibleHeight - (lobbyForm ? 12 : 28);
+          const safeBottom = viewportTop + visibleHeight - 28;
           if (rect.bottom > safeBottom || rect.top < viewportTop + 12) {
             window.scrollBy({ top: rect.bottom - safeBottom + 32, behavior: 'smooth' });
-          }
-          if (input.id === 'input-lobby-chat') {
-            const chat = document.getElementById('lobby-chat-messages');
-            if (chat) chat.scrollTop = chat.scrollHeight;
           }
         };
         inputs.forEach(input => {
           input.addEventListener('focus', () => {
             document.body.classList.add('ww-keyboard-open');
             clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(keepActiveInputVisible, 280);
+            scrollTimer = setTimeout(() => {
+              keepActiveInputVisible();
+              if (input.id === 'input-lobby-chat') requestAnimationFrame(placeLobbyChatAboveKeyboard);
+            }, 250);
           });
           input.addEventListener('blur', () => {
             clearTimeout(scrollTimer);
             if (input.id === 'input-lobby-chat') {
               const form = input.closest('form');
-              if (form) { form.style.bottom = ''; form.style.left = ''; form.style.right = ''; }
+              if (form) ['position','left','right','width','top','bottom','z-index','margin'].forEach(p => form.style.removeProperty(p));
             }
             setTimeout(() => {
               if (!inputs.includes(document.activeElement)) document.body.classList.remove('ww-keyboard-open');
@@ -2116,16 +2133,16 @@
         if (window.visualViewport) {
           window.visualViewport.addEventListener('resize', () => {
             clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(keepActiveInputVisible, 120);
+            scrollTimer = setTimeout(keepActiveInputVisible, 100);
           });
           window.visualViewport.addEventListener('scroll', keepActiveInputVisible);
         }
         window.addEventListener('resize', () => {
           clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(keepActiveInputVisible, 140);
+          scrollTimer = setTimeout(keepActiveInputVisible, 120);
         });
       })();
-    </script>
+    </script>ipt>
     <script src="./lobby.js"></script>
 </body>
 </html>
