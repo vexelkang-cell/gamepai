@@ -114,24 +114,6 @@
         body.ww-keyboard-open #screen-login { margin-top: 4px !important; margin-bottom: 55vh !important; scroll-margin-bottom: 48vh; }
         #input-nickname { scroll-margin-top: 12px; scroll-margin-bottom: 48vh; }
         @media (max-height: 520px) { body.ww-keyboard-open #screen-login { margin-top: 2px !important; margin-bottom: 60vh !important; } }
-        /* Saat keyboard chat terbuka, pindahkan kolom chat ke atas keyboard,
-           terpisah dari tinggi panel lobby yang panjang. */
-        body.ww-keyboard-open #screen-lobby form[onsubmit="sendLobbyChat(event)"] {
-            position: fixed !important;
-            left: 12px !important;
-            right: 12px !important;
-            bottom: 8px;
-            z-index: 100 !important;
-            padding: 10px !important;
-            border: 1px solid rgba(99,102,241,.45);
-            border-radius: 16px;
-            background: rgba(2,6,23,.98);
-            box-shadow: 0 8px 28px rgba(0,0,0,.55);
-        }
-        body.ww-keyboard-open #screen-lobby #lobby-chat-messages {
-            min-height: 100px !important;
-            max-height: 150px !important;
-        }
     </style>
 </head>
 <body class="bg-gothic-night min-h-screen flex flex-col justify-between transition-colors duration-700">
@@ -2068,81 +2050,50 @@
     </script>
 <!-- Leaderboard dinonaktifkan khusus untuk Werewolf Online. -->    <script>
       (() => {
-        const inputs = ['input-nickname', 'input-lobby-chat']
-          .map(id => document.getElementById(id)).filter(Boolean);
-        if (!inputs.length) return;
-        let scrollTimer = null;
-        const placeLobbyChatAboveKeyboard = () => {
-          const input = document.activeElement;
-          if (!input || input.id !== 'input-lobby-chat') return;
-          const form = input.closest('form');
-          if (!form) return;
-          const vv = window.visualViewport;
-          // Gunakan koordinat visual viewport secara langsung; jangan mengandalkan
-          // bottom:0 karena Android Chrome dapat mempertahankan layout viewport.
-          const viewportTop = vv ? vv.offsetTop : 0;
-          const viewportHeight = vv ? vv.height : window.innerHeight;
-          form.style.setProperty('position', 'fixed', 'important');
-          form.style.setProperty('left', '12px', 'important');
-          form.style.setProperty('right', '12px', 'important');
-          form.style.setProperty('width', 'auto', 'important');
-          form.style.setProperty('bottom', 'auto', 'important');
-          form.style.setProperty('top', Math.max(8, viewportTop + viewportHeight - form.offsetHeight - 12) + 'px', 'important');
-          form.style.setProperty('z-index', '9999', 'important');
-          form.style.setProperty('margin', '0', 'important');
+        const nickname = document.getElementById('input-nickname');
+        const chatInput = document.getElementById('input-lobby-chat');
+        let scrollTimer;
+        const scrollPageToBottom = () => {
+          if (document.activeElement !== chatInput) return;
+          // Cukup gulir halaman ke bagian paling bawah agar form chat
+          // terlihat di atas keyboard. Tidak mengubah posisi form menjadi fixed.
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          document.body.scrollTop = document.body.scrollHeight;
         };
-        const keepActiveInputVisible = () => {
-          const input = document.activeElement;
-          if (!inputs.includes(input)) return;
-          document.body.classList.add('ww-keyboard-open');
-          if (input.id === 'input-lobby-chat') {
-            placeLobbyChatAboveKeyboard();
-            const chat = document.getElementById('lobby-chat-messages');
-            if (chat) chat.scrollTop = chat.scrollHeight;
-            return;
-          }
-          const viewport = window.visualViewport;
-          const visibleHeight = viewport ? viewport.height : window.innerHeight;
-          const viewportTop = viewport ? viewport.offsetTop : 0;
-          const rect = input.getBoundingClientRect();
-          const safeBottom = viewportTop + visibleHeight - 28;
-          if (rect.bottom > safeBottom || rect.top < viewportTop + 12) {
-            window.scrollBy({ top: rect.bottom - safeBottom + 32, behavior: 'smooth' });
-          }
-        };
-        inputs.forEach(input => {
-          input.addEventListener('focus', () => {
+        if (chatInput) {
+          chatInput.addEventListener('focus', () => {
             document.body.classList.add('ww-keyboard-open');
             clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(() => {
-              keepActiveInputVisible();
-              if (input.id === 'input-lobby-chat') requestAnimationFrame(placeLobbyChatAboveKeyboard);
-            }, 250);
+            scrollTimer = setTimeout(scrollPageToBottom, 250);
           });
-          input.addEventListener('blur', () => {
-            clearTimeout(scrollTimer);
-            if (input.id === 'input-lobby-chat') {
-              const form = input.closest('form');
-              if (form) ['position','left','right','width','top','bottom','z-index','margin'].forEach(p => form.style.removeProperty(p));
-            }
-            setTimeout(() => {
-              if (!inputs.includes(document.activeElement)) document.body.classList.remove('ww-keyboard-open');
-            }, 180);
+        }
+        if (nickname) {
+          nickname.addEventListener('focus', () => {
+            document.body.classList.add('ww-keyboard-open');
+            setTimeout(() => nickname.scrollIntoView({block:'center', behavior:'smooth'}), 250);
           });
-        });
+        }
         if (window.visualViewport) {
           window.visualViewport.addEventListener('resize', () => {
             clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(keepActiveInputVisible, 100);
+            scrollTimer = setTimeout(scrollPageToBottom, 120);
           });
-          window.visualViewport.addEventListener('scroll', keepActiveInputVisible);
         }
         window.addEventListener('resize', () => {
           clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(keepActiveInputVisible, 120);
+          scrollTimer = setTimeout(scrollPageToBottom, 150);
+        });
+        [nickname, chatInput].filter(Boolean).forEach(input => {
+          input.addEventListener('blur', () => {
+            setTimeout(() => {
+              if (document.activeElement !== nickname && document.activeElement !== chatInput) {
+                document.body.classList.remove('ww-keyboard-open');
+              }
+            }, 180);
+          });
         });
       })();
-    </script>ipt>
+    </script>ipt>ipt>
     <script src="./lobby.js"></script>
 </body>
 </html>
