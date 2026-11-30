@@ -128,7 +128,7 @@
     updatePhaseTimer();if(!gameover)phaseTimer=setInterval(updatePhaseTimer,250);
     const cards=$("ww-game-player-cards");
     players.forEach(p=>{
-      const isSelf=p.id===me.id,isSelected=(night?selectedTarget===p.id:g.votes?.[me.id]===p.id),canTarget=!gameover&&!isSelf&&p.alive&&(actionAllowed||voteAllowed);
+      const isSelf=p.id===me.id,isSelected=(night?selectedTarget===p.id:g.votes?.[me.id]===p.id),isWolfTeammate=night&&me.role==="werewolf"&&p.role==="werewolf",canTarget=!gameover&&!isSelf&&p.alive&&!isWolfTeammate&&(actionAllowed||voteAllowed);
       const knownRole=p.role?(roleNames[p.role]||p.role):null;
       const b=document.createElement("button");b.type="button";b.className="ww-player-card"+(!p.alive?" ww-dead":"")+(isSelected?" ww-target":"");b.disabled=!canTarget;
       const av=document.createElement("span");av.className="ww-avatar";av.textContent=p.avatar||"👤";
@@ -141,7 +141,7 @@
     });
     const chat=$("ww-game-chat-log");
     const notes=(g.privateNotes||[]).map(note=>({type:"private",text:note}));
-    const events=[...(g.events||[]).map(ev=>({type:ev.type,text:ev.text})),...notes].slice(-55);
+    const visibleEvents=(g.events||[]).filter(ev=>ev.type!=="chat"||(night?ev.privateTo==="werewolf":!ev.privateTo));const events=[...visibleEvents.map(ev=>({type:ev.type,text:ev.text})),...notes].slice(-55);
     events.forEach(ev=>{const line=document.createElement("div");line.className="ww-chat-line"+(ev.type==="system"?" ww-system":ev.type==="private"||ev.type==="chat"&&night?" ww-private":ev.type==="vote"?" ww-vote":"");line.textContent=ev.text;chat.appendChild(line);});
     chat.scrollTop=chat.scrollHeight;
     const form=$("ww-game-chat");if(form)form.onsubmit=e=>{e.preventDefault();const input=$("ww-game-chat-input"),message=input.value.trim();if(message){input.value="";sendGameAction({type:"chat",message});}};
