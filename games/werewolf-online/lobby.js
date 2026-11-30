@@ -199,7 +199,7 @@
       </section>
     </div>`;
     if(voteIntro){
-      const overlay=document.createElement("div");overlay.className="ww-vote-intro";overlay.innerHTML='<div class="ww-vote-intro-card"><div class="ww-vote-intro-icon">🗳️</div><div class="ww-vote-intro-small">DESA VEXEL GAME</div><div class="ww-vote-intro-title">WAKTUNYA VOTING!</div><div class="ww-vote-intro-sub">Pilih siapa yang kamu curigai</div><div class="ww-vote-intro-count">2</div></div>';el.appendChild(overlay);
+      const overlay=document.createElement("div");overlay.className="ww-vote-intro";overlay.innerHTML='<div class="ww-vote-intro-card"><div class="ww-vote-intro-icon">🗳️</div><div class="ww-vote-intro-small">DESA VEXEL GAME</div><div class="ww-vote-intro-title">WAKTUNYA VOTING!</div><div class="ww-vote-intro-sub">Pilih siapa yang kamu curigai</div></div>';el.appendChild(overlay);
     }
     if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
     const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
