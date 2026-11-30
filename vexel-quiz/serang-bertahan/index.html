@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VEXEL QUIZ — Arena Serang & Bertahan</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#33465d;--muted:#9fb0c4}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:#f5f7fb;overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding:10px;gap:9px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}.brand{font-weight:850;letter-spacing:.5px}.tag{font-size:11px;color:#a9bbd0;background:#24364c;border:1px solid #3a506b;padding:5px 9px;border-radius:99px}
+.arena-wrap{position:relative;flex:1;min-height:0;border:1px solid #40536b;border-radius:16px;overflow:hidden;background:#284b35;box-shadow:0 10px 30px #0005}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}.hud span{background:#122235df;border:1px solid #ffffff2b;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:750;box-shadow:0 2px 8px #0003}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}.zoom button,.reset{border:1px solid #ffffff44;background:#122235e8;color:white;border-radius:10px;width:40px;height:38px;font-size:20px;font-weight:800}
+.hint{position:absolute;left:10px;bottom:13px;background:#122235d9;border:1px solid #ffffff30;border-radius:9px;padding:7px 9px;color:#d8e4ef;font-size:10px;pointer-events:none}
+.question{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;flex:0 0 auto}.qhead{display:flex;justify-content:space-between;align-items:center;color:#a9bbd0;font-size:11px;font-weight:750;letter-spacing:.5px}.question h2{font-size:15px;margin:7px 0 9px}.answers{display:grid;grid-template-columns:1fr 1fr;gap:7px}.answers button{background:#263950;border:1px solid #405872;color:#fff;border-radius:10px;padding:10px 8px;text-align:left;font-size:12px;font-weight:650}.answers button:active{background:#315a76}.foot{font-size:10px;color:#879bb1;text-align:center}
+@media(min-width:700px){.app{padding:14px;gap:10px}.question{padding:14px}.question h2{font-size:17px}.answers button{font-size:14px;padding:12px}}
+</style>
+</head>
+<body>
+<main class="app">
+ <header class="topbar"><div class="brand">⚔️ VEXEL QUIZ <span style="color:#8fb7ff">ARENA</span></div><span class="tag">MODE SERANG &amp; BERTAHAN · PROTOTIPE</span></header>
+ <section class="arena-wrap" aria-label="Lapangan permainan top-down">
+  <canvas id="field"></canvas>
+  <div class="hud"><span>⏱ 01:00</span><span>👥 12 PEMAIN</span></div>
+  <div class="hint">Geser untuk menjelajah · Cubit untuk zoom</div>
+  <div class="zoom"><button id="minus" aria-label="Perkecil">−</button><button id="plus" aria-label="Perbesar">+</button><button class="reset" id="reset" aria-label="Atur ulang">⌖</button></div>
+ </section>
+ <section class="question">
+  <div class="qhead"><span>SOAL 01 / 20</span><span>⭐ 0 POIN</span></div>
+  <h2>Siapakah yang menjadi khalifah pertama setelah Nabi Muhammad saw.?</h2>
+  <div class="answers"><button>A. Umar bin Khattab</button><button>B. Abu Bakar Ash-Shiddiq</button><button>C. Utsman bin Affan</button><button>D. Ali bin Abi Thalib</button></div>
+ </section>
+ <div class="foot">Tampilan konsep arena — belum terhubung ke sistem pertandingan dan bank soal.</div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('field'),ctx=canvas.getContext('2d');
+const W=1400,H=1400;let scale=1,ox=0,oy=0,dpr=1,drag=null,pointers=new Map(),pinch=null;
+const names=['Adit','Nabila','Rizky','Siti','Fajar','Putri','Dimas','Alya','Rafi','Zahra','Iqbal','Nadia'];
+const colors=['#4389f5','#ed6868','#e9ad42','#9b79ed','#39b98d','#e47ac1','#57b8c9','#df8b48','#6d91ec','#d5bd48','#5fb477','#bd7ce2'];
+function fit(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function roundRect(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function draw(){
+ const cw=canvas.clientWidth,ch=canvas.clientHeight;ctx.clearRect(0,0,cw,ch);ctx.fillStyle='#28543b';ctx.fillRect(0,0,cw,ch);
+ ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+ // large square grassy field
+ ctx.fillStyle='#78b94f';ctx.fillRect(0,0,W,H);
+ for(let y=0;y<H;y+=70)for(let x=0;x<W;x+=70){ctx.fillStyle=((x/70+y/70)%2)?'#ffffff08':'#16451b08';ctx.fillRect(x,y,70,70)}
+ // subtle grass details
+ for(let i=0;i<190;i++){let x=(i*197+83)%W,y=(i*311+47)%H;ctx.strokeStyle='#e2f5a02c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y-10);ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke()}
+ // field boundary and inner circle
+ ctx.strokeStyle='#f4f3d7';ctx.lineWidth=12;ctx.strokeRect(35,35,W-70,H-70);
+ ctx.setLineDash([15,14]);ctx.lineWidth=4;ctx.strokeStyle='#eff7dc99';ctx.beginPath();ctx.arc(W/2,H/2,405,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();ctx.arc(W/2,H/2,8,0,Math.PI*2);ctx.fillStyle='#f5f4d8';ctx.fill();
+ // center zone
+ ctx.beginPath();ctx.arc(W/2,H/2,125,0,Math.PI*2);ctx.fillStyle='#a9d96a55';ctx.fill();ctx.strokeStyle='#f3f6d4aa';ctx.lineWidth=4;ctx.stroke();
+ // player tokens in a ring, facing center
+ const radius=340;
+ names.forEach((name,i)=>{
+  const a=-Math.PI/2+i*Math.PI*2/names.length,cx=W/2+Math.cos(a)*radius,cy=H/2+Math.sin(a)*radius;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(a+Math.PI/2);
+  ctx.fillStyle='#16351f55';ctx.beginPath();ctx.ellipse(0,20,37,13,0,0,Math.PI*2);ctx.fill();
+  // feet/body/head top-down pawn
+  roundRect(-19,-5,38,43,13,colors[i],'#ffffff');
+  ctx.beginPath();ctx.arc(0,-13,17,0,Math.PI*2);ctx.fillStyle='#f5c99d';ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#26364b';ctx.beginPath();ctx.arc(0,-17,15,Math.PI,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),0,15);
+  ctx.restore();
+  // name label
+  ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  const tw=ctx.measureText(name).width;roundRect(cx-tw/2-12,cy+39,tw+24,32,10,'#142536e8','#ffffff55');
+  ctx.fillStyle='#fff';ctx.fillText(name,cx,cy+55);
+ });
+ ctx.restore();
+ // scale marker
+ ctx.fillStyle='#ffffffbd';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText(Math.round(scale*100)+'%',12,ch-13);
+}
+function clamp(){const cw=canvas.clientWidth,ch=canvas.clientHeight;const min=Math.min(cw/W,ch/H)*.7;scale=Math.max(min,Math.min(2.2,scale));const minX=cw-W*scale,maxX=0,minY=ch-H*scale,maxY=0;ox=Math.min(maxX,Math.max(minX,ox));oy=Math.min(maxY,Math.max(minY,oy))}
+function center(){const cw=canvas.clientWidth,ch=canvas.clientHeight;scale=Math.min(cw/W,ch/H)*.92;ox=(cw-W*scale)/2;oy=(ch-H*scale)/2;draw()}
+function zoomAt(f,x,y){const wx=(x-ox)/scale,wy=(y-oy)/scale;scale*=f;ox=x-wx*scale;oy=y-wy*scale;clamp();draw()}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){drag={x:e.clientX,y:e.clientY,ox,oy};canvas.classList.add('drag')}else if(pointers.size===2){const p=[...pointers.values()];pinch={dist:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale,cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2}}});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&drag){ox=drag.ox+(e.clientX-drag.x);oy=drag.oy+(e.clientY-drag.y);clamp();draw()}else if(pointers.size===2&&pinch){const p=[...pointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),rect=canvas.getBoundingClientRect(),cx=(p[0].x+p[1].x)/2-rect.left,cy=(p[0].y+p[1].y)/2-rect.top;const factor=dist/pinch.dist;zoomAt(factor,cx,cy);pinch={dist,scale,cx,cy}}});
+function end(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size){drag=null;canvas.classList.remove('drag')}else if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,y:p.y,ox,oy}}}
+canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+document.getElementById('plus').onclick=()=>zoomAt(1.2,canvas.clientWidth/2,canvas.clientHeight/2);
+document.getElementById('minus').onclick=()=>zoomAt(.83,canvas.clientWidth/2,canvas.clientHeight/2);
+document.getElementById('reset').onclick=center;
+new ResizeObserver(fit).observe(canvas);fit();center();
+})();
+</script>
+</body></html>
