@@ -2069,8 +2069,6 @@
             ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
             : Math.max(0, window.innerHeight * 0.4);
 
-          // Tambahkan ruang gulir nyata di akhir dokumen. Padding body saja
-          // tidak cukup pada layout flex halaman ini sehingga scroll mentok.
           if (!spacer) {
             spacer = document.createElement('div');
             spacer.id = 'ww-keyboard-scroll-space';
@@ -2078,30 +2076,27 @@
             spacer.style.cssText = 'display:block;width:100%;height:0;pointer-events:none;';
             document.body.appendChild(spacer);
           }
-          spacer.style.height = Math.max(360, keyboardHeight + 300) + 'px';
+          spacer.style.height = Math.max(260, keyboardHeight + 100) + 'px';
 
           requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              if (document.activeElement !== chatInput) return;
-              // Posisikan seluruh baris input + tombol Kirim di tengah
-              // area layar yang masih terlihat di atas keyboard.
-              chatForm.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+            if (document.activeElement !== chatInput) return;
+            const visibleBottom = vv
+              ? vv.offsetTop + vv.height
+              : window.innerHeight;
+            const rect = chatForm.getBoundingClientRect();
 
-              const visibleBottom = vv
-                ? vv.offsetTop + vv.height
-                : window.innerHeight;
-              const rect = chatForm.getBoundingClientRect();
-              const overflow = rect.bottom - visibleBottom + 36;
-              if (overflow > 0) {
-                window.scrollBy({ top: overflow, left: 0, behavior: 'auto' });
-              }
-            });
+            // Letakkan baris input dekat bagian bawah area yang terlihat,
+            // dengan jarak kecil 14px dari tepi keyboard.
+            const delta = rect.bottom - (visibleBottom - 14);
+            if (Math.abs(delta) > 3) {
+              window.scrollBy({ top: delta, left: 0, behavior: 'auto' });
+            }
           });
         };
 
         const scheduleMove = () => {
           clearTimers();
-          [100, 300, 550, 850, 1200].forEach(ms => {
+          [100, 300, 550, 850].forEach(ms => {
             timers.push(setTimeout(moveChatAboveKeyboard, ms));
           });
         };
