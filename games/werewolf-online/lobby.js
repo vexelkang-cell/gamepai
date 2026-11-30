@@ -100,17 +100,17 @@
       @keyframes wwDayNightFade{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}
       @keyframes wwDayNightScene{0%{opacity:0;transform:scale(.86) translateY(18px);filter:blur(8px)}22%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}78%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1.08);filter:blur(5px)}}
       @keyframes wwDayNightOrb{0%{transform:scale(.45) rotate(-25deg)}35%{transform:scale(1.12) rotate(8deg);filter:drop-shadow(0 0 28px currentColor)}65%{transform:scale(1);filter:drop-shadow(0 0 22px currentColor)}100%{transform:scale(.9);filter:drop-shadow(0 0 8px currentColor)}}
-      #ww-shared-game .ww-daynight-transition{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:22px;animation:wwDayNightFade 2s ease-in-out both;pointer-events:none}
-      #ww-shared-game .ww-transition-night{background:radial-gradient(ellipse at 50% 38%,rgba(77,18,37,.96),rgba(3,6,16,.99) 72%)}
-      #ww-shared-game .ww-transition-day{background:radial-gradient(ellipse at 50% 38%,rgba(253,224,135,.98),rgba(25,73,104,.98) 75%)}
-      #ww-shared-game .ww-transition-scene{text-align:center;color:#fff;animation:wwDayNightScene 2s cubic-bezier(.2,.7,.25,1) both}
-      #ww-shared-game .ww-transition-orb{font-size:clamp(72px,20vw,112px);line-height:1.2;margin-bottom:18px;animation:wwDayNightOrb 2s ease-in-out both}
-      #ww-shared-game .ww-transition-night .ww-transition-orb{color:#fda4af}
-      #ww-shared-game .ww-transition-day .ww-transition-orb{color:#fde68a}
+      .ww-daynight-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:22px;animation:wwDayNightFade 2s ease-in-out both;pointer-events:none}
+      .ww-transition-night{background:radial-gradient(ellipse at 50% 38%,rgba(77,18,37,.96),rgba(3,6,16,.99) 72%)}
+      .ww-transition-day{background:radial-gradient(ellipse at 50% 38%,rgba(253,224,135,.98),rgba(25,73,104,.98) 75%)}
+      .ww-transition-scene{text-align:center;color:#fff;animation:wwDayNightScene 2s cubic-bezier(.2,.7,.25,1) both}
+      .ww-transition-orb{font-size:clamp(72px,20vw,112px);line-height:1.2;margin-bottom:18px;animation:wwDayNightOrb 2s ease-in-out both}
+      .ww-transition-night .ww-transition-orb{color:#fda4af}
+      .ww-transition-day .ww-transition-orb{color:#fde68a}
       #ww-shared-game .ww-transition-kicker{font-size:9px;font-weight:900;letter-spacing:.35em;opacity:.8}
       #ww-shared-game .ww-transition-title{font-size:clamp(27px,7vw,42px);font-weight:1000;line-height:1.05;margin:12px 0;text-shadow:0 5px 24px #0008}
       #ww-shared-game .ww-transition-sub{font-size:12px;color:#e2e8f0}
-      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-daynight-transition,#ww-shared-game .ww-transition-scene,#ww-shared-game .ww-transition-orb{animation:none}}
+      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-daynight-transition,.ww-transition-scene,.ww-transition-orb{animation:none}}
       @keyframes wwVoteOverlayIn{0%{opacity:0}100%{opacity:1}}
       @keyframes wwVoteCardIn{0%{opacity:0;transform:translateY(35px) scale(.8)}65%{transform:translateY(-5px) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes wwVotePulse{0%,100%{transform:scale(1);text-shadow:0 0 12px #fbbf24}50%{transform:scale(1.18);text-shadow:0 0 35px #fbbf24}}
@@ -120,8 +120,7 @@
       #ww-shared-game .ww-vote-intro-small{font-size:10px;font-weight:900;letter-spacing:.35em;color:#fcd34d}
       #ww-shared-game .ww-vote-intro-title{font-size:clamp(30px,8vw,48px);font-weight:1000;line-height:1.05;margin:12px 0;text-shadow:0 4px 25px #0008}
       #ww-shared-game .ww-vote-intro-sub{font-size:13px;color:#dbeafe}
-      #ww-shared-game .ww-vote-intro-count{font-size:36px;font-weight:1000;color:#fbbf24;margin-top:12px;animation:wwVotePulse .7s ease-in-out infinite}
-      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-vote-intro-card,#ww-shared-game .ww-vote-intro-icon,#ww-shared-game .ww-vote-intro-count{animation:none}}
+      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-vote-intro-card,#ww-shared-game .ww-vote-intro-icon{animation:none}}
       @keyframes wwVictoryIn{0%{opacity:0;transform:translateY(24px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes wwVictoryGlow{0%,100%{filter:drop-shadow(0 0 8px currentColor);transform:scale(1)}50%{filter:drop-shadow(0 0 28px currentColor);transform:scale(1.1)}}
       #ww-shared-game .ww-victory{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;text-align:center;padding:24px 16px;border-radius:0;border:0;box-shadow:none;animation:wwVictoryIn .75s ease-out both}
@@ -183,7 +182,7 @@
     ensureGameTheme();
     el.className="fixed inset-0 z-[9999] overflow-y-auto text-white p-3 sm:p-5 "+(night?"ww-night":"ww-day");
     const discussion=g.phase==="day",voteIntro=g.phase==="vote_intro",voting=g.phase==="voting";
-    const secondsTotal=night?60:discussion?60:voteIntro?2:voting?30:0;
+    const secondsTotal=night?60:discussion?60:voting?30:0;
     const phaseLabel=night?"MALAM":discussion?"DISKUSI":voteIntro?"BERSIAP VOTING":voting?"VOTING":"SELESAI";
     const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard"].includes(me.role);
     const voteAllowed=voting&&!gameover&&me.alive;
@@ -193,7 +192,7 @@
       <section class="ww-panel ww-panel-top p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div><div class="text-[10px] font-black tracking-[.22em] ${night?"text-rose-300":"text-amber-200"}">VEXEL GAME • WEREWOLF</div><h2 class="font-fantasy text-xl sm:text-2xl font-black tracking-wide">${gameover?"PERMAINAN SELESAI":(night?"🌙 MALAM MENCEKAM":"☀️ SIANG DI DESA")}</h2><div class="text-[11px] text-slate-300 mt-1">Ronde ${g.round} • ${alive.length} dari ${players.length} pemain masih hidup</div></div>
-          <div class="text-right"><div class="text-[9px] uppercase tracking-widest text-slate-400">Waktu tersisa</div><div id="ww-phase-timer" class="font-black text-4xl sm:text-5xl tabular-nums ${night?"text-rose-300":"text-amber-200"}">${String(Math.floor(secondsTotal/60)).padStart(2,"0")+":"+String(secondsTotal%60).padStart(2,"0")}</div><div class="text-[9px] text-slate-400">${phaseLabel} • ${secondsTotal} DETIK</div></div>
+          <div class="text-right"><div class="text-[9px] uppercase tracking-widest text-slate-400">${voteIntro?"STATUS":"Waktu tersisa"}</div><div id="ww-phase-timer" class="font-black text-4xl sm:text-5xl tabular-nums ${night?"text-rose-300":"text-amber-200"}">${voteIntro?"SIAP":String(Math.floor(secondsTotal/60)).padStart(2,"0")+":"+String(secondsTotal%60).padStart(2,"0")}</div><div class="text-[9px] text-slate-400">${voteIntro?"VOTING SEGERA DIMULAI":phaseLabel+" • "+secondsTotal+" DETIK"}</div></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
           <div class="text-xs"><span class="text-slate-400">Peranmu:</span> <strong class="${me.role==="werewolf"?"text-rose-300":"text-amber-200"}">${escapeGameText(role)}</strong></div>
@@ -216,7 +215,7 @@
       const overlay=document.createElement("div");overlay.className="ww-vote-intro";overlay.innerHTML='<div class="ww-vote-intro-card"><div class="ww-vote-intro-icon">🗳️</div><div class="ww-vote-intro-small">DESA VEXEL GAME</div><div class="ww-vote-intro-title">WAKTUNYA VOTING!</div><div class="ww-vote-intro-sub">Pilih siapa yang kamu curigai</div></div>';el.appendChild(overlay);
     }
     if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
-    const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
+    const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer||voteIntro)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
     updatePhaseTimer();if(!gameover)phaseTimer=setInterval(updatePhaseTimer,250);
     const cards=$("ww-game-player-cards");
     players.forEach(p=>{
@@ -257,7 +256,7 @@
     const isNight=phase==="night",overlay=document.createElement("div");
     overlay.className="ww-daynight-transition "+(isNight?"ww-transition-night":"ww-transition-day");
     overlay.innerHTML='<div class="ww-transition-scene"><div class="ww-transition-orb">'+(isNight?"🌙":"☀️")+'</div><div class="ww-transition-kicker">VEXEL GAME • WEREWOLF</div><div class="ww-transition-title">'+(isNight?"MALAM TELAH TIBA":"SIANG TELAH TIBA")+'</div><div class="ww-transition-sub">'+(isNight?"Bayangan mulai menyelimuti desa...":"Cahaya matahari menyinari desa...")+'</div></div>';
-    el.appendChild(overlay);window.setTimeout(()=>overlay.remove(),2000);
+    document.body.appendChild(overlay);window.setTimeout(()=>overlay.remove(),2050);
   }
   async function refreshSharedGame(){if(gameBusy||!token)return;gameBusy=true;try{const d=await request("/werewolf/game");const g=d.game,phaseChanged=!!lastGamePhase&&(g.phase!==lastGamePhase||g.round!==lastGameRound);const sig=JSON.stringify([g.phase,g.round,g.events[g.events.length-1]?.id,g.votes,g.self,g.privateNotes]);if(sig!==lastGameSignature){lastGameSignature=sig;renderSharedGame(d);if(phaseChanged&&g.phase!=="vote_intro"&&g.phase!=="voting"){if(g.phase==="night"||g.phase==="day"){showDayNightTransition(g.phase);}else{const label=g.phase==="gameover"?"Permainan telah selesai.":"Menyiapkan ronde berikutnya...";flashLoading(label,950);}}}lastGamePhase=g.phase;lastGameRound=g.round;}catch(e){if(!/Permainan belum dimulai|sedang diperbarui pemain lain|Muat ulang sebentar/i.test(e.message))notify(e.message);}finally{gameBusy=false;}}
   function startGamePolling(){if(gamePollTimer)return;refreshSharedGame();gamePollTimer=setInterval(refreshSharedGame,700);}
