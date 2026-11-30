@@ -89,9 +89,9 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
    async function recordThisGamePlay(){
      if(playCountRecorded)return;
      playCountRecorded=true;
-     const urlMatch=safeText(game.url).match(/(?:^|\\/)games\\/([^/]+)\\//i);
+     const urlMatch=safeText(game.url).match(/(?:^|\/)games\/([^/]+)\//i);
      let gameId=(urlMatch?urlMatch[1]:slug).toLowerCase();
-     if(!gameId)gameId=safeText(game.name).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+     if(!gameId)gameId=safeText(game.name).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
      if(gameId==="teka-teki")gameId="kuis-pengetahuan-umum";
      try{
        const response=await fetch("https://vexel-games-uploader.vexelkang.workers.dev/game-play",{
