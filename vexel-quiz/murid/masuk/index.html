@@ -137,6 +137,18 @@ body.quiz-playing #liveQuizResult{
   body.quiz-playing #lobbyPanel{padding-top:env(safe-area-inset-top)!important}
   body.quiz-playing .race-stage{margin-top:0!important}
 }
+
+/* Klimaks hanya muncul setelah server mengonfirmasi seluruh jawaban tersimpan. */
+.quiz-finish-celebration{position:relative;overflow:hidden;text-align:center;padding:28px 18px!important;border:1px solid #e9bd58!important;border-radius:20px!important;background:radial-gradient(circle at 50% 0%,#5a431b 0%,#18243b 58%,#101a2c 100%)!important;box-shadow:0 0 35px #f5c45133,inset 0 0 25px #f5c45118!important;animation:finishCardIn .65s cubic-bezier(.2,.9,.2,1) both}
+.quiz-finish-celebration .finish-trophy{display:block;font-size:66px;line-height:1.2;filter:drop-shadow(0 5px 12px #ffc94a88);animation:finishTrophyPop .8s .15s cubic-bezier(.2,1.5,.4,1) both}
+.quiz-finish-celebration h2{margin:12px 0 8px;color:#ffe49a;font-size:clamp(22px,6vw,30px);font-weight:1000;letter-spacing:.04em}
+.quiz-finish-celebration .finish-score{display:inline-block;margin:8px auto;padding:8px 22px;border:1px solid #f6d47a;border-radius:999px;background:#f5c4511c;color:#ffe49a;font-size:clamp(28px,8vw,42px);font-weight:1000;text-shadow:0 0 18px #ffc94a55}
+.quiz-finish-celebration .finish-confirm{color:#b7f5d7;font-size:12px;font-weight:800}
+.quiz-finish-celebration .finish-snail{display:block;font-size:42px;margin-top:10px;animation:finishSnail 1.4s ease-in-out infinite alternate}
+@keyframes finishCardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes finishTrophyPop{0%{transform:scale(.2) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(7deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes finishSnail{from{transform:translateX(-13px) rotate(-4deg)}to{transform:translateX(13px) rotate(4deg)}}
+
 body.quiz-playing #liveQuizPanel>.heading{margin-bottom:8px}
 body.quiz-playing #liveQuizPanel>.sub{margin-bottom:10px}
 body.quiz-playing .race-stage{margin-bottom:12px}
@@ -513,6 +525,11 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     applyZoom();view.scrollLeft=oldScroll;
 
   }
+  function renderQuizFinish(score,subtitle){
+    $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
+    $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
+    $("liveQuizResult").className="message show ok";
+  }
   function renderLiveQuiz(data){
     const panel=$("liveQuizPanel"),progress=$("liveQuizProgress"),room=data.room;
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";$("raceTrack").style.display="none";return;}
@@ -525,15 +542,15 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(room.status==="completed"){
       try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);}catch(_){}
       const score=data.myScore??0;
-      $("liveQuizQuestions").innerHTML='<div class="question"><h2>🏆 Kuis Selesai!</h2><p>Nilai akhir kamu: <b>'+score+'</b></p></div>'+(data.questions||[]).map((q,i)=>'<article class="question-card"><h4>SOAL '+(i+1)+' • KUNCI JAWABAN</h4><strong>'+escapeText(q.question)+'</strong><div class="choice-grid">'+q.options.map((o,j)=>'<div class="option" style="'+(Number(q.correct)===j?'border:1px solid #31d49a;background:#123528;color:#b4f4d6;':'')+'">'+String.fromCharCode(65+j)+'. '+escapeText(o)+(Number(q.correct)===j?' ✓ BENAR':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="sub">Pembahasan: '+escapeText(q.explanation)+'</p>':'')+'</article>').join("");
-      $("liveQuizResult").textContent="Semua peserta telah selesai. Kunci jawaban dan pembahasan kini tersedia.";
-      $("liveQuizResult").className="message show ok";return;
+      renderQuizFinish(score,"Room telah ditutup setelah seluruh peserta selesai");
+      $("liveQuizQuestions").insertAdjacentHTML("beforeend",(data.questions||[]).map((q,i)=>'<article class="question-card"><h4>SOAL '+(i+1)+' • KUNCI JAWABAN</h4><strong>'+escapeText(q.question)+'</strong><div class="choice-grid">'+q.options.map((o,j)=>'<div class="option" style="'+(Number(q.correct)===j?'border:1px solid #31d49a;background:#123528;color:#b4f4d6;':'')+'">'+String.fromCharCode(65+j)+'. '+escapeText(o)+(Number(q.correct)===j?' ✓ BENAR':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="sub">Pembahasan: '+escapeText(q.explanation)+'</p>':'')+'</article>').join(""));
+      return;
     }
     if(data.myCompleted){
       try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);}catch(_){}
-      $("liveQuizQuestions").innerHTML='<div class="question"><h2>🏆 Kamu sudah selesai!</h2><p>Nilai akhir kamu: <b>'+Number(data.myScore||0)+'</b></p><p class="sub">Kamu boleh menunggu. Peserta lain tetap dapat melanjutkan pengerjaan masing-masing.</p></div>';
-      $("liveQuizResult").textContent="Pengerjaanmu telah selesai. Guru dapat melihat nilaimu.";
-      $("liveQuizResult").className="message show ok";return;
+      renderQuizFinish(Number(data.myScore||0),"Nilai sudah tercatat dan dapat dilihat guru");
+      $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
+      return;
     }
     const q=data.questions?.[0];
     if(!q){$("liveQuizQuestions").innerHTML='<div class="empty">Menunggu soal dari server...</div>';return;}
@@ -573,10 +590,9 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     try{
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value)})});
       session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);saveSession(session);
-      if(result.completed){
-        $("liveQuizQuestions").innerHTML='<div class="question"><h2>🏆 Kamu sudah selesai!</h2><p>Nilai akhir kamu: <b>'+Number(result.score||0)+'</b></p><p class="sub">Jawabanmu sudah tersimpan. Kamu boleh menunggu peserta lain.</p></div>';
-        $("liveQuizResult").textContent="Semua soal selesai dikerjakan.";
-        $("liveQuizResult").className="message show ok";
+      if(result.completed===true && result.success===true && result.saved===true && Number(result.progress)>=Number(result.total) && Number.isFinite(Number(result.score))){
+        renderQuizFinish(Number(result.score),"20/20 atau seluruh soal paket telah tersimpan");
+
       }else if(result.nextQuestion){
         const q=result.nextQuestion,index=Number(result.progress),total=Number(result.total||0);
         // Soal berikutnya sudah ikut dalam respons simpan jawaban; tidak perlu request tambahan.
