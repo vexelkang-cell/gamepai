@@ -716,7 +716,7 @@ export default {
               // Werewolf boleh mengenali dan menghindari rekan satu timnya sendiri.
               const wolfTeam=new Set([bot.id,...(bot.memory?.knownWolves||[])]);
               const ranked=wwRank(bot,alive.filter(p=>!wolfTeam.has(p.id)),"suspect");
-              if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
+              const target=wwPick(ranked);if(target)game.nightActions[bot.id]=target.id;
             } else if(bot.role==="bodyguard"){
               const guardPool=alive.filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget);
               const ranked=wwRank(bot,guardPool,"guard"),target=wwPick(ranked);
