@@ -253,17 +253,17 @@
     if(!roleRevealShown&&!gameover){
       roleRevealShown=true;
       const roleInfo={
-        werewolf:["🐺","WEREWOLF","Kamu adalah penyusup desa. Pilih warga untuk diserang saat malam dan bekerja sama secara rahasia dengan Werewolf lain."],
-        seer:["🔮","PERAMAL","Kamu dapat memeriksa identitas satu pemain setiap malam. Gunakan informasi ini untuk membantu warga."],
-        bodyguard:["🛡️","PENJAGA","Kamu dapat melindungi satu pemain setiap malam dari serangan Werewolf."],
-        diseased:["🤒","PENYAKITAN","Jika Werewolf menyerangmu, mereka akan terkena efek racun pada malam berikutnya."],
-        hunter:["🏹","PEMBURU","Jika kamu gugur, kamu dapat membawa satu pemain lain ikut gugur."],
-        tanner:["🃏","TANNER","Tujuanmu adalah membuat warga menggantungmu saat voting."],
-        villager:["🧑‍🌾","WARGA DESA","Kamu tidak memiliki aksi khusus. Diskusikan petunjuk dan cari siapa Werewolf di antara kalian."]
+        werewolf:["🐺","WEREWOLF","#991b1b","#fca5a5"],
+        seer:["🔮","PERAMAL","#4338ca","#c7d2fe"],
+        bodyguard:["🛡️","PENJAGA","#0369a1","#bae6fd"],
+        diseased:["🤒","PENYAKITAN","#047857","#a7f3d0"],
+        hunter:["🏹","PEMBURU","#92400e","#fde68a"],
+        tanner:["🃏","TANNER","#6d28d9","#ddd6fe"],
+        villager:["🧑‍🌾","WARGA DESA","#475569","#e2e8f0"]
       };
-      const info=roleInfo[me.role]||["🃏",String(role).toUpperCase(),"Peranmu sudah dibagikan. Ikuti petunjuk permainan dan bantu timmu mencapai kemenangan."];
-      const reveal=document.createElement("div");reveal.id="ww-role-reveal";reveal.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(2,6,23,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)";
-      reveal.innerHTML='<div style="width:min(360px,100%);text-align:center;padding:30px 24px;border-radius:28px;border:1px solid rgba(251,191,36,.45);background:linear-gradient(150deg,#1e293b,#080d1c);box-shadow:0 25px 90px rgba(0,0,0,.65)"><div style="font-size:64px;line-height:1.2">'+info[0]+'</div><div style="margin-top:12px;font-size:11px;letter-spacing:.24em;font-weight:900;color:#fbbf24">KARTU PERANMU</div><div style="margin-top:8px;font-size:27px;font-weight:1000;color:#fff">'+escapeGameText(info[1])+'</div><div style="margin:14px 0 22px;font-size:13px;line-height:1.65;color:#cbd5e1">'+escapeGameText(info[2])+'</div><button id="ww-role-reveal-ok" style="width:100%;padding:14px 18px;border:0;border-radius:14px;background:linear-gradient(90deg,#d97706,#f59e0b);color:#111827;font-weight:900;font-size:14px">MENGERTI, MULAI BERMAIN</button><div style="margin-top:12px;font-size:10px;color:#64748b">Rahasiakan peranmu dari pemain lain</div></div>';
+      const info=roleInfo[me.role]||["🃏",String(role).toUpperCase(),"#334155","#e2e8f0"];
+      const reveal=document.createElement("div");reveal.id="ww-role-reveal";reveal.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:22px;background:rgba(2,6,23,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)";
+      reveal.innerHTML='<div style="width:min(300px,82vw);aspect-ratio:3/4.2;padding:9px;border-radius:24px;background:linear-gradient(145deg,#fbbf24,#713f12 42%,#fcd34d);box-shadow:0 24px 90px rgba(0,0,0,.75),0 0 35px '+info[2]+'88;transform:perspective(900px) rotateY(-4deg);animation:wwRoleCardIn .65s cubic-bezier(.2,.8,.2,1) both"><div style="height:100%;display:flex;flex-direction:column;align-items:center;padding:14px;border:2px solid rgba(255,255,255,.55);border-radius:17px;background:radial-gradient(circle at 50% 38%,'+info[2]+',#080d1c 76%);color:white;overflow:hidden"><div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:.2em;font-weight:900;color:#fde68a"><span>VEXEL GAME</span><span>ROLE CARD</span></div><div style="margin-top:18px;width:100%;height:65%;display:flex;align-items:center;justify-content:center;border:1px solid '+info[3]+'88;border-radius:13px;background:radial-gradient(circle,'+info[2]+'99,rgba(2,6,23,.2) 70%);box-shadow:inset 0 0 35px rgba(0,0,0,.35)"><div style="font-size:clamp(92px,28vw,132px);line-height:1;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))">'+info[0]+'</div></div><div style="margin-top:auto;width:100%;padding:13px 8px 8px;text-align:center;border-top:1px solid '+info[3]+'88"><div style="font-size:9px;letter-spacing:.35em;color:'+info[3]+';font-weight:900">KARTU PERAN</div><div style="margin-top:7px;font-size:clamp(22px,6vw,29px);font-weight:1000;letter-spacing:.06em;text-shadow:0 3px 12px #000">'+escapeGameText(info[1])+'</div></div></div></div><button id="ww-role-reveal-ok" style="width:min(300px,82vw);padding:15px 18px;border:1px solid #fbbf24;border-radius:15px;background:linear-gradient(90deg,#d97706,#fbbf24);color:#111827;font-weight:1000;font-size:14px;letter-spacing:.06em;box-shadow:0 8px 28px rgba(245,158,11,.25)">BUKA KARTU & MULAI</button><style>@keyframes wwRoleCardIn{0%{opacity:0;transform:perspective(900px) rotateY(35deg) scale(.72) translateY(35px)}100%{opacity:1;transform:perspective(900px) rotateY(-4deg) scale(1) translateY(0)}}</style>';
       document.body.appendChild(reveal);
       $("ww-role-reveal-ok").onclick=()=>reveal.remove();
     }
