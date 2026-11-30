@@ -2053,63 +2053,68 @@
         const nickname = document.getElementById('input-nickname');
         const chatInput = document.getElementById('input-lobby-chat');
         const chatForm = chatInput ? chatInput.closest('form') : null;
-        let scrollTimers = [];
-        let keyboardPadding = 0;
+        let timers = [];
+        let spacer = null;
 
-        const clearScrollTimers = () => {
-          scrollTimers.forEach(clearTimeout);
-          scrollTimers = [];
+        const clearTimers = () => {
+          timers.forEach(clearTimeout);
+          timers = [];
         };
 
-        // Sisakan ruang gulir tambahan sebesar 220px agar form chat
-        // tidak hanya tepat di bibir keyboard, tetapi benar-benar terangkat.
-        const revealChatForm = () => {
+        const moveChatAboveKeyboard = () => {
           if (!chatInput || document.activeElement !== chatInput || !chatForm) return;
 
-          const viewport = window.visualViewport;
-          const visibleTop = viewport ? viewport.offsetTop : 0;
-          const visibleBottom = viewport
-            ? viewport.offsetTop + viewport.height
-            : window.innerHeight;
-          const keyboardHeight = viewport
-            ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-            : 0;
+          const vv = window.visualViewport;
+          const keyboardHeight = vv
+            ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+            : Math.max(0, window.innerHeight * 0.4);
 
-          const extraLift = 220;
-          const wantedPadding = keyboardHeight + extraLift;
-          if (Math.abs(wantedPadding - keyboardPadding) > 24) {
-            keyboardPadding = wantedPadding;
-            document.body.style.paddingBottom = wantedPadding + 'px';
+          // Tambahkan ruang gulir nyata di akhir dokumen. Padding body saja
+          // tidak cukup pada layout flex halaman ini sehingga scroll mentok.
+          if (!spacer) {
+            spacer = document.createElement('div');
+            spacer.id = 'ww-keyboard-scroll-space';
+            spacer.setAttribute('aria-hidden', 'true');
+            spacer.style.cssText = 'display:block;width:100%;height:0;pointer-events:none;';
+            document.body.appendChild(spacer);
           }
+          spacer.style.height = Math.max(360, keyboardHeight + 300) + 'px';
 
-          const formBottom = chatForm.getBoundingClientRect().bottom;
-          const delta = formBottom - visibleBottom + extraLift;
-          if (delta > 0) {
-            const scroller = document.scrollingElement || document.documentElement;
-            scroller.scrollTop += delta;
-          }
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (document.activeElement !== chatInput) return;
+              // Posisikan seluruh baris input + tombol Kirim di tengah
+              // area layar yang masih terlihat di atas keyboard.
+              chatForm.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+
+              const visibleBottom = vv
+                ? vv.offsetTop + vv.height
+                : window.innerHeight;
+              const rect = chatForm.getBoundingClientRect();
+              const overflow = rect.bottom - visibleBottom + 36;
+              if (overflow > 0) {
+                window.scrollBy({ top: overflow, left: 0, behavior: 'auto' });
+              }
+            });
+          });
         };
 
-        const scheduleChatReveal = () => {
-          clearScrollTimers();
-          [80, 220, 400, 650, 900].forEach(delay => {
-            scrollTimers.push(setTimeout(revealChatForm, delay));
+        const scheduleMove = () => {
+          clearTimers();
+          [100, 300, 550, 850, 1200].forEach(ms => {
+            timers.push(setTimeout(moveChatAboveKeyboard, ms));
           });
         };
 
         if (chatInput) {
-          chatInput.addEventListener('focus', scheduleChatReveal);
-          chatInput.addEventListener('click', scheduleChatReveal);
+          chatInput.addEventListener('focus', scheduleMove);
+          chatInput.addEventListener('click', scheduleMove);
         }
         if (window.visualViewport) {
-          window.visualViewport.addEventListener('resize', () => {
-            if (document.activeElement === chatInput) scheduleChatReveal();
-          });
-          window.visualViewport.addEventListener('scroll', revealChatForm);
+          window.visualViewport.addEventListener('resize', scheduleMove);
+          window.visualViewport.addEventListener('scroll', moveChatAboveKeyboard);
         }
-        window.addEventListener('resize', () => {
-          if (document.activeElement === chatInput) scheduleChatReveal();
-        });
+        window.addEventListener('resize', scheduleMove);
 
         if (nickname) {
           nickname.addEventListener('focus', () => {
@@ -2123,8 +2128,7 @@
             setTimeout(() => {
               if (document.activeElement !== nickname && document.activeElement !== chatInput) {
                 document.body.classList.remove('ww-keyboard-open');
-                document.body.style.paddingBottom = '';
-                keyboardPadding = 0;
+                if (spacer) spacer.style.height = '0px';
               }
             }, 180);
           });
