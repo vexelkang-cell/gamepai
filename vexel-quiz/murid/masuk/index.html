@@ -99,7 +99,7 @@ body.quiz-playing .race-track{
 .race-single-lane{position:absolute;inset:0;height:132px;background:linear-gradient(180deg,transparent 48%,#ffffff35 49%,#ffffff35 51%,transparent 52%)}
 .race-single-lane:before,.race-single-lane:after{content:"";position:absolute;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#f6d6a7 0 18px,transparent 18px 34px);opacity:.65}
 .race-single-lane:before{top:8px}.race-single-lane:after{bottom:8px}
-.race-runner{position:absolute;left:0;top:39px;height:82px;width:max-content;max-width:none;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:0;z-index:2;will-change:transform}
+.race-runner{position:absolute;left:0;top:25px;height:82px;width:max-content;max-width:none;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:0;z-index:2;will-change:transform}
 .race-runner-face{width:68px;height:48px;flex:0 0 48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate}
 .race-runner-name{display:block;max-width:150px;margin:0 0 1px;padding:4px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #ffffff8a;border-radius:8px;background:#102039ed;color:#fff;font-size:10px;line-height:1.15;font-weight:900;box-shadow:0 2px 5px #442}
 .race-finish{right:16px;top:0;bottom:0;z-index:4}
@@ -514,25 +514,26 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(document.fullscreenElement){$("fullscreenGate").classList.remove("show");document.body.classList.add("quiz-playing");}
   });
   let raceZoom=1,lastRaceStructureKey="";
-  function animateSnail(runner,targetX){
+  function animateSnail(runner,targetX,targetY){
     if(!runner)return;
     if(runner._raceFrame)cancelAnimationFrame(runner._raceFrame);
     const fromX=Number.isFinite(runner._raceX)?runner._raceX:targetX;
-    const distance=targetX-fromX;
-    if(Math.abs(distance)<0.5){
-      runner._raceX=targetX;
-      runner.style.transform="translate3d("+targetX+"px,0,0)";
+    const fromY=Number.isFinite(runner._raceY)?runner._raceY:targetY;
+    const distanceX=targetX-fromX,distanceY=targetY-fromY;
+    if(Math.abs(distanceX)<0.5&&Math.abs(distanceY)<0.5){
+      runner._raceX=targetX;runner._raceY=targetY;
+      runner.style.transform="translate3d("+targetX+"px,"+targetY+"px,0)";
       return;
     }
     const startedAt=performance.now(),duration=650;
     const ease=t=>1-Math.pow(1-t,3);
     function step(now){
-      const progress=Math.min(1,(now-startedAt)/duration);
-      const x=fromX+distance*ease(progress);
-      runner._raceX=x;
-      runner.style.transform="translate3d("+x+"px,0,0)";
+      const progress=Math.min(1,(now-startedAt)/duration),e=ease(progress);
+      const x=fromX+distanceX*e,y=fromY+distanceY*e;
+      runner._raceX=x;runner._raceY=y;
+      runner.style.transform="translate3d("+x+"px,"+y+"px,0)";
       if(progress<1)runner._raceFrame=requestAnimationFrame(step);
-      else{runner._raceX=targetX;runner._raceFrame=0;}
+      else{runner._raceX=targetX;runner._raceY=targetY;runner._raceFrame=0;}
     }
     runner._raceFrame=requestAnimationFrame(step);
   }
@@ -564,7 +565,9 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       runner.classList.toggle("is-me",me);
       runner.style.zIndex=String(10+i);
       runner.querySelector(".race-runner-name").textContent=(me?"⭐ ":"")+p.name+(me?" • KAMU":"");
-      animateSnail(runner,targetX);
+      // Gerak sedikit ke sisi atas/bawah mengikuti kemajuan; dibatasi agar tetap di dalam lintasan.
+      const laneY=Math.sin((pct/100)*Math.PI*6+i*1.35)*13;
+      animateSnail(runner,targetX,laneY);
       if(me)myRunnerX=targetX;
     });
     // Geser kamera secara lokal mengikuti siput pemain, tanpa request tambahan ke server.
