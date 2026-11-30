@@ -73,6 +73,30 @@
       #ww-shared-game .ww-panel{background:var(--ww-panel);border:1px solid var(--ww-border);border-radius:20px;box-shadow:0 14px 38px rgba(0,0,0,.25);backdrop-filter:blur(12px)}
       #ww-shared-game.ww-night .ww-panel-top{border-color:rgba(190,24,93,.42);box-shadow:0 0 28px rgba(127,29,29,.12),0 14px 38px rgba(0,0,0,.25)}
       #ww-shared-game.ww-day .ww-panel-top{border-color:rgba(251,191,36,.35)}
+      /* Siang: palet terang dan kontras teks gelap */
+      #ww-shared-game.ww-day{background:linear-gradient(180deg,#dff3ff 0%,#f7fbff 48%,#e7f5df 100%) !important;color:#172033 !important}
+      #ww-shared-game.ww-day:before{opacity:.55;background-image:radial-gradient(ellipse at 82% 8%,rgba(255,213,79,.65) 0%,transparent 20%),radial-gradient(ellipse at 18% 15%,rgba(255,255,255,.95) 0%,transparent 30%),radial-gradient(ellipse at 70% 24%,rgba(255,255,255,.8) 0%,transparent 24%)}
+      #ww-shared-game.ww-day .ww-panel{background:rgba(255,255,255,.94) !important;border-color:#cbdde8 !important;box-shadow:0 10px 28px rgba(38,75,98,.12) !important;backdrop-filter:blur(10px)}
+      #ww-shared-game.ww-day .ww-panel *{color:#172033}
+      #ww-shared-game.ww-day .ww-panel .text-amber-200,#ww-shared-game.ww-day .ww-panel .text-amber-300{color:#9a5b00 !important}
+      #ww-shared-game.ww-day .ww-panel .text-emerald-300{color:#087443 !important}
+      #ww-shared-game.ww-day .ww-panel .text-slate-300,#ww-shared-game.ww-day .ww-panel .text-slate-400{color:#526477 !important}
+      #ww-shared-game.ww-day .ww-panel .bg-emerald-950{background:#d9f7e7 !important}
+      #ww-shared-game.ww-day .ww-panel .bg-slate-800{background:#e2e8f0 !important}
+      #ww-shared-game.ww-day .ww-panel .bg-indigo-600{background:#4f46e5 !important;color:#fff !important}
+      #ww-shared-game.ww-day .ww-player-card{background:linear-gradient(145deg,#ffffff,#edf6fc) !important;border-color:#c5d6e2 !important;color:#172033 !important;box-shadow:0 4px 12px rgba(31,64,88,.08)}
+      #ww-shared-game.ww-day .ww-player-card *{color:#172033 !important}
+      #ww-shared-game.ww-day .ww-player-card .text-emerald-300{color:#087443 !important}
+      #ww-shared-game.ww-day .ww-player-card.ww-target{background:#fff7d6 !important;border-color:#d69b16 !important}
+      #ww-shared-game.ww-day .ww-chat-log{background:#f8fbff !important;border-color:#cbdde8 !important}
+      #ww-shared-game.ww-day .ww-chat-line{background:#eaf1f7 !important;color:#172033 !important}
+      #ww-shared-game.ww-day .ww-chat-line.ww-system{background:#fff2cc !important;color:#704b00 !important}
+      #ww-shared-game.ww-day .ww-chat-line.ww-private{background:#fce7f3 !important;color:#831843 !important}
+      #ww-shared-game.ww-day .ww-chat-line.ww-vote{background:#e0eaff !important;color:#1e3a8a !important}
+      #ww-shared-game.ww-day .ww-input{background:#fff !important;border-color:#b8cbd8 !important;color:#172033 !important}
+      #ww-shared-game.ww-day .ww-input::placeholder{color:#64748b !important}
+      #ww-shared-game.ww-day #ww-phase-timer{color:#9a5b00 !important}
+
       #ww-shared-game .ww-player-card{min-height:108px;border:1px solid rgba(148,163,184,.24);background:linear-gradient(145deg,rgba(30,41,59,.9),rgba(8,13,25,.95));border-radius:16px;padding:10px 7px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;transition:transform .15s,border-color .15s,background .15s}
       #ww-shared-game.ww-day .ww-player-card{background:linear-gradient(145deg,rgba(51,65,85,.88),rgba(15,23,42,.94))}
       #ww-shared-game .ww-player-card.ww-target{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.18),0 0 22px rgba(251,191,36,.12)}
