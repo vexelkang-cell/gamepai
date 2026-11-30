@@ -108,6 +108,12 @@
         .cinema-progress {
             animation: shrinkProgressBar 2.8s linear forwards;
         }
+        /* Keep the nickname field visible when the Android keyboard opens. */
+        body.ww-keyboard-open { justify-content: flex-start !important; }
+        body.ww-keyboard-open main { flex: 0 0 auto; }
+        body.ww-keyboard-open #screen-login { margin-top: 12px !important; margin-bottom: 42vh !important; scroll-margin-bottom: 36vh; }
+        #input-nickname { scroll-margin-top: 24px; scroll-margin-bottom: 36vh; }
+        @media (max-height: 520px) { body.ww-keyboard-open #screen-login { margin-top: 8px !important; } }
     </style>
 </head>
 <body class="bg-gothic-night min-h-screen flex flex-col justify-between transition-colors duration-700">
@@ -2039,6 +2045,38 @@
             switchScreen('screen-lobby');
         }
     </script>
-<!-- Leaderboard dinonaktifkan khusus untuk Werewolf Online. -->    <script src="./lobby.js"></script>
+<!-- Leaderboard dinonaktifkan khusus untuk Werewolf Online. -->    <script>
+      (() => {
+        const input = document.getElementById('input-nickname');
+        if (!input) return;
+        let scrollTimer = null;
+        const keepNicknameVisible = () => {
+          if (document.activeElement !== input) return;
+          document.body.classList.add('ww-keyboard-open');
+          const viewport = window.visualViewport;
+          const visibleHeight = viewport ? viewport.height : window.innerHeight;
+          const rect = input.getBoundingClientRect();
+          const safeBottom = Math.max(90, visibleHeight - 24);
+          if (rect.bottom > safeBottom || rect.top < 12) {
+            window.scrollTo({ top: Math.max(0, window.scrollY + rect.bottom - safeBottom), behavior: 'smooth' });
+          }
+        };
+        input.addEventListener('focus', () => {
+          document.body.classList.add('ww-keyboard-open');
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(keepNicknameVisible, 280);
+        });
+        input.addEventListener('blur', () => {
+          clearTimeout(scrollTimer);
+          setTimeout(() => { if (document.activeElement !== input) document.body.classList.remove('ww-keyboard-open'); }, 180);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(keepNicknameVisible, 100); });
+          window.visualViewport.addEventListener('scroll', keepNicknameVisible);
+        }
+        window.addEventListener('resize', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(keepNicknameVisible, 120); });
+      })();
+    </script>
+    <script src="./lobby.js"></script>
 </body>
 </html>
