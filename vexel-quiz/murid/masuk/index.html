@@ -92,6 +92,18 @@ body.quiz-playing .race-track{
 @keyframes snailCrawl{from{transform:translateY(1px) rotate(-1deg)}to{transform:translateY(-3px) rotate(1deg)}}
 @media(max-width:420px){.race-sky{height:74px}.race-world{width:760px}.race-tools small{font-size:9px}}
 
+/* BALAP SIPUT: satu lintasan panjang dengan tumpukan alami dan kamera horizontal */
+.race-world{width:2400px;min-width:2400px}
+.race-track{width:2400px;min-height:132px;height:132px;padding:0!important;overflow:hidden;background:linear-gradient(180deg,#b96d50 0%,#9b523d 100%)}
+.race-single-lane{position:absolute;inset:0;height:132px;background:linear-gradient(180deg,transparent 48%,#ffffff35 49%,#ffffff35 51%,transparent 52%)}
+.race-single-lane:before,.race-single-lane:after{content:"";position:absolute;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#f6d6a7 0 18px,transparent 18px 34px);opacity:.65}
+.race-single-lane:before{top:8px}.race-single-lane:after{bottom:8px}
+.race-runner{position:absolute;left:0;top:39px;height:82px;width:max-content;max-width:none;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:0;z-index:2;will-change:transform}
+.race-runner-face{width:68px;height:48px;flex:0 0 48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate}
+.race-runner-name{display:block;max-width:150px;margin:0 0 1px;padding:4px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #ffffff8a;border-radius:8px;background:#102039ed;color:#fff;font-size:10px;line-height:1.15;font-weight:900;box-shadow:0 2px 5px #442}
+.race-finish{right:16px;top:0;bottom:0;z-index:4}
+.race-empty{padding:52px 18px;color:#fff;font-size:12px;font-weight:800}
+
 /* Mode fokus bermain: fullscreen native + fallback untuk browser HP */
 body.quiz-playing{overflow:hidden}
 body.quiz-playing #lobbyPanel{display:block!important;position:fixed;inset:0;z-index:9000;width:100%;height:100dvh;max-height:100dvh;overflow-y:auto;margin:0;padding:12px max(12px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;border-radius:0;background:#080d18}
@@ -532,25 +544,36 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
     if(structureKey!==lastRaceStructureKey){
       lastRaceStructureKey=structureKey;
-      const lanes=players.map((p,i)=>'<div class="race-lane'+(p.name===session?.name?' is-me':'')+'" data-race-index="'+i+'"><div class="race-status"><span class="race-player-label"></span><span class="race-player-state"></span></div><div class="race-runner"><img class="race-runner-face" src="/vexel-quiz/assets/snail-racer.svg" alt="Siput peserta" draggable="false"><span class="race-runner-name"></span></div></div>').join("");
-      box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
+      const runners=players.map((p,i)=>'<div class="race-runner" data-race-index="'+i+'" aria-label="'+escapeText(p.name)+'"><img class="race-runner-face" src="/vexel-quiz/assets/snail-racer.svg" alt="Siput peserta" draggable="false"><span class="race-runner-name"></span></div>').join("");
+      box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track"><div class="race-single-lane">'+(runners||'<div class="race-empty">Menunggu pelari bergabung...</div>')+'</div><div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Semua siput berlomba di satu lintasan!</div>';
       const world=$("raceWorld"),view=$("raceViewport");
-      world.style.width=(760*raceZoom)+"px";world.style.minWidth=(760*raceZoom)+"px";
+      world.style.width=(2400*raceZoom)+"px";world.style.minWidth=(2400*raceZoom)+"px";
       view.scrollLeft=oldScroll;
     }
+    const view=$("raceViewport"),trackWidth=2400*raceZoom,maxX=trackWidth-155;
+    let myRunnerX=null;
     players.forEach((p,i)=>{
-      const lane=box.querySelector('[data-race-index="'+i+'"]');
-      if(!lane)return;
+      const runner=box.querySelector('.race-runner[data-race-index="'+i+'"]');
+      if(!runner)return;
       const answered=Math.min(total,Number(p.answeredCount||0)),correct=Math.min(total,Number(p.correctCount||0));
       const finished=answered>=total,won=finished&&correct===total;
-      const pct=won?87:Math.min(80,(correct/total)*80);
-      const me=p.name===session?.name;
-      lane.classList.toggle("is-me",me);
-      lane.querySelector(".race-player-label").textContent=(me?"⭐ ":"")+p.name+(me?" • KAMU":"");
-      lane.querySelector(".race-player-state").textContent=won?"🏁 FINISH":finished?"SELESAI • BELUM FINISH":correct+" benar • "+answered+" soal";
-      lane.querySelector(".race-runner-name").textContent=p.name;
-      animateSnail(lane.querySelector(".race-runner"),pct*7.6);
+      const pct=won?100:Math.min(87,(correct/total)*87);
+      const targetX=Math.max(0,Math.min(maxX,(pct/100)*maxX));
+      const me=String(p.name||"")===String(session?.name||"");
+      runner.classList.toggle("is-me",me);
+      runner.style.zIndex=String(10+i);
+      runner.querySelector(".race-runner-name").textContent=(me?"⭐ ":"")+p.name+(me?" • KAMU":"");
+      animateSnail(runner,targetX);
+      if(me)myRunnerX=targetX;
     });
+    // Geser kamera secara lokal mengikuti siput pemain, tanpa request tambahan ke server.
+    if(view&&myRunnerX!==null){
+      const left=view.scrollLeft,right=left+view.clientWidth;
+      if(myRunnerX>right-view.clientWidth*.28||myRunnerX<left+view.clientWidth*.12){
+        const nextLeft=Math.max(0,Math.min(trackWidth-view.clientWidth,myRunnerX-view.clientWidth*.55));
+        if(Math.abs(nextLeft-left)>24)view.scrollTo({left:nextLeft,behavior:"smooth"});
+      }
+    }
   }
   function renderQuizFinish(score,subtitle){
     $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
