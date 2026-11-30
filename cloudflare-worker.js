@@ -1593,7 +1593,7 @@ export default {
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=allQuestions.length?Math.round(correctCount*100/allQuestions.length):0;
-            const score=room.gameMode==="attack"?(p.submittedAt?Number(p.score||0):Math.max(0,baseScore-Number(p.attackPenalty||0))):baseScore;
+            const score=room.gameMode==="attack"?Math.max(0,baseScore-Number(p.attackPenalty||0)):baseScore;
             return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=allQuestions.length,score};
           });
           const studentCount=people.filter(p=>p.role==="player").length;
@@ -1705,10 +1705,10 @@ export default {
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const type=String(body.powerType||"");
           const targetId=String(body.targetId||"").slice(0,100);
-          const member=await env.DB.prepare("SELECT p.id,p.role,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.submitted_at AS submittedAt,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Hanya murid di dalam room yang dapat memakai kekuatan."},403,origin);
           if(member.gameMode!=="attack")return response({error:"Kekuatan ini hanya tersedia pada mode Serang & Bertahan."},409,origin);
-          if(member.status!=="started")return response({error:"Permainan belum dimulai atau sudah selesai."},409,origin);
+          if(member.status!=="started"&&!(member.status==="completed"&&member.submittedAt))return response({error:"Permainan belum dimulai atau sudah selesai."},409,origin);
           if(type!=="attack"&&type!=="defend")return response({error:"Pilih Serang atau Bertahan."},400,origin);
           const pack=await env.DB.prepare("SELECT r.pack_id AS packId FROM quiz_rooms r WHERE r.code=?").bind(code).first();
           const packData=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(pack?.packId||"").first();
@@ -1717,6 +1717,7 @@ export default {
           const answered=Number(progress?.total||0);
           const milestone=Math.floor(answered*10/Math.max(1,questions.length));
           if(milestone<1||milestone>10||Number(body.milestone)!==milestone)return response({error:"Kekuatan baru tersedia setiap 10% progres jawaban."},409,origin);
+          if(member.status==="completed"&&(answered!==questions.length||milestone!==10))return response({error:"Kesempatan kekuatan terakhir hanya tersedia setelah semua soal selesai."},409,origin);
           let target=null;
           if(type==="attack"){
             if(!targetId||targetId===member.id)return response({error:"Pilih pemain lain sebagai sasaran bom."},400,origin);
