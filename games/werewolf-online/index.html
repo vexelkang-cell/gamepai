@@ -2052,37 +2052,57 @@
       (() => {
         const nickname = document.getElementById('input-nickname');
         const chatInput = document.getElementById('input-lobby-chat');
-        let scrollTimer;
-        const scrollPageToBottom = () => {
-          if (document.activeElement !== chatInput) return;
-          // Cukup gulir halaman ke bagian paling bawah agar form chat
-          // terlihat di atas keyboard. Tidak mengubah posisi form menjadi fixed.
-          window.scrollTo(0, document.documentElement.scrollHeight);
-          document.body.scrollTop = document.body.scrollHeight;
+        const chatForm = chatInput ? chatInput.closest('form') : null;
+        let scrollTimers = [];
+
+        const clearScrollTimers = () => {
+          scrollTimers.forEach(clearTimeout);
+          scrollTimers = [];
         };
-        if (chatInput) {
-          chatInput.addEventListener('focus', () => {
-            document.body.classList.add('ww-keyboard-open');
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(scrollPageToBottom, 250);
+
+        // Geser halaman secukupnya agar seluruh kolom chat + tombol Kirim
+        // berada di atas keyboard Android yang sedang terbuka.
+        const revealChatForm = () => {
+          if (!chatInput || document.activeElement !== chatInput || !chatForm) return;
+          const viewport = window.visualViewport;
+          const visibleBottom = viewport
+            ? viewport.offsetTop + viewport.height
+            : window.innerHeight;
+          const formBottom = chatForm.getBoundingClientRect().bottom;
+          const neededScroll = formBottom + window.scrollY - visibleBottom + 20;
+          if (neededScroll > window.scrollY) {
+            window.scrollTo(0, neededScroll);
+          }
+        };
+
+        const scheduleChatReveal = () => {
+          clearScrollTimers();
+          // Keyboard Android membuka bertahap; ukur ulang setelah animasinya.
+          [80, 220, 400, 650].forEach(delay => {
+            scrollTimers.push(setTimeout(revealChatForm, delay));
           });
+        };
+
+        if (chatInput) {
+          chatInput.addEventListener('focus', scheduleChatReveal);
+          chatInput.addEventListener('click', scheduleChatReveal);
         }
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', () => {
+            if (document.activeElement === chatInput) scheduleChatReveal();
+          });
+          window.visualViewport.addEventListener('scroll', revealChatForm);
+        }
+        window.addEventListener('resize', () => {
+          if (document.activeElement === chatInput) scheduleChatReveal();
+        });
+
         if (nickname) {
           nickname.addEventListener('focus', () => {
             document.body.classList.add('ww-keyboard-open');
             setTimeout(() => nickname.scrollIntoView({block:'center', behavior:'smooth'}), 250);
           });
         }
-        if (window.visualViewport) {
-          window.visualViewport.addEventListener('resize', () => {
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(scrollPageToBottom, 120);
-          });
-        }
-        window.addEventListener('resize', () => {
-          clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(scrollPageToBottom, 150);
-        });
         [nickname, chatInput].filter(Boolean).forEach(input => {
           input.addEventListener('blur', () => {
             setTimeout(() => {
@@ -2093,7 +2113,7 @@
           });
         });
       })();
-    </script>ipt>ipt>
+    </script>
     <script src="./lobby.js"></script>
 </body>
 </html>
