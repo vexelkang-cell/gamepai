@@ -698,13 +698,13 @@ export default {
           if(wolves>=alive.length-wolves){game.phase="gameover";game.winner="werewolves";wwPush(game,"system","Werewolf memenangkan permainan! Jumlah mereka telah menyamai atau melebihi warga.");return true;}
           return false;
         };
+        // AI hanya menilai petunjuk yang memang boleh diketahuinya.
+        // Jangan membaca p.role di fungsi pemeringkatan: peran hidup pemain lain rahasia.
         const wwRank = (bot,candidates,mode="suspect") => candidates.filter(p=>p.id!==bot.id).map(p=>{
           let score=Number(bot.memory?.suspicions?.[p.id]||0);
           if(bot.memory?.knownWolves?.includes(p.id))score+=1000;
           if(bot.memory?.knownSafe?.includes(p.id))score-=1000;
-          if(mode==="attack"&&p.role==="werewolf")score-=10000;
           if(mode==="guard"&&p.id===bot.memory?.lastGuardTarget)score-=100;
-          if(mode==="attack"&&p.role!=="werewolf")score+=4;
           return {p,score};
         }).sort((a,b)=>b.score-a.score);
         const wwPick = ranked => {if(!ranked.length)return null;const best=ranked[0].score;const tied=ranked.filter(x=>x.score===best);return tied[Math.floor(Math.random()*tied.length)]?.p||null;};
@@ -713,7 +713,9 @@ export default {
           game.nightActions={};
           for(const bot of alive.filter(p=>p.isAI)){
             if(bot.role==="werewolf"&&!game.wolvesFasting){
-              const ranked=wwRank(bot,alive,"attack").filter(x=>x.p.role!=="werewolf");
+              // Werewolf boleh mengenali dan menghindari rekan satu timnya sendiri.
+              const wolfTeam=new Set(alive.filter(p=>p.role==="werewolf").map(p=>p.id));
+              const ranked=wwRank(bot,alive.filter(p=>!wolfTeam.has(p.id)),"suspect");
               if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
             } else if(bot.role==="bodyguard"){
               const guardPool=alive.filter(p=>p.id!==bot.id&&p.id!==game.lastGuardTarget);
