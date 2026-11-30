@@ -711,6 +711,7 @@ export default {
         const wwBotNight = game => {
           const alive=wwAlive(game);
           game.nightActions={};
+          game.helpActions={};
           for(const bot of alive.filter(p=>p.isAI)){
             if(bot.role==="werewolf"&&!game.wolvesFasting){
               // Werewolf boleh mengenali dan menghindari rekan satu timnya sendiri.
@@ -843,7 +844,7 @@ export default {
           }else if(game.phase==="day"){
             if(Date.now()>=Number(game.deadline||0)){
               if(game.round===1&&!game.firstDayComplete){
-                game.firstDayComplete=true;game.phase="night";game.votes={};game.nightActions={};game.deadline=Date.now()+60000;
+                game.firstDayComplete=true;game.phase="night";game.votes={};game.nightActions={};game.helpActions={};game.deadline=Date.now()+60000;
                 wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 60 detik.");
                 wwBotNight(game);
               }else{
@@ -899,7 +900,7 @@ export default {
           for(const bot of roster.filter(p=>p.isAI&&p.role==="werewolf")){
             bot.memory.knownWolves=roster.filter(p=>p.role==="werewolf"&&p.id!==bot.id).map(p=>p.id);
           }
-          const game={id:crypto.randomUUID(),phase:"day",round:1,firstDayComplete:false,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
+          const game={id:crypto.randomUUID(),phase:"day",round:1,firstDayComplete:false,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},helpActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
           wwPush(game,"system","☀️ Hari pertama dimulai! Diskusikan dan kenali pemain lain selama 60 detik. Hari pertama tidak ada voting.");
           wwBotDiscussion(game);
           const started=await env.DB.batch([
@@ -924,7 +925,7 @@ export default {
           const players=game.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,isAI:p.isAI,alive:p.alive,role:(!p.alive||game.phase==="gameover"||wolves.includes(p.id))?p.role:null,isSelf:p.id===self.id}));
           const events=game.events.filter(ev=>(!ev.privateTo&&!ev.privatePlayerId)||(ev.privateTo==="werewolf"&&self.role==="werewolf")||ev.privatePlayerId===self.id).slice(-80);
           const lobbyMeta=await env.DB.prepare("SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1").first();
-          return response({success:true,game:{id:game.id,phase:game.phase,round:game.round,deadline:game.deadline,winner:game.winner,isHost:lobbyMeta?.host_player_id===self.id,wolvesFasting:game.wolvesFasting===true,players,events,votes:game.votes,self:{id:self.id,role:self.role,alive:self.alive,memory:self.role==="seer"?{knownWolves:self.memory.knownWolves,knownSafe:self.memory.knownSafe}:{}},privateNotes:(game.privateNotes?.[self.id]||[]),nightActions:{self:game.nightActions[self.id]||null},lastGuardTarget:game.lastGuardTarget}},200,origin);
+          return response({success:true,game:{id:game.id,phase:game.phase,round:game.round,deadline:game.deadline,winner:game.winner,isHost:lobbyMeta?.host_player_id===self.id,wolvesFasting:game.wolvesFasting===true,players,events,votes:game.votes,self:{id:self.id,role:self.role,alive:self.alive,memory:self.role==="seer"?{knownWolves:self.memory.knownWolves,knownSafe:self.memory.knownSafe}:{}},privateNotes:(game.privateNotes?.[self.id]||[]),nightActions:{self:game.nightActions[self.id]||null},helpAction:game.helpActions?.[self.id]||null,lastGuardTarget:game.lastGuardTarget}},200,origin);
         }
         if (pathname === "/werewolf/action" && request.method === "POST") {
           if(!token)return response({error:"Sesi pemain tidak ditemukan."},401,origin);
@@ -955,6 +956,17 @@ export default {
             game.nightActions[self.id]=target.id;
             if(self.role==="bodyguard")self.memory.lastGuardTarget=target.id;
             wwPush(game,"action",self.name+" telah menentukan aksi malam.",{privatePlayerId:self.id});
+          }else if(type==="help"){
+            if(game.phase!=="night"||self.role!=="villager"||!target||target.id===self.id)return response({error:"Bantuan malam hanya dapat dilakukan warga hidup kepada satu pemain lain yang masih hidup."},400,origin);
+            game.helpActions=game.helpActions||{};
+            if(game.helpActions[self.id])return response({error:"Kamu sudah membantu satu pemain malam ini."},409,origin);
+            const tasks=["mengantarkan persediaan makanan","membawakan kayu bakar","menyalakan lentera di rumahnya","membantu merapikan pagar rumahnya"];
+            const task=String(body.task||"");
+            if(!tasks.includes(task))return response({error:"Tugas bantuan tidak valid."},400,origin);
+            game.helpActions[self.id]={targetId:target.id,task};
+            game.privateNotes=game.privateNotes||{};
+            game.privateNotes[target.id]=game.privateNotes[target.id]||[];
+            game.privateNotes[target.id].push("🤝 Seseorang diam-diam membantumu: "+task+". Identitasnya dirahasiakan.");
           }else if(type==="vote"){
             if(game.phase!=="voting"||!self.alive||!target||!target.alive||target.id===self.id)return response({error:"Voting hanya tersedia selama sesi voting dan harus memilih pemain lain yang masih hidup."},400,origin);
             game.votes[self.id]=target.id;
