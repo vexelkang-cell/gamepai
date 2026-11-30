@@ -498,7 +498,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     lastRaceRenderKey=signature;
     const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
     box.style.display="block";
-    const snailFace="/vexel-quiz/assets/snail-racer.gif";
+    const snailFace="/vexel-quiz/assets/snail-racer.svg";
     const lanes=players.map((p,i)=>{
       const answered=Math.min(total,Number(p.answeredCount||0)),correct=Math.min(total,Number(p.correctCount||0));
       const finished=answered>=total,won=finished&&correct===total;
