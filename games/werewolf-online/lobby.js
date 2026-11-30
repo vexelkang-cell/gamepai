@@ -99,7 +99,7 @@
 
       @keyframes wwVictoryIn{0%{opacity:0;transform:translateY(24px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes wwVictoryGlow{0%,100%{filter:drop-shadow(0 0 8px currentColor);transform:scale(1)}50%{filter:drop-shadow(0 0 28px currentColor);transform:scale(1.1)}}
-      #ww-shared-game .ww-victory{position:relative;overflow:hidden;text-align:center;padding:25px 17px 20px;border-radius:26px;border:1px solid rgba(255,255,255,.3);box-shadow:0 25px 90px rgba(0,0,0,.48);animation:wwVictoryIn .75s ease-out both}
+      #ww-shared-game .ww-victory{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;text-align:center;padding:24px 16px;border-radius:0;border:0;box-shadow:none;animation:wwVictoryIn .75s ease-out both}
       #ww-shared-game .ww-victory-village{color:#fff;background:radial-gradient(ellipse at 50% 0%,#fbbf24,#15803d 48%,#064e3b)}
       #ww-shared-game .ww-victory-wolf{color:#fff;background:radial-gradient(ellipse at 50% 0%,#991b1b,#450a0a 55%,#09090b)}
       #ww-shared-game .ww-victory-icon{font-size:68px;margin:12px auto;animation:wwVictoryGlow 2s ease-in-out infinite}
@@ -177,7 +177,6 @@
         <div id="ww-game-chat-log" class="ww-chat-log" aria-live="polite"></div>
         ${!gameover&&me.alive&&(!night||me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2"><input id="ww-game-chat-input" class="ww-input" maxlength="180" placeholder="'+(night?"Pesan rahasia untuk sesama Werewolf...":"Tulis pendapatmu kepada warga...")+'"><button class="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-500 font-bold text-xs">Kirim</button></form>':""}
       </section>
-      ${gameover&&g.isHost?'<button id="ww-game-reset" class="w-full rounded-xl bg-emerald-600 p-3 font-black">KEMBALI KE LOBBY (HOST)</button>':""}
     </div>`;
     if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
     const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
