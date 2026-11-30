@@ -842,8 +842,14 @@ export default {
             if(Date.now()>=Number(game.deadline||0))wwResolveNight(game);
           }else if(game.phase==="day"){
             if(Date.now()>=Number(game.deadline||0)){
-              game.phase="vote_intro";game.deadline=Date.now()+2000;
-              wwPush(game,"system","🗳️ Diskusi selesai. Bersiap untuk voting!");
+              if(game.round===1&&!game.firstDayComplete){
+                game.firstDayComplete=true;game.phase="night";game.votes={};game.nightActions={};game.deadline=Date.now()+60000;
+                wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 60 detik.");
+                wwBotNight(game);
+              }else{
+                game.phase="vote_intro";game.deadline=Date.now()+2000;
+                wwPush(game,"system","🗳️ Diskusi selesai. Bersiap untuk voting!");
+              }
             }
           }else if(game.phase==="vote_intro"){
             if(Date.now()>=Number(game.deadline||0)){
@@ -893,9 +899,9 @@ export default {
           for(const bot of roster.filter(p=>p.isAI&&p.role==="werewolf")){
             bot.memory.knownWolves=roster.filter(p=>p.role==="werewolf"&&p.id!==bot.id).map(p=>p.id);
           }
-          const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
-          wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 60 detik.");
-          wwBotNight(game);
+          const game={id:crypto.randomUUID(),phase:"day",round:1,firstDayComplete:false,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
+          wwPush(game,"system","☀️ Hari pertama dimulai! Diskusikan dan kenali pemain lain selama 60 detik. Hari pertama tidak ada voting.");
+          wwBotDiscussion(game);
           const started=await env.DB.batch([
             env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) SELECT 1,?,? WHERE EXISTS(SELECT 1 FROM werewolf_lobby_meta WHERE id=1 AND game_status='waiting') ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now),
             env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='active',started_at=? WHERE id=1 AND game_status='waiting'").bind(now)
