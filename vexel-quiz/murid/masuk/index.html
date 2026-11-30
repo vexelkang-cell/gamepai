@@ -556,11 +556,14 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(status==="waiting"){
       if(raceElapsedTimer)clearInterval(raceElapsedTimer);
       raceElapsedTimer=null;
-      try{sessionStorage.removeItem(key);}catch(_){}
+      try{sessionStorage.removeItem(key);sessionStorage.removeItem("vexelQuizRaceFinishedAt:"+code);}catch(_){}
       if(display)display.textContent="⏱ 00:00";
       return;
     }
     if(!code)return;
+    const finishedKey="vexelQuizRaceFinishedAt:"+code;
+    let finishedAt=0;
+    try{finishedAt=Number(sessionStorage.getItem(finishedKey)||0);}catch(_){}
     let startedAt=0;
     try{startedAt=Number(sessionStorage.getItem(key)||0);}catch(_){}
     if(!startedAt){
@@ -573,6 +576,14 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       const node=$("raceElapsed");
       if(node)node.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
     };
+    if(finishedAt){
+      const elapsed=Math.max(0,finishedAt-startedAt);
+      const minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
+      if(display)display.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
+      raceElapsedTimer=null;
+      return;
+    }
     tick();
     if(status==="completed"){
       if(raceElapsedTimer)clearInterval(raceElapsedTimer);
@@ -627,7 +638,14 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   function renderQuizFinish(score,subtitle){
     if(raceElapsedTimer)clearInterval(raceElapsedTimer);
     raceElapsedTimer=null;
-    $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
+    const roomCode=String(session?.code||""),startedKey="vexelQuizRaceStartedAt:"+roomCode,finishedKey="vexelQuizRaceFinishedAt:"+roomCode;
+    let startedAt=0,finishedAt=0;
+    try{startedAt=Number(sessionStorage.getItem(startedKey)||0);finishedAt=Number(sessionStorage.getItem(finishedKey)||0);}catch(_){}
+    if(!finishedAt){finishedAt=Date.now();try{sessionStorage.setItem(finishedKey,String(finishedAt));}catch(_){} }
+    const finishClock=new Date(finishedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const elapsed=startedAt?Math.max(0,finishedAt-startedAt):0;
+    const elapsedLabel=String(Math.floor(elapsed/60000)).padStart(2,"0")+":"+String(Math.floor((elapsed%60000)/1000)).padStart(2,"0");
+    $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-time">🕒 Selesai pukul <strong>'+finishClock+'</strong> • Durasi <strong>'+elapsedLabel+'</strong></p><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
     $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
     $("liveQuizResult").className="message show ok";
   }
