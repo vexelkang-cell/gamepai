@@ -97,6 +97,17 @@
       #ww-shared-game.ww-day .ww-input::placeholder{color:#64748b !important}
       #ww-shared-game.ww-day #ww-phase-timer{color:#9a5b00 !important}
 
+      @keyframes wwVoteOverlayIn{0%{opacity:0}100%{opacity:1}}
+      @keyframes wwVoteCardIn{0%{opacity:0;transform:translateY(35px) scale(.8)}65%{transform:translateY(-5px) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+      @keyframes wwVotePulse{0%,100%{transform:scale(1);text-shadow:0 0 12px #fbbf24}50%{transform:scale(1.18);text-shadow:0 0 35px #fbbf24}}
+      #ww-shared-game .ww-vote-intro{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#263d55f2,#07111cf7);animation:wwVoteOverlayIn .25s ease-out both}
+      #ww-shared-game .ww-vote-intro-card{text-align:center;color:#fff;animation:wwVoteCardIn .55s cubic-bezier(.2,.85,.25,1) both}
+      #ww-shared-game .ww-vote-intro-icon{font-size:64px;margin-bottom:12px;animation:wwVotePulse .8s ease-in-out infinite}
+      #ww-shared-game .ww-vote-intro-small{font-size:10px;font-weight:900;letter-spacing:.35em;color:#fcd34d}
+      #ww-shared-game .ww-vote-intro-title{font-size:clamp(30px,8vw,48px);font-weight:1000;line-height:1.05;margin:12px 0;text-shadow:0 4px 25px #0008}
+      #ww-shared-game .ww-vote-intro-sub{font-size:13px;color:#dbeafe}
+      #ww-shared-game .ww-vote-intro-count{font-size:36px;font-weight:1000;color:#fbbf24;margin-top:12px;animation:wwVotePulse .7s ease-in-out infinite}
+      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-vote-intro-card,#ww-shared-game .ww-vote-intro-icon,#ww-shared-game .ww-vote-intro-count{animation:none}}
       @keyframes wwVictoryIn{0%{opacity:0;transform:translateY(24px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes wwVictoryGlow{0%,100%{filter:drop-shadow(0 0 8px currentColor);transform:scale(1)}50%{filter:drop-shadow(0 0 28px currentColor);transform:scale(1.1)}}
       #ww-shared-game .ww-victory{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;text-align:center;padding:24px 16px;border-radius:0;border:0;box-shadow:none;animation:wwVictoryIn .75s ease-out both}
@@ -150,16 +161,18 @@
     const g=data.game,me=g.self,el=ensureGamePanel(),players=g.players||[],alive=players.filter(p=>p.alive),role=roleNames[me.role]||me.role,night=g.phase==="night",gameover=g.phase==="gameover";
     ensureGameTheme();
     el.className="fixed inset-0 z-[9999] overflow-y-auto text-white p-3 sm:p-5 "+(night?"ww-night":"ww-day");
-    const secondsTotal=night?60:90,phaseLabel=night?"MALAM":"SIANG";
+    const discussion=g.phase==="day",voteIntro=g.phase==="vote_intro",voting=g.phase==="voting";
+    const secondsTotal=night?60:discussion?60:voteIntro?2:voting?30:0;
+    const phaseLabel=night?"MALAM":discussion?"DISKUSI":voteIntro?"BERSIAP VOTING":voting?"VOTING":"SELESAI";
     const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard"].includes(me.role);
-    const voteAllowed=!night&&!gameover&&me.alive;
+    const voteAllowed=voting&&!gameover&&me.alive;
     const selectedTarget=g.nightActions?.self||null;
-    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu warga untuk langsung mengirim serangan. Hasilnya diumumkan saat fajar.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":"Kamu menunggu malam berlalu."): "Ketuk kartu pemain untuk memberikan atau mengubah suaramu.";
+    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu warga untuk langsung mengirim serangan. Hasilnya diumumkan saat fajar.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":"Kamu menunggu malam berlalu."):discussion?"Sesi diskusi 60 detik. Sampaikan pendapat di chat; voting belum dibuka.":voteIntro?"Diskusi selesai. Bersiap memilih pemain yang akan divoting.":voting?"Pilih satu pemain yang masih hidup. Waktu voting 30 detik.":"Permainan selesai.";
     el.innerHTML=`<div class="max-w-2xl mx-auto space-y-3 pb-6">
       <section class="ww-panel ww-panel-top p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div><div class="text-[10px] font-black tracking-[.22em] ${night?"text-rose-300":"text-amber-200"}">VEXEL GAME • WEREWOLF</div><h2 class="font-fantasy text-xl sm:text-2xl font-black tracking-wide">${gameover?"PERMAINAN SELESAI":(night?"🌙 MALAM MENCEKAM":"☀️ SIANG DI DESA")}</h2><div class="text-[11px] text-slate-300 mt-1">Ronde ${g.round} • ${alive.length} dari ${players.length} pemain masih hidup</div></div>
-          <div class="text-right"><div class="text-[9px] uppercase tracking-widest text-slate-400">Waktu tersisa</div><div id="ww-phase-timer" class="font-black text-4xl sm:text-5xl tabular-nums ${night?"text-rose-300":"text-amber-200"}">${night?"01:00":"01:30"}</div><div class="text-[9px] text-slate-400">${phaseLabel} • ${secondsTotal} DETIK</div></div>
+          <div class="text-right"><div class="text-[9px] uppercase tracking-widest text-slate-400">Waktu tersisa</div><div id="ww-phase-timer" class="font-black text-4xl sm:text-5xl tabular-nums ${night?"text-rose-300":"text-amber-200"}">${String(Math.floor(secondsTotal/60)).padStart(2,"0")+":"+String(secondsTotal%60).padStart(2,"0")}</div><div class="text-[9px] text-slate-400">${phaseLabel} • ${secondsTotal} DETIK</div></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
           <div class="text-xs"><span class="text-slate-400">Peranmu:</span> <strong class="${me.role==="werewolf"?"text-rose-300":"text-amber-200"}">${escapeGameText(role)}</strong></div>
@@ -168,16 +181,19 @@
         </div>
       </section>
       <section class="ww-panel p-3 sm:p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">${night?"🃏 KARTU PEMAIN • AKSI MALAM":"🗳️ KARTU PEMAIN • VOTING"}</h3><p class="text-[10px] text-slate-400 mt-1">${escapeGameText(actionCopy)}</p></div><span class="text-[10px] text-slate-400">${players.length} kartu</span></div>
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">${night?"🃏 KARTU PEMAIN • AKSI MALAM":voting?"🗳️ KARTU PEMAIN • PILIH SUARA":"🃏 KARTU PEMAIN • DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${escapeGameText(actionCopy)}</p></div><span class="text-[10px] text-slate-400">${players.length} kartu</span></div>
         <div id="ww-game-player-cards" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
         <div id="ww-action-feedback" class="text-[11px] text-amber-200 min-h-[16px]">${selectedTarget?"Aksi malammu sudah dikirim.":""}</div>
       </section>
       <section class="ww-panel p-3 sm:p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">💬 ${night?"CHAT RAHASIA":"CHAT DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${night?(me.role==="werewolf"?"Hanya Werewolf yang dapat membaca dan mengirim pesan di sini.":"Chat desa dikunci selama malam."):"Diskusi terbuka untuk pemain yang masih hidup."}</p></div><span class="rounded-full px-2 py-1 text-[9px] font-bold ${night?"bg-rose-950 text-rose-200":"bg-emerald-950 text-emerald-200"}">${night?"🌙 RAHASIA":"☀️ TERBUKA"}</span></div>
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">💬 ${night?"CHAT RAHASIA":"CHAT DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${night?(me.role==="werewolf"?"Hanya Werewolf yang dapat membaca dan mengirim pesan di sini.":"Chat desa dikunci selama malam."):discussion?"Diskusi terbuka selama 60 detik. Chat dikunci saat voting dimulai.":voteIntro?"Diskusi telah ditutup. Voting segera dibuka.":"Sesi voting berlangsung 30 detik."}</p></div><span class="rounded-full px-2 py-1 text-[9px] font-bold ${night?"bg-rose-950 text-rose-200":"bg-emerald-950 text-emerald-200"}">${night?"🌙 RAHASIA":"☀️ TERBUKA"}</span></div>
         <div id="ww-game-chat-log" class="ww-chat-log" aria-live="polite"></div>
-        ${!gameover&&me.alive&&(!night||me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2"><input id="ww-game-chat-input" class="ww-input" maxlength="180" placeholder="'+(night?"Pesan rahasia untuk sesama Werewolf...":"Tulis pendapatmu kepada warga...")+'"><button class="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-500 font-bold text-xs">Kirim</button></form>':""}
+        ${!gameover&&me.alive&&(discussion||night&&me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2"><input id="ww-game-chat-input" class="ww-input" maxlength="180" placeholder="'+(night?"Pesan rahasia untuk sesama Werewolf...":"Tulis pendapatmu kepada warga...")+'"><button class="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-500 font-bold text-xs">Kirim</button></form>':""}
       </section>
     </div>`;
+    if(voteIntro){
+      const overlay=document.createElement("div");overlay.className="ww-vote-intro";overlay.innerHTML='<div class="ww-vote-intro-card"><div class="ww-vote-intro-icon">🗳️</div><div class="ww-vote-intro-small">DESA VEXEL GAME</div><div class="ww-vote-intro-title">WAKTUNYA VOTING!</div><div class="ww-vote-intro-sub">Pilih siapa yang kamu curigai</div><div class="ww-vote-intro-count">2</div></div>';el.appendChild(overlay);
+    }
     if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
     const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
     updatePhaseTimer();if(!gameover)phaseTimer=setInterval(updatePhaseTimer,250);
