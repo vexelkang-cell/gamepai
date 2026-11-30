@@ -54,7 +54,7 @@
   }
   function notify(m){if(typeof window.showToast==="function")window.showToast(m);else alert(m);}
   function stopPolling(){if(pollTimer)clearInterval(pollTimer);pollTimer=null;}
-  function showLobby(){if(window.switchScreen)window.switchScreen("screen-lobby");if($("nav-status-text"))$("nav-status-text").textContent="Global Lobby • 1 Room Permanen";if($("btn-leave-room"))$("btn-leave-room").classList.remove("hidden");}
+  function showLobby(){const lobby=$("screen-lobby");if(window.switchScreen&&(!lobby||lobby.classList.contains("hidden")))window.switchScreen("screen-lobby");if($("nav-status-text"))$("nav-status-text").textContent="Global Lobby • 1 Room Permanen";if($("btn-leave-room"))$("btn-leave-room").classList.remove("hidden");}
   function showLogin(){if(window.switchScreen)window.switchScreen("screen-login");}
   function appendChat(sender,message,system){const box=$("lobby-chat-messages");if(!box)return;const row=document.createElement("div");row.className="leading-relaxed break-words";const n=document.createElement("strong");n.className=system?"text-amber-400":"text-sky-300";n.textContent=system?"🔔 Sistem: ":sender+": ";const b=document.createElement("span");b.className=system?"text-amber-200/90 italic":"text-slate-200";b.textContent=message;row.append(n,b);box.appendChild(row);while(box.children.length>60)box.removeChild(box.firstChild);box.scrollTop=box.scrollHeight;}
   function roleComposition(n){if(n<=6)return{wolf:1,seer:1,guard:1,sick:1,hunter:0,tanner:0,villager:Math.max(0,n-4)};return{wolf:2,seer:1,guard:1,sick:1,hunter:1,tanner:0,villager:Math.max(0,n-6)};}
