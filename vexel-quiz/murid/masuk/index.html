@@ -210,7 +210,9 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
 .attack-stage{display:none;margin:0 0 16px;padding:12px;border:1px solid #49618a;border-radius:17px;background:radial-gradient(circle at 50% 40%,#28456b 0%,#14223a 55%,#0b1425 100%);color:#fff;overflow:hidden}
 .attack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:11px;font-weight:900}
 .attack-head small{color:#b7c9e5;font-size:10px}
-.attack-board{position:relative;width:100%;height:clamp(260px,62vw,390px);max-height:390px;border:2px solid #56749a;border-radius:15px;overflow:hidden;background:radial-gradient(circle,#254b58 0 2px,transparent 3px),linear-gradient(135deg,#214c47,#173b39 48%,#1c344f);background-size:22px 22px,auto;touch-action:pan-y}
+.attack-board{position:relative;width:100%;max-width:560px;aspect-ratio:1.12/1;min-height:260px;max-height:520px;margin:auto;border:2px solid #56749a;border-radius:15px;overflow:hidden;background:radial-gradient(circle,#254b58 0 2px,transparent 3px),linear-gradient(135deg,#214c47,#173b39 48%,#1c344f);background-size:22px 22px,auto;touch-action:none}
+.attack-world{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.attack-gesture-hint{text-align:center;margin-top:6px;color:#b9c9df;font-size:9px}
 .attack-board:before{content:"";position:absolute;inset:9%;border:2px dashed #ffffff35;border-radius:50%;pointer-events:none}
 .attack-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;opacity:.45}
 .attack-player{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;width:86px;transform:translate(-50%,-50%);text-align:center}
@@ -676,7 +678,38 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
     $("liveQuizResult").className="message show ok";
   }
-  let attackTargetMode=false,lastAttackEventId="";
+  let attackTargetMode=false,lastAttackEventId="",attackZoom=1,attackPanX=0,attackPanY=0;
+  function updateAttackWorldTransform(){
+    const world=$("attackWorld");
+    if(world)world.style.transform="translate("+attackPanX+"px,"+attackPanY+"px) scale("+attackZoom+")";
+  }
+  function attachAttackArenaGestures(board){
+    let gesture=null;
+    board.addEventListener("touchstart",event=>{
+      if(event.touches.length===1){
+        gesture={kind:"pan",x:event.touches[0].clientX,y:event.touches[0].clientY,panX:attackPanX,panY:attackPanY};
+      }else if(event.touches.length>=2){
+        const a=event.touches[0],b=event.touches[1];
+        gesture={kind:"pinch",distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom:attackZoom};
+      }
+    },{passive:true});
+    board.addEventListener("touchmove",event=>{
+      if(!gesture)return;
+      if(gesture.kind==="pan"&&event.touches.length===1){
+        attackPanX=gesture.panX+event.touches[0].clientX-gesture.x;
+        attackPanY=gesture.panY+event.touches[0].clientY-gesture.y;
+        updateAttackWorldTransform();
+      }else if(gesture.kind==="pinch"&&event.touches.length>=2){
+        const a=event.touches[0],b=event.touches[1],distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+        attackZoom=Math.max(.75,Math.min(2.2,gesture.zoom*(distance/Math.max(1,gesture.distance))));
+        updateAttackWorldTransform();
+      }
+    },{passive:true});
+    board.addEventListener("touchend",event=>{
+      if(event.touches.length===0)gesture=null;
+      else if(event.touches.length===1)gesture={kind:"pan",x:event.touches[0].clientX,y:event.touches[0].clientY,panX:attackPanX,panY:attackPanY};
+    },{passive:true});
+  }
   async function sendAttackPower(powerType,milestone,targetId=""){
     try{
       const result=await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId})});
@@ -706,22 +739,25 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const key=players.map(p=>p.id).join("|");
     if(box.dataset.playersKey!==key){
       box.dataset.playersKey=key;
-      box.innerHTML='<div class="attack-head"><span>⚔️ ARENA SERANG &amp; BERTAHAN</span><small id="attackProgress"></small></div><div class="attack-board" id="attackBoard"><div class="attack-center">⚔️</div>'+players.map((p,i)=>'<div class="attack-player" data-attack-player="'+escapeText(p.id)+'"><span class="attack-avatar">🧑‍🚀</span><span class="attack-name"></span><span class="attack-stats"></span></div>').join("")+'</div><div id="attackPowerPanel" class="attack-power-panel" style="display:none"></div><div id="attackEventLine" class="attack-events"></div>';
+      attackZoom=1;attackPanX=0;attackPanY=0;
+      box.innerHTML='<div class="attack-head"><span>⚔️ ARENA SERANG &amp; BERTAHAN</span><small id="attackProgress"></small></div><div class="attack-board" id="attackBoard"><div class="attack-world" id="attackWorld"><div class="attack-center">⚔️</div>'+players.map((p,i)=>'<div class="attack-player" data-attack-player="'+escapeText(p.id)+'"><span class="attack-avatar">🧑‍🚀</span><span class="attack-name"></span><span class="attack-stats"></span></div>').join("")+'</div></div><div class="attack-gesture-hint">Geser arena dengan satu jari • Cubit dua jari untuk memperbesar atau memperkecil</div><div id="attackPowerPanel" class="attack-power-panel" style="display:none"></div><div id="attackEventLine" class="attack-events"></div>';
+      attachAttackArenaGestures($("attackBoard"));
     }
-    const board=$("attackBoard"),count=Math.max(1,players.length);
+    const board=$("attackBoard"),world=$("attackWorld"),count=Math.max(1,players.length);
     players.forEach((p,i)=>{
       const node=box.querySelector('[data-attack-player="'+CSS.escape(p.id)+'"]');
       if(!node)return;
       const angle=(-Math.PI/2)+(i/count)*Math.PI*2;
       const rx=board.clientWidth*.39,ry=board.clientHeight*.39;
-      node.style.left=(board.clientWidth/2+Math.cos(angle)*rx)+"px";
-      node.style.top=(board.clientHeight/2+Math.sin(angle)*ry)+"px";
+      node.style.left=(world.clientWidth/2+Math.cos(angle)*rx)+"px";
+      node.style.top=(world.clientHeight/2+Math.sin(angle)*ry)+"px";
       node.classList.toggle("me",p.id===data.viewerPlayerId);
       node.classList.toggle("target",attackTargetMode&&p.id!==data.viewerPlayerId);
       node.querySelector(".attack-name").textContent=p.name+(p.id===data.viewerPlayerId?" • KAMU":"");
       node.querySelector(".attack-stats").textContent="⭐ "+Number(p.score||0)+" • 🛡️ "+shieldFor(p.id);
       node.querySelector(".attack-avatar").textContent=["🧑‍🚀","🦊","🐼","🐯","🐸","🐵","🐨","🐻","🐙","🐢","🦁","🐧"][i%12];
     });
+    updateAttackWorldTransform();
     const progress=Number(data.myProgress||0),total=Math.max(1,Number(data.questionCount||0));
     const milestone=Math.floor(progress*10/total);
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
