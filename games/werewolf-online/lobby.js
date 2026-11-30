@@ -97,6 +97,20 @@
       #ww-shared-game.ww-day .ww-input::placeholder{color:#64748b !important}
       #ww-shared-game.ww-day #ww-phase-timer{color:#9a5b00 !important}
 
+      @keyframes wwDayNightFade{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}
+      @keyframes wwDayNightScene{0%{opacity:0;transform:scale(.86) translateY(18px);filter:blur(8px)}22%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}78%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1.08);filter:blur(5px)}}
+      @keyframes wwDayNightOrb{0%{transform:scale(.45) rotate(-25deg)}35%{transform:scale(1.12) rotate(8deg);filter:drop-shadow(0 0 28px currentColor)}65%{transform:scale(1);filter:drop-shadow(0 0 22px currentColor)}100%{transform:scale(.9);filter:drop-shadow(0 0 8px currentColor)}}
+      #ww-shared-game .ww-daynight-transition{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:22px;animation:wwDayNightFade 2s ease-in-out both;pointer-events:none}
+      #ww-shared-game .ww-transition-night{background:radial-gradient(ellipse at 50% 38%,rgba(77,18,37,.96),rgba(3,6,16,.99) 72%)}
+      #ww-shared-game .ww-transition-day{background:radial-gradient(ellipse at 50% 38%,rgba(253,224,135,.98),rgba(25,73,104,.98) 75%)}
+      #ww-shared-game .ww-transition-scene{text-align:center;color:#fff;animation:wwDayNightScene 2s cubic-bezier(.2,.7,.25,1) both}
+      #ww-shared-game .ww-transition-orb{font-size:clamp(72px,20vw,112px);line-height:1.2;margin-bottom:18px;animation:wwDayNightOrb 2s ease-in-out both}
+      #ww-shared-game .ww-transition-night .ww-transition-orb{color:#fda4af}
+      #ww-shared-game .ww-transition-day .ww-transition-orb{color:#fde68a}
+      #ww-shared-game .ww-transition-kicker{font-size:9px;font-weight:900;letter-spacing:.35em;opacity:.8}
+      #ww-shared-game .ww-transition-title{font-size:clamp(27px,7vw,42px);font-weight:1000;line-height:1.05;margin:12px 0;text-shadow:0 5px 24px #0008}
+      #ww-shared-game .ww-transition-sub{font-size:12px;color:#e2e8f0}
+      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-daynight-transition,#ww-shared-game .ww-transition-scene,#ww-shared-game .ww-transition-orb{animation:none}}
       @keyframes wwVoteOverlayIn{0%{opacity:0}100%{opacity:1}}
       @keyframes wwVoteCardIn{0%{opacity:0;transform:translateY(35px) scale(.8)}65%{transform:translateY(-5px) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes wwVotePulse{0%,100%{transform:scale(1);text-shadow:0 0 12px #fbbf24}50%{transform:scale(1.18);text-shadow:0 0 35px #fbbf24}}
@@ -238,7 +252,14 @@
     const reset=$("ww-game-reset");if(reset)reset.onclick=async()=>{if(!confirm("Akhiri permainan dan kembali ke lobby?"))return;try{await request("/werewolf/reset",{method:"POST",body:"{}"});el.style.display="none";lastGameSignature="";await refresh();}catch(e){notify(e.message);}};
     el.style.display="block";
   }
-  async function refreshSharedGame(){if(gameBusy||!token)return;gameBusy=true;try{const d=await request("/werewolf/game");const g=d.game,phaseChanged=!!lastGamePhase&&(g.phase!==lastGamePhase||g.round!==lastGameRound);const sig=JSON.stringify([g.phase,g.round,g.events[g.events.length-1]?.id,g.votes,g.self,g.privateNotes]);if(sig!==lastGameSignature){lastGameSignature=sig;renderSharedGame(d);if(phaseChanged&&g.phase!=="vote_intro"&&g.phase!=="voting"){const label=g.phase==="night"?"Malam tiba... para peran menjalankan tugas.":g.phase==="day"?"Pagi tiba... desa mulai berdiskusi.":g.phase==="gameover"?"Permainan telah selesai.":"Menyiapkan ronde berikutnya...";flashLoading(label,950);}}lastGamePhase=g.phase;lastGameRound=g.round;}catch(e){if(!/Permainan belum dimulai|sedang diperbarui pemain lain|Muat ulang sebentar/i.test(e.message))notify(e.message);}finally{gameBusy=false;}}
+  function showDayNightTransition(phase){
+    const el=ensureGamePanel();if(!el)return;
+    const isNight=phase==="night",overlay=document.createElement("div");
+    overlay.className="ww-daynight-transition "+(isNight?"ww-transition-night":"ww-transition-day");
+    overlay.innerHTML='<div class="ww-transition-scene"><div class="ww-transition-orb">'+(isNight?"🌙":"☀️")+'</div><div class="ww-transition-kicker">VEXEL GAME • WEREWOLF</div><div class="ww-transition-title">'+(isNight?"MALAM TELAH TIBA":"SIANG TELAH TIBA")+'</div><div class="ww-transition-sub">'+(isNight?"Bayangan mulai menyelimuti desa...":"Cahaya matahari menyinari desa...")+'</div></div>';
+    el.appendChild(overlay);window.setTimeout(()=>overlay.remove(),2000);
+  }
+  async function refreshSharedGame(){if(gameBusy||!token)return;gameBusy=true;try{const d=await request("/werewolf/game");const g=d.game,phaseChanged=!!lastGamePhase&&(g.phase!==lastGamePhase||g.round!==lastGameRound);const sig=JSON.stringify([g.phase,g.round,g.events[g.events.length-1]?.id,g.votes,g.self,g.privateNotes]);if(sig!==lastGameSignature){lastGameSignature=sig;renderSharedGame(d);if(phaseChanged&&g.phase!=="vote_intro"&&g.phase!=="voting"){if(g.phase==="night"||g.phase==="day"){showDayNightTransition(g.phase);}else{const label=g.phase==="gameover"?"Permainan telah selesai.":"Menyiapkan ronde berikutnya...";flashLoading(label,950);}}}lastGamePhase=g.phase;lastGameRound=g.round;}catch(e){if(!/Permainan belum dimulai|sedang diperbarui pemain lain|Muat ulang sebentar/i.test(e.message))notify(e.message);}finally{gameBusy=false;}}
   function startGamePolling(){if(gamePollTimer)return;refreshSharedGame();gamePollTimer=setInterval(refreshSharedGame,700);}
   function renderState(s){latestState=s;const ps=s.players||[],bs=s.bots||[],me=ps.find(p=>p.id===s.selfId),room=s.room||{},cap=Number(room.capacity||12),total=ps.length+bs.length;joined=!!me;
     if($("lobby-slot-badge"))$("lobby-slot-badge").textContent=total+" / "+cap+" Pemain";if($("nav-status-text"))$("nav-status-text").textContent="Global Lobby • "+total+"/"+cap+" Pemain";
