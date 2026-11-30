@@ -130,6 +130,13 @@
       #ww-shared-game .ww-player-card.ww-dead{opacity:.4;filter:grayscale(1)}
       #ww-shared-game .ww-player-card:disabled{cursor:default}
       #ww-shared-game .ww-player-card:not(:disabled):active{transform:scale(.96)}
+      #ww-shared-game .ww-voter-list{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-width:0}
+      #ww-shared-game .ww-voter-chip,#ww-shared-game .ww-voter-more{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;border-radius:999px;background:rgba(59,130,246,.18);border:1px solid rgba(96,165,250,.28);color:#dbeafe;font-size:9px;font-weight:700;line-height:1.35}
+      #ww-shared-game .ww-voter-more{background:rgba(148,163,184,.18);border-color:rgba(148,163,184,.25);color:#cbd5e1}
+      #ww-shared-game .ww-voter-count{text-align:center;color:#94a3b8;font-size:9px;font-weight:800;line-height:1}
+      #ww-shared-game.ww-day .ww-voter-chip{background:#dbeafe;border-color:#bfdbfe;color:#1e40af}
+      #ww-shared-game.ww-day .ww-voter-more{background:#e2e8f0;border-color:#cbd5e1;color:#475569}
+      #ww-shared-game.ww-day .ww-voter-count{color:#64748b}
       #ww-shared-game .ww-avatar{font-size:30px;line-height:1.15;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
       #ww-shared-game .ww-chat-log{height:210px;overflow-y:auto;overscroll-behavior:contain;background:rgba(2,6,15,.58);border:1px solid rgba(148,163,184,.16);border-radius:14px;padding:10px}
       #ww-shared-game .ww-chat-line{font-size:12px;line-height:1.55;padding:7px 9px;border-radius:10px;margin-bottom:6px;background:rgba(30,41,59,.56);overflow-wrap:anywhere}
@@ -201,14 +208,25 @@
     players.forEach(p=>{
       const isSelf=p.id===me.id,isSelected=(night?selectedTarget===p.id:g.votes?.[me.id]===p.id),isWolfTeammate=night&&me.role==="werewolf"&&p.role==="werewolf",canTarget=!gameover&&!isSelf&&p.alive&&!isWolfTeammate&&(actionAllowed||voteAllowed);
       const knownRole=p.role?(roleNames[p.role]||p.role):null;
-      const b=document.createElement("button");b.type="button";b.className="ww-player-card"+(!p.alive?" ww-dead":"")+(isSelected?" ww-target":"");b.disabled=!canTarget;
+      const slot=document.createElement("div");slot.className="ww-player-slot min-w-0 flex flex-col gap-1.5";
+      const b=document.createElement("button");b.type="button";b.className="ww-player-card w-full"+(!p.alive?" ww-dead":"")+(isSelected?" ww-target":"");b.disabled=!canTarget;
       const av=document.createElement("span");av.className="ww-avatar";av.textContent=p.avatar||"👤";
       const nm=document.createElement("span");nm.className="text-[11px] font-bold max-w-full truncate";nm.textContent=p.name+(isSelf?" (Kamu)":"");
       const state=document.createElement("span");state.className="text-[9px] "+(p.alive?"text-emerald-300":"text-slate-400");state.textContent=!p.alive?"Gugur":isSelected?(night?"Aksi terkirim":"Pilihanmu"):"Hidup";
       b.append(av,nm,state);
       if(knownRole){const rl=document.createElement("span");rl.className="text-[9px] text-amber-200";rl.textContent=knownRole;b.append(rl);}
       if(canTarget)b.onclick=()=>{const feedback=$("ww-action-feedback");if(feedback)feedback.textContent=night?"Mengirim aksi ke server...":"Mengirim suara...";b.disabled=true;sendGameAction({type:night?"night":"vote",targetId:p.id}).then(()=>{const f=$("ww-action-feedback");if(f)f.textContent=night?"Aksi berhasil dikirim. Hasil serangan diumumkan saat fajar.":"Suara berhasil dikirim.";});};
-      cards.appendChild(b);
+      slot.appendChild(b);
+      if(voting){
+        const voters=players.filter(v=>v.alive&&g.votes?.[v.id]===p.id);
+        if(voters.length){
+          const list=document.createElement("div");list.className="ww-voter-list";
+          voters.slice(0,3).forEach(v=>{const chip=document.createElement("span");chip.className="ww-voter-chip";chip.textContent=v.name;list.appendChild(chip);});
+          if(voters.length>3){const more=document.createElement("span");more.className="ww-voter-more";more.textContent="+"+(voters.length-3);list.appendChild(more);}
+          const count=document.createElement("div");count.className="ww-voter-count";count.textContent=voters.length+" vote";list.setAttribute("aria-label",voters.length+" pemain memilih "+p.name);slot.appendChild(list);slot.appendChild(count);
+        }
+      }
+      cards.appendChild(slot);
     });
     const chat=$("ww-game-chat-log");
     const notes=(g.privateNotes||[]).map(note=>({type:"private",text:note}));
