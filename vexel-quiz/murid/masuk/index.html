@@ -67,9 +67,18 @@ body.quiz-playing .race-track{
   height:132px!important;
   padding:0!important;
 }
-.race-sky{height:84px;position:relative;padding:13px 15px;background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%);color:#08233d}
-.race-sky:before{content:"☁️       ☁️";position:absolute;left:22%;top:12px;font-size:22px;letter-spacing:32px;opacity:.85}
-.race-sky:after{content:"";position:absolute;right:25px;top:13px;width:48px;height:48px;border-radius:50%;background:#ffe72e;box-shadow:0 0 28px #fff58a}
+.race-sky{height:84px;position:relative;overflow:hidden;padding:13px 15px;background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%);color:#08233d;animation:raceSkyCycle 120s linear infinite}
+.race-sky:before{content:"☁️       ☁️";position:absolute;left:22%;top:12px;font-size:22px;letter-spacing:32px;opacity:.85;animation:raceCloudCycle 120s linear infinite}
+.race-sky:after{content:"✦   ·      ✧     ·   ✦";position:absolute;inset:8px 0 auto 12px;color:#fff5c7;font-size:16px;letter-spacing:9px;opacity:0;animation:raceStarsCycle 120s linear infinite}
+.race-sky strong{position:relative;z-index:3;font-size:13px;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #145078}
+.race-sun,.race-moon{position:absolute;right:25px;top:8px;width:48px;height:48px;border-radius:50%;z-index:2;pointer-events:none}
+.race-sun{background:#ffe72e;box-shadow:0 0 28px #fff58a;animation:raceSunCycle 120s ease-in-out infinite}
+.race-moon{top:11px;background:#f4f1d5;box-shadow:0 0 25px #dce9ff99;opacity:0;transform:translateY(42px);animation:raceMoonCycle 120s ease-in-out infinite}
+@keyframes raceSkyCycle{0%,44%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}50%,94%{background:linear-gradient(180deg,#07152f 0%,#263b68 100%)}100%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}}
+@keyframes raceSunCycle{0%{transform:translateY(0);opacity:1}45%{transform:translateY(8px);opacity:1}50%{transform:translateY(55px);opacity:0}95%{transform:translateY(55px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes raceMoonCycle{0%,44%{transform:translateY(42px);opacity:0}50%{transform:translateY(0);opacity:1}94%{transform:translateY(0);opacity:1}100%{transform:translateY(42px);opacity:0}}
+@keyframes raceStarsCycle{0%,44%,100%{opacity:0}52%,94%{opacity:.9}}
+@keyframes raceCloudCycle{0%,44%,100%{opacity:.85}50%,94%{opacity:0}}
 .race-sky strong{position:relative;z-index:1;font-size:13px;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #145078}
 .race-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#12243a;color:#eaf5ff}
 .race-tools small{font-size:10px;color:#b9cce0}
@@ -547,7 +556,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(structureKey!==lastRaceStructureKey){
       lastRaceStructureKey=structureKey;
       const runners=players.map((p,i)=>'<div class="race-runner" data-race-index="'+i+'" aria-label="'+escapeText(p.name)+'"><img class="race-runner-face" src="/vexel-quiz/assets/snail-racer.svg" alt="Siput peserta" draggable="false"><span class="race-runner-name"></span></div>').join("");
-      box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track"><div class="race-single-lane">'+(runners||'<div class="race-empty">Menunggu pelari bergabung...</div>')+'</div><div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Semua siput berlomba di satu lintasan!</div>';
+      box.innerHTML='<div class="race-sky"><span class="race-sun" aria-hidden="true"></span><span class="race-moon" aria-hidden="true"></span><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track"><div class="race-single-lane">'+(runners||'<div class="race-empty">Menunggu pelari bergabung...</div>')+'</div><div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Semua siput berlomba di satu lintasan!</div>';
       const world=$("raceWorld"),view=$("raceViewport");
       world.style.width=(2400*raceZoom)+"px";world.style.minWidth=(2400*raceZoom)+"px";
       view.scrollLeft=oldScroll;
