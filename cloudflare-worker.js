@@ -1733,6 +1733,15 @@ export default {
             const consumed=await env.DB.prepare("UPDATE quiz_attack_state SET shields=shields-1 WHERE room_code=? AND player_id=? AND shields>0").bind(code,targetId).run();
             const blocked=!!consumed.meta?.changes;
             await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind("qe_"+randomString(12),code,member.id,targetId,milestone,blocked?"blocked":"hit",now).run();
+            if(!blocked){
+              const targetDone=await env.DB.prepare("SELECT submitted_at AS submittedAt FROM quiz_room_players WHERE id=? AND room_code=?").bind(targetId,code).first();
+              if(targetDone?.submittedAt){
+                const targetCorrect=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,targetId).first();
+                const targetHits=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,targetId).first();
+                const updatedScore=Math.max(0,Math.round(Number(targetCorrect?.total||0)*100/Math.max(1,questions.length))-Number(targetHits?.total||0)*10);
+                await env.DB.prepare("UPDATE quiz_room_players SET score=? WHERE id=? AND room_code=?").bind(updatedScore,targetId,code).run();
+              }
+            }
           }
           await notifyQuizRoom(env,code,"power_action");
           return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null},200,origin);
