@@ -728,7 +728,8 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const choices=data.attack?.myChoices||[];
     const used=choices.some(x=>Number(x.milestone)===milestone);
     const panel=$("attackPowerPanel");
-    if(session?.role==="player"&&room.status==="started"&&!data.myCompleted&&milestone>0&&milestone<=10&&!used){
+    const finalPowerPending=Boolean(data.myCompleted&&milestone===10&&!used);
+    if(session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&finalPowerPending))&&(!data.myCompleted||finalPowerPending)&&milestone>0&&milestone<=10&&!used){
       panel.style.display="block";
       if(attackTargetMode){
         panel.innerHTML='<strong>💣 Pilih pemain yang akan terkena bom</strong><div class="attack-targets">'+players.filter(p=>p.id!==data.viewerPlayerId).map(p=>'<button type="button" data-attack-target="'+escapeText(p.id)+'">'+escapeText(p.name)+'</button>').join("")+'</div><div class="attack-note">Pilih satu sasaran. Jika memiliki perisai, bom akan tertahan.</div><button type="button" id="cancelAttackTarget" style="margin-top:8px;background:#263650;color:#fff;border:1px solid #52647e;border-radius:8px;padding:8px 12px">BATAL</button>';
@@ -810,10 +811,12 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     $("liveQuizResult").textContent="Jawaban tersimpan. Memuat soal berikutnya...";
     $("liveQuizResult").className="message show ok";
     try{
+      const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value)})});
       session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);saveSession(session);
       if(result.completed===true && result.success===true && result.saved===true && Number(result.progress)>=Number(result.total) && Number.isFinite(Number(result.score))){
         renderQuizFinish(Number(result.score),"Seluruh soal paket telah tersimpan");
+        if(dataRoomGameMode==="attack")await refreshCurrentRoom();
 
       }else if(result.nextQuestion){
         const q=result.nextQuestion,index=Number(result.progress),total=Number(result.total||0);
@@ -832,6 +835,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   }
   function renderRoom(data){
     const r=data.room,players=data.players||[];
+    window.__vexelQuizCurrentGameMode=r.gameMode||"";
     $("lobbyTitle").textContent=r.roomName;
     $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+Math.max(0,players.length-1)+"/40)";
     const started=r.status!=="waiting";
