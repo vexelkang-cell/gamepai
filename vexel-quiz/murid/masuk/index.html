@@ -625,6 +625,8 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     }
   }
   function renderQuizFinish(score,subtitle){
+    if(raceElapsedTimer)clearInterval(raceElapsedTimer);
+    raceElapsedTimer=null;
     $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
     $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
     $("liveQuizResult").className="message show ok";
