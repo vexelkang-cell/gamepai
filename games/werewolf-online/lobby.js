@@ -62,12 +62,88 @@
   const roleNames={werewolf:"🐺 Werewolf",seer:"🔮 Seer",bodyguard:"🛡️ Bodyguard",diseased:"🤒 Penyakitan",hunter:"🏹 Hunter",tanner:"🃏 Tanner",villager:"🧑‍🌾 Warga"};
   function ensureGamePanel(){let el=$("ww-shared-game");if(el)return el;el=document.createElement("section");el.id="ww-shared-game";el.className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950 text-white p-3 sm:p-5";el.style.display="none";document.body.appendChild(el);return el;}
   async function sendGameAction(payload){for(let attempt=0;attempt<3;attempt++){try{await request("/werewolf/action",{method:"POST",body:JSON.stringify(payload)});await refreshSharedGame();return;}catch(e){if(attempt<2&&/bersamaan|diperbarui pemain lain|Fase sedang diperbarui/i.test(e.message)){await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));continue;}notify(e.message);return;}}}
-  function renderSharedGame(data){const g=data.game,me=g.self,el=ensureGamePanel(),players=g.players||[],alive=players.filter(p=>p.alive),role=roleNames[me.role]||me.role,night= g.phase==="night",canNight=night&&["werewolf","seer","bodyguard"].includes(me.role)&&me.alive,canVote=g.phase==="day"&&me.alive;
-    el.innerHTML='<div class="max-w-3xl mx-auto space-y-3"><header class="flex items-center justify-between gap-3"><div><div class="text-xs text-indigo-300 font-bold tracking-widest">VEXEL WEREWOLF • PERMAINAN BERSAMA</div><h2 class="text-xl font-black">'+(g.phase==="gameover"?"PERMAINAN SELESAI":(night?"MALAM":"SIANG")+" • RONDE "+g.round)+'</h2></div><span class="rounded-full bg-slate-800 px-3 py-1 text-xs">'+alive.length+'/'+players.length+' hidup</span></header>'+(g.phase==="gameover"?"":'<div class="rounded-2xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 flex items-center justify-between gap-3"><div><div class="text-[10px] font-bold tracking-widest text-amber-300">WAKTU TERSISA</div><div class="text-xs text-slate-300">Fase '+(night?"malam":"siang")+' • '+(night?"60":"90")+' detik</div></div><div id="ww-phase-timer" class="text-3xl font-black tabular-nums text-amber-300">01:30</div></div>')+'<div class="rounded-2xl border border-indigo-500/40 bg-indigo-950/50 p-3"><div class="text-xs text-indigo-200">PERAN RAHASIA KAMU</div><div class="text-lg font-black">'+role+'</div><div class="text-xs text-slate-300 mt-1">'+(me.alive?"Kamu masih hidup.": "Kamu telah gugur.")+'</div></div><div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3"><div class="font-bold mb-2">'+(night?"Pilih target aksi malam":"Pilih pemain untuk voting")+'</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="ww-game-targets"></div><div class="text-xs text-slate-400 mt-2">'+(canNight?(me.role==="werewolf"?"Pilih warga yang akan diserang.":me.role==="seer"?"Pilih pemain untuk diterawang.":"Pilih pemain yang akan kamu lindungi.") :canVote?"Berikan satu suara untuk pemain yang kamu curigai.":g.phase==="gameover"?"Host dapat mengatur ulang room.":"Kamu menunggu pemain lain menyelesaikan aksinya.")+'</div></div><div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3"><div class="font-bold mb-2">Pemain</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="ww-game-players"></div></div><div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3"><div class="font-bold mb-2">Diskusi & kejadian</div><div id="ww-game-events" class="space-y-2 max-h-64 overflow-y-auto"></div>'+((g.phase==="day"&&me.alive)||(night&&me.alive&&me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2 mt-3"><input id="ww-game-chat-input" maxlength="180" placeholder="Tulis pendapat..." class="min-w-0 flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"><button class="rounded-xl bg-indigo-600 px-4 font-bold text-sm">Kirim</button></form>':"")+'</div>'+(g.phase==="gameover"&&g.isHost?'<button id="ww-game-reset" class="w-full rounded-xl bg-emerald-600 p-3 font-black">KEMBALI KE LOBBY (HOST)</button>':"")+'</div>';
-    if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-amber-300",seconds>15);};updatePhaseTimer();if(g.phase!=="gameover")phaseTimer=setInterval(updatePhaseTimer,250);
-    const targetBox=$("ww-game-targets");if(targetBox){const targets=players.filter(p=>p.alive&&p.id!==me.id);targets.forEach(p=>{const b=document.createElement("button");b.className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-left text-sm";b.textContent=p.avatar+" "+p.name+(p.role?" • "+(roleNames[p.role]||p.role):"");b.disabled=!(canNight||canVote);b.onclick=()=>sendGameAction({type:canNight?"night":"vote",targetId:p.id});targetBox.appendChild(b);});}
-    const playerBox=$("ww-game-players");players.forEach(p=>{const b=document.createElement("div");b.className="rounded-xl border border-slate-800 bg-slate-950 p-2 text-sm "+(!p.alive?"opacity-50":"");b.textContent=p.avatar+" "+p.name+" • "+(p.alive?"Hidup":"Gugur")+(p.role?" • "+(roleNames[p.role]||p.role):"")+(p.isAI?" [AI]":"");playerBox.appendChild(b);});
-    const eventBox=$("ww-game-events");(g.privateNotes||[]).forEach(note=>{const d=document.createElement("div");d.className="rounded-xl bg-indigo-950 px-3 py-2 text-sm border border-indigo-700 text-indigo-100";d.textContent=note;eventBox.appendChild(d);});(g.events||[]).slice(-30).forEach(ev=>{const d=document.createElement("div");d.className="rounded-xl bg-slate-950 px-3 py-2 text-sm border border-slate-800";d.textContent=ev.text;eventBox.appendChild(d);});if(eventBox)eventBox.scrollTop=eventBox.scrollHeight;
+  function escapeGameText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+  function ensureGameTheme(){
+    if($("ww-game-theme-style"))return;
+    const style=document.createElement("style");style.id="ww-game-theme-style";style.textContent=`
+      #ww-shared-game{--ww-panel:rgba(9,14,27,.88);--ww-border:rgba(148,163,184,.2);--ww-muted:#aab5c7;background:radial-gradient(ellipse at 50% -12%,#3b101c 0%,#160d19 38%,#05070d 100%);color:#f8fafc;isolation:isolate}
+      #ww-shared-game.ww-day{background:radial-gradient(ellipse at 50% -15%,#526b7c 0%,#1d3444 34%,#0b1722 100%)}
+      #ww-shared-game:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.26;background-image:radial-gradient(1px 1px at 12% 18%,#fff 99%,transparent),radial-gradient(2px 2px at 78% 13%,#fca5a5 99%,transparent),radial-gradient(1px 1px at 42% 35%,#fff 99%,transparent),radial-gradient(1px 1px at 91% 47%,#fff 99%,transparent);background-size:190px 170px}
+      #ww-shared-game.ww-day:before{opacity:.1;background-image:radial-gradient(ellipse at 18% 12%,#fff 0%,transparent 34%),radial-gradient(ellipse at 85% 18%,#fde68a 0%,transparent 24%)}
+      #ww-shared-game .ww-panel{background:var(--ww-panel);border:1px solid var(--ww-border);border-radius:20px;box-shadow:0 14px 38px rgba(0,0,0,.25);backdrop-filter:blur(12px)}
+      #ww-shared-game.ww-night .ww-panel-top{border-color:rgba(190,24,93,.42);box-shadow:0 0 28px rgba(127,29,29,.12),0 14px 38px rgba(0,0,0,.25)}
+      #ww-shared-game.ww-day .ww-panel-top{border-color:rgba(251,191,36,.35)}
+      #ww-shared-game .ww-player-card{min-height:108px;border:1px solid rgba(148,163,184,.24);background:linear-gradient(145deg,rgba(30,41,59,.9),rgba(8,13,25,.95));border-radius:16px;padding:10px 7px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;transition:transform .15s,border-color .15s,background .15s}
+      #ww-shared-game.ww-day .ww-player-card{background:linear-gradient(145deg,rgba(51,65,85,.88),rgba(15,23,42,.94))}
+      #ww-shared-game .ww-player-card.ww-target{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.18),0 0 22px rgba(251,191,36,.12)}
+      #ww-shared-game .ww-player-card.ww-dead{opacity:.4;filter:grayscale(1)}
+      #ww-shared-game .ww-player-card:disabled{cursor:default}
+      #ww-shared-game .ww-player-card:not(:disabled):active{transform:scale(.96)}
+      #ww-shared-game .ww-avatar{font-size:30px;line-height:1.15;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+      #ww-shared-game .ww-chat-log{height:210px;overflow-y:auto;overscroll-behavior:contain;background:rgba(2,6,15,.58);border:1px solid rgba(148,163,184,.16);border-radius:14px;padding:10px}
+      #ww-shared-game .ww-chat-line{font-size:12px;line-height:1.55;padding:7px 9px;border-radius:10px;margin-bottom:6px;background:rgba(30,41,59,.56);overflow-wrap:anywhere}
+      #ww-shared-game .ww-chat-line.ww-system{background:rgba(120,53,15,.22);color:#fde68a}
+      #ww-shared-game .ww-chat-line.ww-private{background:rgba(136,19,55,.28);border:1px solid rgba(225,29,72,.2);color:#fecdd3}
+      #ww-shared-game .ww-chat-line.ww-vote{background:rgba(30,64,175,.2)}
+      #ww-shared-game .ww-input{min-width:0;flex:1;background:#050914;border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:11px 12px;color:#fff;font-size:13px;outline:none}
+      #ww-shared-game .ww-input:focus{border-color:#f59e0b}
+      @media(min-width:640px){#ww-shared-game .ww-chat-log{height:250px}}
+    `;document.head.appendChild(style);
+  }
+  function renderSharedGame(data){
+    const g=data.game,me=g.self,el=ensureGamePanel(),players=g.players||[],alive=players.filter(p=>p.alive),role=roleNames[me.role]||me.role,night=g.phase==="night",gameover=g.phase==="gameover";
+    ensureGameTheme();
+    el.className="fixed inset-0 z-[9999] overflow-y-auto text-white p-3 sm:p-5 "+(night?"ww-night":"ww-day");
+    const secondsTotal=night?60:90,phaseLabel=night?"MALAM":"SIANG";
+    const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard"].includes(me.role);
+    const voteAllowed=!night&&!gameover&&me.alive;
+    const selectedTarget=g.nightActions?.self||null;
+    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu warga untuk langsung mengirim serangan. Hasilnya diumumkan saat fajar.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":"Kamu menunggu malam berlalu."): "Ketuk kartu pemain untuk memberikan atau mengubah suaramu.";
+    el.innerHTML=`<div class="max-w-2xl mx-auto space-y-3 pb-6">
+      <section class="ww-panel ww-panel-top p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div><div class="text-[10px] font-black tracking-[.22em] ${night?"text-rose-300":"text-amber-200"}">VEXEL GAME • WEREWOLF</div><h2 class="font-fantasy text-xl sm:text-2xl font-black tracking-wide">${gameover?"PERMAINAN SELESAI":(night?"🌙 MALAM MENCEKAM":"☀️ SIANG DI DESA")}</h2><div class="text-[11px] text-slate-300 mt-1">Ronde ${g.round} • ${alive.length} dari ${players.length} pemain masih hidup</div></div>
+          <div class="text-right"><div class="text-[9px] uppercase tracking-widest text-slate-400">Waktu tersisa</div><div id="ww-phase-timer" class="font-black text-4xl sm:text-5xl tabular-nums ${night?"text-rose-300":"text-amber-200"}">${night?"01:00":"01:30"}</div><div class="text-[9px] text-slate-400">${phaseLabel} • ${secondsTotal} DETIK</div></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <div class="text-xs"><span class="text-slate-400">Peranmu:</span> <strong class="${me.role==="werewolf"?"text-rose-300":"text-amber-200"}">${escapeGameText(role)}</strong></div>
+          <span class="rounded-full px-3 py-1 text-[10px] font-bold ${me.alive?"bg-emerald-950/70 text-emerald-300":"bg-slate-800 text-slate-400"}">${me.alive?"● MASIH HIDUP":"☠ GUGUR"}</span>
+          ${g.wolvesFasting&&night&&me.role==="werewolf"?'<span class="text-[10px] text-rose-200">🤢 Werewolf terkena racun malam ini</span>':""}
+        </div>
+      </section>
+      <section class="ww-panel p-3 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">${night?"🃏 KARTU PEMAIN • AKSI MALAM":"🗳️ KARTU PEMAIN • VOTING"}</h3><p class="text-[10px] text-slate-400 mt-1">${escapeGameText(actionCopy)}</p></div><span class="text-[10px] text-slate-400">${players.length} kartu</span></div>
+        <div id="ww-game-player-cards" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+        <div id="ww-action-feedback" class="text-[11px] text-amber-200 min-h-[16px]">${selectedTarget?"Aksi malammu sudah dikirim.":""}</div>
+      </section>
+      <section class="ww-panel p-3 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">💬 ${night?"CHAT RAHASIA":"CHAT DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${night?(me.role==="werewolf"?"Hanya Werewolf yang dapat membaca dan mengirim pesan di sini.":"Chat desa dikunci selama malam."):"Diskusi terbuka untuk pemain yang masih hidup."}</p></div><span class="rounded-full px-2 py-1 text-[9px] font-bold ${night?"bg-rose-950 text-rose-200":"bg-emerald-950 text-emerald-200"}">${night?"🌙 RAHASIA":"☀️ TERBUKA"}</span></div>
+        <div id="ww-game-chat-log" class="ww-chat-log" aria-live="polite"></div>
+        ${!gameover&&me.alive&&(!night||me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2"><input id="ww-game-chat-input" class="ww-input" maxlength="180" placeholder="'+(night?"Pesan rahasia untuk sesama Werewolf...":"Tulis pendapatmu kepada warga...")+'"><button class="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-500 font-bold text-xs">Kirim</button></form>':""}
+      </section>
+      ${gameover&&g.isHost?'<button id="ww-game-reset" class="w-full rounded-xl bg-emerald-600 p-3 font-black">KEMBALI KE LOBBY (HOST)</button>':""}
+    </div>`;
+    if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
+    const updatePhaseTimer=()=>{const timer=$("ww-phase-timer");if(!timer)return;const left=Math.max(0,Number(g.deadline||0)-Date.now()),seconds=Math.ceil(left/1000),mins=Math.floor(seconds/60),secs=seconds%60;timer.textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");timer.classList.toggle("text-rose-400",seconds<=15);timer.classList.toggle("text-rose-300",seconds>15&&night);timer.classList.toggle("text-amber-200",!night);};
+    updatePhaseTimer();if(!gameover)phaseTimer=setInterval(updatePhaseTimer,250);
+    const cards=$("ww-game-player-cards");
+    players.forEach(p=>{
+      const isSelf=p.id===me.id,isSelected=(night?selectedTarget===p.id:g.votes?.[me.id]===p.id),canTarget=!gameover&&!isSelf&&p.alive&&(actionAllowed||voteAllowed);
+      const knownRole=p.role?(roleNames[p.role]||p.role):null;
+      const b=document.createElement("button");b.type="button";b.className="ww-player-card"+(!p.alive?" ww-dead":"")+(isSelected?" ww-target":"");b.disabled=!canTarget;
+      const av=document.createElement("span");av.className="ww-avatar";av.textContent=p.avatar||"👤";
+      const nm=document.createElement("span");nm.className="text-[11px] font-bold max-w-full truncate";nm.textContent=p.name+(isSelf?" (Kamu)":"");
+      const state=document.createElement("span");state.className="text-[9px] "+(p.alive?"text-emerald-300":"text-slate-400");state.textContent=!p.alive?"Gugur":isSelected?(night?"Aksi terkirim":"Pilihanmu"):"Hidup";
+      b.append(av,nm,state);
+      if(knownRole){const rl=document.createElement("span");rl.className="text-[9px] text-amber-200";rl.textContent=knownRole;b.append(rl);}
+      if(canTarget)b.onclick=()=>{const feedback=$("ww-action-feedback");if(feedback)feedback.textContent=night?"Mengirim aksi ke server...":"Mengirim suara...";b.disabled=true;sendGameAction({type:night?"night":"vote",targetId:p.id}).then(()=>{const f=$("ww-action-feedback");if(f)f.textContent=night?"Aksi berhasil dikirim. Hasil serangan diumumkan saat fajar.":"Suara berhasil dikirim.";});};
+      cards.appendChild(b);
+    });
+    const chat=$("ww-game-chat-log");
+    const notes=(g.privateNotes||[]).map(note=>({type:"private",text:note}));
+    const events=[...(g.events||[]).map(ev=>({type:ev.type,text:ev.text})),...notes].slice(-55);
+    events.forEach(ev=>{const line=document.createElement("div");line.className="ww-chat-line"+(ev.type==="system"?" ww-system":ev.type==="private"||ev.type==="chat"&&night?" ww-private":ev.type==="vote"?" ww-vote":"");line.textContent=ev.text;chat.appendChild(line);});
+    chat.scrollTop=chat.scrollHeight;
     const form=$("ww-game-chat");if(form)form.onsubmit=e=>{e.preventDefault();const input=$("ww-game-chat-input"),message=input.value.trim();if(message){input.value="";sendGameAction({type:"chat",message});}};
     const reset=$("ww-game-reset");if(reset)reset.onclick=async()=>{if(!confirm("Akhiri permainan dan kembali ke lobby?"))return;try{await request("/werewolf/reset",{method:"POST",body:"{}"});el.style.display="none";lastGameSignature="";await refresh();}catch(e){notify(e.message);}};
     el.style.display="block";
