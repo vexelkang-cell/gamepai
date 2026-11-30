@@ -184,10 +184,10 @@
     const discussion=g.phase==="day",voteIntro=g.phase==="vote_intro",voting=g.phase==="voting";
     const secondsTotal=night?60:discussion?60:voting?30:0;
     const phaseLabel=night?"MALAM":discussion?"DISKUSI":voteIntro?"BERSIAP VOTING":voting?"VOTING":"SELESAI";
-    const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard"].includes(me.role);
+    const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard","villager"].includes(me.role);
     const voteAllowed=voting&&!gameover&&me.alive;
-    const selectedTarget=g.nightActions?.self||null;
-    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu warga untuk langsung mengirim serangan. Hasilnya diumumkan saat fajar.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":"Kamu menunggu malam berlalu."):discussion?"Sesi diskusi 60 detik. Sampaikan pendapat di chat; voting belum dibuka.":voteIntro?"Diskusi selesai. Bersiap memilih pemain yang akan divoting.":voting?"Pilih satu pemain yang masih hidup. Waktu voting 30 detik.":"Permainan selesai.";
+    const selectedTarget=me.role==="villager"?(g.helpAction?.targetId||null):(g.nightActions?.self||null);
+    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu pemain untuk mengirim serangan.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":me.role==="villager"?"Pilih satu pemain untuk kamu bantu secara rahasia. Bantuan tidak mengubah kemampuan atau hasil permainan.":"Kamu menunggu malam berlalu."):discussion?"Sesi diskusi 60 detik. Sampaikan pendapat di chat; voting belum dibuka.":voteIntro?"Diskusi selesai. Bersiap memilih pemain yang akan divoting.":voting?"Pilih satu pemain yang masih hidup. Waktu voting 30 detik.":"Permainan selesai.";
     el.innerHTML=`<div class="max-w-2xl mx-auto space-y-3 pb-6">
       <section class="ww-panel ww-panel-top p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -225,10 +225,10 @@
       const b=document.createElement("button");b.type="button";b.className="ww-player-card w-full"+(!p.alive?" ww-dead":"")+(isSelected?" ww-target":"");b.disabled=!canTarget;
       const av=document.createElement("span");av.className="ww-avatar";av.textContent=p.avatar||"👤";
       const nm=document.createElement("span");nm.className="text-[11px] font-bold max-w-full truncate";nm.textContent=p.name+(isSelf?" (Kamu)":"");
-      const state=document.createElement("span");state.className="text-[9px] "+(p.alive?"text-emerald-300":"text-slate-400");state.textContent=!p.alive?"Gugur":isSelected?(night?"Aksi terkirim":"Pilihanmu"):"Hidup";
+      const state=document.createElement("span");state.className="text-[9px] "+(p.alive?"text-emerald-300":"text-slate-400");state.textContent=!p.alive?"Gugur":isSelected?(night?(me.role==="villager"?"Bantuan dikirim":"Aksi terkirim"):"Pilihanmu"):"Hidup";
       b.append(av,nm,state);
       if(knownRole){const rl=document.createElement("span");rl.className="text-[9px] text-amber-200";rl.textContent=knownRole;b.append(rl);}
-      if(canTarget)b.onclick=()=>{const feedback=$("ww-action-feedback");if(feedback)feedback.textContent=night?"Mengirim aksi ke server...":"Mengirim suara...";b.disabled=true;sendGameAction({type:night?"night":"vote",targetId:p.id}).then(()=>{const f=$("ww-action-feedback");if(f)f.textContent=night?"Aksi berhasil dikirim. Hasil serangan diumumkan saat fajar.":"Suara berhasil dikirim.";});};
+      if(canTarget)b.onclick=()=>{const feedback=$("ww-action-feedback");if(night&&me.role==="villager"){const tasks=["mengantarkan persediaan makanan","membawakan kayu bakar","menyalakan lentera di rumahnya","membantu merapikan pagar rumahnya"];const task=tasks[Math.floor(Math.random()*tasks.length)];if(!confirm("Bantu "+p.name+" dengan tugas: "+task+"?\n\nBantuan ini hanya interaksi sosial dan tidak mengubah permainan."))return;if(feedback)feedback.textContent="Mengirim bantuan rahasia...";b.disabled=true;sendGameAction({type:"help",targetId:p.id,task}).then(()=>{const f=$("ww-action-feedback");if(f)f.textContent="Bantuan untuk "+p.name+" berhasil dikirim.";});return;}if(feedback)feedback.textContent=night?"Mengirim aksi ke server...":"Mengirim suara...";b.disabled=true;sendGameAction({type:night?"night":"vote",targetId:p.id}).then(()=>{const f=$("ww-action-feedback");if(f)f.textContent=night?"Aksi berhasil dikirim. Hasilnya diumumkan saat fajar.":"Suara berhasil dikirim.";});};
       slot.appendChild(b);
       if(voting){
         const voters=players.filter(v=>v.alive&&g.votes?.[v.id]===p.id);
