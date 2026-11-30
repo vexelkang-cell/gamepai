@@ -591,7 +591,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value)})});
       session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);saveSession(session);
       if(result.completed===true && result.success===true && result.saved===true && Number(result.progress)>=Number(result.total) && Number.isFinite(Number(result.score))){
-        renderQuizFinish(Number(result.score),"20/20 atau seluruh soal paket telah tersimpan");
+        renderQuizFinish(Number(result.score),"Seluruh soal paket telah tersimpan");
 
       }else if(result.nextQuestion){
         const q=result.nextQuestion,index=Number(result.progress),total=Number(result.total||0);
