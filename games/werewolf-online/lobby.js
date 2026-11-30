@@ -2,7 +2,7 @@
   "use strict";
   const API="https://vexel-games-uploader.vexelkang.workers.dev";
   const TOKEN_KEY="vexelWerewolfLobbyToken",NAME_KEY="vexelWerewolfNickname",AVATAR_KEY="vexelWerewolfAvatar";
-  let token=localStorage.getItem(TOKEN_KEY)||"",pollTimer=null,gamePollTimer=null,busy=false,lastChatId=0,joined=false,latestState=null,gameBusy=false,lastGameSignature="";
+  let token=localStorage.getItem(TOKEN_KEY)||"",pollTimer=null,gamePollTimer=null,busy=false,lastChatId=0,joined=false,latestState=null,gameBusy=false,lastGameSignature="",roleRevealShown=false;
   const $=id=>document.getElementById(id);
   const authHeaders=()=>token?{Authorization:"Bearer "+token}:{};
   let loadingCount=0,loadingHideTimer=null,lastGamePhase="",lastGameRound=0,phaseTimer=null;
@@ -250,6 +250,23 @@
     if(gameover)renderVictory(el,g,players);
     const reset=$("ww-game-reset");if(reset)reset.onclick=async()=>{if(!confirm("Akhiri permainan dan kembali ke lobby?"))return;try{await request("/werewolf/reset",{method:"POST",body:"{}"});el.style.display="none";lastGameSignature="";await refresh();}catch(e){notify(e.message);}};
     el.style.display="block";
+    if(!roleRevealShown&&!gameover){
+      roleRevealShown=true;
+      const roleInfo={
+        werewolf:["🐺","WEREWOLF","Kamu adalah penyusup desa. Pilih warga untuk diserang saat malam dan bekerja sama secara rahasia dengan Werewolf lain."],
+        seer:["🔮","PERAMAL","Kamu dapat memeriksa identitas satu pemain setiap malam. Gunakan informasi ini untuk membantu warga."],
+        bodyguard:["🛡️","PENJAGA","Kamu dapat melindungi satu pemain setiap malam dari serangan Werewolf."],
+        diseased:["🤒","PENYAKITAN","Jika Werewolf menyerangmu, mereka akan terkena efek racun pada malam berikutnya."],
+        hunter:["🏹","PEMBURU","Jika kamu gugur, kamu dapat membawa satu pemain lain ikut gugur."],
+        tanner:["🃏","TANNER","Tujuanmu adalah membuat warga menggantungmu saat voting."],
+        villager:["🧑‍🌾","WARGA DESA","Kamu tidak memiliki aksi khusus. Diskusikan petunjuk dan cari siapa Werewolf di antara kalian."]
+      };
+      const info=roleInfo[me.role]||["🃏",String(role).toUpperCase(),"Peranmu sudah dibagikan. Ikuti petunjuk permainan dan bantu timmu mencapai kemenangan."];
+      const reveal=document.createElement("div");reveal.id="ww-role-reveal";reveal.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(2,6,23,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)";
+      reveal.innerHTML='<div style="width:min(360px,100%);text-align:center;padding:30px 24px;border-radius:28px;border:1px solid rgba(251,191,36,.45);background:linear-gradient(150deg,#1e293b,#080d1c);box-shadow:0 25px 90px rgba(0,0,0,.65)"><div style="font-size:64px;line-height:1.2">'+info[0]+'</div><div style="margin-top:12px;font-size:11px;letter-spacing:.24em;font-weight:900;color:#fbbf24">KARTU PERANMU</div><div style="margin-top:8px;font-size:27px;font-weight:1000;color:#fff">'+escapeGameText(info[1])+'</div><div style="margin:14px 0 22px;font-size:13px;line-height:1.65;color:#cbd5e1">'+escapeGameText(info[2])+'</div><button id="ww-role-reveal-ok" style="width:100%;padding:14px 18px;border:0;border-radius:14px;background:linear-gradient(90deg,#d97706,#f59e0b);color:#111827;font-weight:900;font-size:14px">MENGERTI, MULAI BERMAIN</button><div style="margin-top:12px;font-size:10px;color:#64748b">Rahasiakan peranmu dari pemain lain</div></div>';
+      document.body.appendChild(reveal);
+      $("ww-role-reveal-ok").onclick=()=>reveal.remove();
+    }
   }
   function showDayNightTransition(phase){
     const el=ensureGamePanel();if(!el)return;
