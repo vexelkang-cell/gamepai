@@ -83,13 +83,13 @@ body.quiz-playing .race-track{
 .race-status{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:11px;font-weight:850;padding:0 4px 3px;text-shadow:0 1px 2px #633}
 .race-status span:last-child{color:#f5ff9d}
 .race-runner{position:absolute;left:0;top:19px;height:42px;display:flex;align-items:center;gap:5px;transform:translate3d(var(--runner-x,0px),0,0);transition:transform .65s cubic-bezier(.2,.8,.2,1);will-change:transform;z-index:2;max-width:80%}
-.race-runner-face{display:grid;place-items:center;width:39px;height:39px;border:2px solid #fff;border-radius:50%;background:linear-gradient(145deg,#fff,#c9e7ff);font-size:27px;filter:drop-shadow(0 3px 2px #422);animation:runnerBounce .36s ease-in-out infinite alternate;transform:scaleX(-1)}
+.race-runner-face{display:block;width:62px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate;transform-origin:50% 85%}.race-runner{gap:2px}.race-runner-name{margin-left:2px}
 .race-runner-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border:1px solid #ffffff8a;border-radius:9px;background:#102039ed;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 5px #442}
 .race-finish{position:absolute;right:12px;top:0;bottom:0;width:18px;background:repeating-conic-gradient(#fff 0% 25%,#172033 0% 50%) 50%/18px 18px;z-index:1;box-shadow:0 0 0 2px #fff8}
 .race-bottom{padding:9px 12px;background:linear-gradient(90deg,#087c43,#13b866);color:#f0fff5;text-align:center;font-size:12px;font-weight:900}
 .race-stage .race-lane.is-me{background-color:#ffffff20}
 .race-stage .race-lane.is-me .race-runner-face{box-shadow:0 0 0 3px #ffe36c,0 0 16px #ffe36c}
-@keyframes runnerBounce{from{transform:translateY(1px) rotate(-4deg) scaleX(-1)}to{transform:translateY(-5px) rotate(4deg) scaleX(-1)}}
+@keyframes snailCrawl{from{transform:translateY(1px) rotate(-1deg)}to{transform:translateY(-3px) rotate(1deg)}}
 @media(max-width:420px){.race-sky{height:74px}.race-world{width:760px}.race-tools small{font-size:9px}}
 
 /* Mode fokus bermain: fullscreen native + fallback untuk browser HP */
@@ -498,7 +498,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     lastRaceRenderKey=signature;
     const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
     box.style.display="block";
-    const faces=["🏃🏻‍♂️","🏃🏼‍♀️","🏃🏽‍♂️","🏃🏾‍♀️","🏃🏻‍♀️"];
+    const snailFace="/vexel-quiz/assets/snail-racer.svg";
     const lanes=players.map((p,i)=>{
       const answered=Math.min(total,Number(p.answeredCount||0)),correct=Math.min(total,Number(p.correctCount||0));
       const finished=answered>=total,won=finished&&correct===total;
@@ -507,7 +507,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       const state=won?"🏁 FINISH":finished?"SELESAI • BELUM FINISH":correct+" benar • "+answered+" soal";
       return '<div class="race-lane'+(me?' is-me':'')+'"><div class="race-status"><span>'+(me?'⭐ ':'')+escapeText(p.name)+(me?' • KAMU':'')+'</span><span>'+state+'</span></div><div class="race-runner" style="--runner-x:'+(pct*7.6)+'px"><span class="race-runner-face">'+faces[i%faces.length]+'</span><span class="race-runner-name">'+escapeText(p.name)+'</span></div></div>';
     }).join("");
-    box.innerHTML='<div class="race-sky"><strong>🏃 BALAPAN VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
+    box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
     const world=$("raceWorld"),view=$("raceViewport");
     const applyZoom=()=>{world.style.width=(760*raceZoom)+"px";world.style.minWidth=(760*raceZoom)+"px";};
     applyZoom();view.scrollLeft=oldScroll;
