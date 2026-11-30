@@ -85,6 +85,29 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
      }else{playCountChip.textContent="🎮 Jumlah dimainkan belum tersedia";}
    }catch(error){playCountChip.textContent="🎮 Jumlah dimainkan belum tersedia";}
    const src=imageUrl(game.image);if(src){const img=document.createElement("img");img.src=src;img.alt=safeText(game.name);img.onerror=()=>{$("cover").classList.add("no-image");img.remove();};$("cover").prepend(img);$("fallback").hidden=true;}
+   let playCountRecorded=false;
+   async function recordThisGamePlay(){
+     if(playCountRecorded)return;
+     playCountRecorded=true;
+     const urlMatch=safeText(game.url).match(/(?:^|\\/)games\\/([^/]+)\\//i);
+     let gameId=(urlMatch?urlMatch[1]:slug).toLowerCase();
+     if(!gameId)gameId=safeText(game.name).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+     if(gameId==="teka-teki")gameId="kuis-pengetahuan-umum";
+     try{
+       const response=await fetch("https://vexel-games-uploader.vexelkang.workers.dev/game-play",{
+         method:"POST",
+         headers:{"Content-Type":"application/json"},
+         body:JSON.stringify({gameId})
+       });
+       const result=await response.json().catch(()=>({}));
+       if(!response.ok||!result.success)throw new Error(result.error||"Statistik belum tersimpan.");
+       playCountChip.textContent="🎮 "+Number(result.playCount||0).toLocaleString("id-ID")+" kali dimainkan";
+     }catch(error){
+       playCountRecorded=false;
+       console.warn("Jumlah permainan belum tersimpan:",error);
+       playCountChip.textContent="🎮 Jumlah dimainkan belum tersimpan";
+     }
+   }
    $("play").addEventListener("click",async()=>{
      const player=$("vexel-game-player"),frame=$("vexel-game-frame");
      if(game.local&&typeof game.html==="string"){frame.srcdoc=game.html;}
@@ -93,6 +116,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
        if(!target||target==="#"){alert("File game belum tersedia.");return;}
        frame.src=new URL(target,new URL(ROOT,location.href)).href;
      }
+     frame.addEventListener("load",recordThisGamePlay,{once:true});
      player.classList.add("active");
      document.body.style.overflow="hidden";
      $("detail").hidden=true;$("relatedSection").hidden=true;
