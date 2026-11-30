@@ -932,8 +932,8 @@ export default {
           if(type==="chat"){
             const message=String(body.message||"").trim().replace(/[<>]/g,"").slice(0,180);
             if(!message)return response({error:"Pesan tidak boleh kosong."},400,origin);
-            if(game.phase==="day")wwPush(game,"chat",self.name+": "+message);
-            else if(game.phase==="night"&&self.role==="werewolf")wwPush(game,"chat",self.name+": "+message,{privateTo:"werewolf"});
+            if(game.phase==="day"&&self.alive)wwPush(game,"chat",self.name+": "+message);
+            else if(game.phase==="night"&&self.alive&&self.role==="werewolf")wwPush(game,"chat",self.name+": "+message,{privateTo:"werewolf"});
             else return response({error:"Kamu belum dapat berbicara pada fase ini."},409,origin);
           }else if(type==="night"){
             if(game.phase!=="night"||!["werewolf","seer","bodyguard"].includes(self.role)||!target||target.id===self.id)return response({error:"Aksi malam tidak valid."},400,origin);
