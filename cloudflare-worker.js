@@ -1644,6 +1644,12 @@ export default {
             const correctTotal=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,member.id).first();
             score=Math.round(Number(correctTotal?.total||0)*100/all.length);
             await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,submitted_at=? WHERE id=?").bind(now,score,now,member.id).run();
+            // Baca ulang dari D1: jangan pernah mengirim status selesai sebelum nilai
+            // dan submitted_at benar-benar dapat dibaca kembali dari penyimpanan.
+            const persisted=await env.DB.prepare("SELECT score,submitted_at AS submittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
+            if(!persisted?.submittedAt || Number(persisted.score)!==score){
+              return response({success:false,saved:true,completed:false,error:"Jawaban terakhir tersimpan, tetapi konfirmasi nilai dari server belum berhasil. Silakan tunggu sebentar dan muat ulang room."},503,origin);
+            }
             completed=true;
             const remaining=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_room_players WHERE room_code=? AND role='player' AND submitted_at IS NULL").bind(code).first();
             if(Number(remaining?.total||0)===0){
