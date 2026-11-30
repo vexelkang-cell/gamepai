@@ -821,7 +821,7 @@ export default {
           }else wwPush(game,"system","⚖️ Voting seri atau tidak ada suara. Tidak ada pemain yang dieksekusi.");
           if(wwWin(game))return;
           game.round++;game.phase="night";game.votes={};game.deadline=Date.now()+60000;
-          wwPush(game,"system","🌙 Malam "+game.round+" dimulai. Waktu aksi malam 90 detik.");
+          wwPush(game,"system","🌙 Malam "+game.round+" dimulai. Waktu aksi malam 60 detik.");
           wwBotNight(game);
         };
         const wwAdvance = game => {
@@ -869,7 +869,7 @@ export default {
           for(let i=deck.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
           roster.forEach((p,i)=>p.role=deck[i]||"villager");
           const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
-          wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 90 detik.");
+          wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 60 detik.");
           wwBotNight(game);
           const started=await env.DB.batch([
             env.DB.prepare("INSERT INTO werewolf_game_state(id,state_json,updated_at) SELECT 1,?,? WHERE EXISTS(SELECT 1 FROM werewolf_lobby_meta WHERE id=1 AND game_status='waiting') ON CONFLICT(id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(JSON.stringify(game),now),
