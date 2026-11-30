@@ -505,7 +505,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       const pct=won?87:Math.min(80,(correct/total)*80);
       const me=p.name===session?.name;
       const state=won?"🏁 FINISH":finished?"SELESAI • BELUM FINISH":correct+" benar • "+answered+" soal";
-      return '<div class="race-lane'+(me?' is-me':'')+'"><div class="race-status"><span>'+(me?'⭐ ':'')+escapeText(p.name)+(me?' • KAMU':'')+'</span><span>'+state+'</span></div><div class="race-runner" style="--runner-x:'+(pct*7.6)+'px"><span class="race-runner-face">'+faces[i%faces.length]+'</span><span class="race-runner-name">'+escapeText(p.name)+'</span></div></div>';
+      return '<div class="race-lane'+(me?' is-me':'')+'"><div class="race-status"><span>'+(me?'⭐ ':'')+escapeText(p.name)+(me?' • KAMU':'')+'</span><span>'+state+'</span></div><div class="race-runner" style="--runner-x:'+(pct*7.6)+'px"><img class="race-runner-face" src="'+snailFace+'" alt="Siput peserta" draggable="false"><span class="race-runner-name">'+escapeText(p.name)+'</span></div></div>';
     }).join("");
     box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
     const world=$("raceWorld"),view=$("raceViewport");
