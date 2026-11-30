@@ -588,10 +588,10 @@ export default {
         const now = new Date().toISOString();
         const activeSince = new Date(Date.now() - 45000).toISOString();
         const cleanupMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
-        if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 120000).toISOString()).run();
+        if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 45000).toISOString()).run();
         // Host tersimpan pada satu baris metadata. Toleransi 120 detik mencegah
         // pergantian Host hanya karena koneksi HP terputus sesaat.
-        const hostFreshness=new Date(Date.now()-120000).toISOString();
+        const hostFreshness=new Date(Date.now()-45000).toISOString();
         await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(hostFreshness,hostFreshness).run();
         await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
         const token = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").slice(0, 100);
@@ -961,7 +961,7 @@ export default {
           } else if (currentMeta?.game_status !== "active") {
             await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           }
-          const hostFreshness=new Date(Date.now()-120000).toISOString();
+          const hostFreshness=new Date(Date.now()-45000).toISOString();
         await env.DB.prepare("UPDATE werewolf_lobby_meta SET host_player_id=(SELECT id FROM werewolf_lobby_players WHERE last_seen>=? ORDER BY joined_at,id LIMIT 1) WHERE id=1 AND (host_player_id IS NULL OR NOT EXISTS (SELECT 1 FROM werewolf_lobby_players WHERE id=host_player_id AND last_seen>=?))").bind(hostFreshness,hostFreshness).run();
           await env.DB.prepare("UPDATE werewolf_lobby_players SET role=CASE WHEN id=(SELECT host_player_id FROM werewolf_lobby_meta WHERE id=1) THEN 'host' ELSE 'player' END").run();
           return response({success:true},200,origin);
