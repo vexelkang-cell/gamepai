@@ -80,6 +80,7 @@ body.quiz-playing .race-track{
 @keyframes raceStarsCycle{0%,44%,100%{opacity:0}52%,94%{opacity:.9}}
 @keyframes raceCloudCycle{0%,44%,100%{opacity:.85}50%,94%{opacity:0}}
 .race-sky strong{position:relative;z-index:1;font-size:13px;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #145078}
+.race-elapsed{position:absolute;right:10px;bottom:8px;z-index:4;padding:4px 7px;border:1px solid #ffffff55;border-radius:7px;background:#07182dcc;color:#fff;font:800 10px/1.2 ui-monospace,monospace;letter-spacing:.5px;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px #0005}
 .race-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#12243a;color:#eaf5ff}
 .race-tools small{font-size:10px;color:#b9cce0}
 .race-zoom{display:flex;gap:6px}
@@ -289,7 +290,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   const loaderMessages=["Jangan main Hp terus, tetap harus ingat waktu","Ingatlah Ibadah","Jangan lupa sarapan ya","Jangan lupa senyum hari ini","Jangan lupa bersyukur","Lagi gabut ya?","Semangat, kamu pasti bisa","Loading dulu, sabarnya jangan ikut buffering ya!","Jangan serius-serius, ini cuma game bukan sidang skripsi.","Yang dicari bukan jodoh, tapi tombol mulai game.","Kalau kalah, tenang... mungkin gamenya yang terlalu jago.","Tarik napas, tahan emosi, jangan lempar HP.","Main boleh, lupa waktu jangan. Nanti dicariin emak!","Otak sedang pemanasan, mohon jangan diganggu.","Skor tinggi itu bonus, senyum jangan sampai minus.","Jangan cuma jago pencet tombol, jago bantu orang juga ya!","Semoga harimu lancar, tidak seperti Wi-Fi tetangga."];
   function showPageLoader(messageText){$("quizLoaderMessage").textContent=messageText||loaderMessages[Math.floor(Math.random()*loaderMessages.length)];$("quizPageLoader").classList.add("show");}
   function hidePageLoader(){$("quizPageLoader").classList.remove("show");}
-  let session = null, roomTimer = null, roomHeartbeatTimer = null, roomRetryTimer = null, listTimer = null, roomSocket = null, busy = false, roomDirectory = [], liveClockTimer = null;
+  let session = null, roomTimer = null, roomHeartbeatTimer = null, roomRetryTimer = null, listTimer = null, roomSocket = null, busy = false, roomDirectory = [], liveClockTimer = null, raceElapsedTimer = null;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
@@ -546,17 +547,50 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     }
     runner._raceFrame=requestAnimationFrame(step);
   }
+  function updateRaceElapsedClock(room){
+    const status=String(room?.status||"waiting"),code=String(room?.code||session?.code||"");
+    const key="vexelQuizRaceStartedAt:"+code;
+    const display=$("raceElapsed");
+    if(status==="waiting"){
+      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
+      raceElapsedTimer=null;
+      try{sessionStorage.removeItem(key);}catch(_){}
+      if(display)display.textContent="⏱ 00:00";
+      return;
+    }
+    if(!code)return;
+    let startedAt=0;
+    try{startedAt=Number(sessionStorage.getItem(key)||0);}catch(_){}
+    if(!startedAt){
+      startedAt=Date.now();
+      try{sessionStorage.setItem(key,String(startedAt));}catch(_){}
+    }
+    const tick=()=>{
+      const elapsed=Math.max(0,Date.now()-startedAt);
+      const minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
+      const node=$("raceElapsed");
+      if(node)node.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+    };
+    tick();
+    if(status==="completed"){
+      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
+      raceElapsedTimer=null;
+    }else if(!raceElapsedTimer){
+      raceElapsedTimer=setInterval(tick,1000);
+    }
+  }
   function renderRaceTrack(data){
     const box=$("raceTrack"),players=(data.players||[]).filter(p=>p.role==="player"),total=Math.max(1,Number(data.questionCount||0));
     if(!box)return;
-    if(data.room?.gameMode!=="race"){box.style.display="none";lastRaceStructureKey="";return;}
+    if(data.room?.gameMode!=="race"){if(raceElapsedTimer)clearInterval(raceElapsedTimer);raceElapsedTimer=null;box.style.display="none";lastRaceStructureKey="";return;}
     const structureKey=JSON.stringify([data.room?.status,total,players.map(p=>p.name)]);
     box.style.display="block";
+    updateRaceElapsedClock(data.room);
     const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
     if(structureKey!==lastRaceStructureKey){
       lastRaceStructureKey=structureKey;
       const runners=players.map((p,i)=>'<div class="race-runner" data-race-index="'+i+'" aria-label="'+escapeText(p.name)+'"><img class="race-runner-face" src="/vexel-quiz/assets/snail-racer.svg" alt="Siput peserta" draggable="false"><span class="race-runner-name"></span></div>').join("");
-      box.innerHTML='<div class="race-sky"><span class="race-sun" aria-hidden="true"></span><span class="race-moon" aria-hidden="true"></span><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track"><div class="race-single-lane">'+(runners||'<div class="race-empty">Menunggu pelari bergabung...</div>')+'</div><div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Semua siput berlomba di satu lintasan!</div>';
+      box.innerHTML='<div class="race-sky"><span class="race-sun" aria-hidden="true"></span><span class="race-moon" aria-hidden="true"></span><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong><span class="race-elapsed" id="raceElapsed">⏱ 00:00</span></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track"><div class="race-single-lane">'+(runners||'<div class="race-empty">Menunggu pelari bergabung...</div>')+'</div><div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Semua siput berlomba di satu lintasan!</div>';
       const world=$("raceWorld"),view=$("raceViewport");
       world.style.width=(2400*raceZoom)+"px";world.style.minWidth=(2400*raceZoom)+"px";
       view.scrollLeft=oldScroll;
