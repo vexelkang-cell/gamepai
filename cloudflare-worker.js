@@ -727,24 +727,32 @@ export default {
             }
           }
         };
-        const wwBotDay = game => {
+        const wwBotDiscussion = game => {
           const alive=wwAlive(game);
           for(const bot of alive.filter(p=>p.isAI)){
             const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
             const ranked=wwRank(bot,candidates,"suspect");
-            if(!ranked.length)continue;
             const target=wwPick(ranked);
-            if(!target)continue;
-            game.votes[bot.id]=target.id;
-            if(bot.role==="seer"&&bot.memory.knownWolves.includes(target.id)){
-              wwPush(game,"chat",bot.name+": Aku punya hasil penerawangan. "+target.name+" adalah Werewolf.",{});
-            }else if(bot.memory.personality==="agresif"){
+            if(bot.role==="seer"&&target&&bot.memory.knownWolves.includes(target.id)){
+              wwPush(game,"chat",bot.name+": Aku punya hasil penerawangan. "+target.name+" adalah Werewolf.");
+            }else if(bot.memory.personality==="agresif"&&target){
               wwPush(game,"chat",bot.name+": Aku ingin "+target.name+" menjelaskan sikapnya.");
-            }else if(bot.memory.personality==="analitis"){
+            }else if(bot.memory.personality==="analitis"&&target){
               wwPush(game,"chat",bot.name+": Dari pola sejauh ini, aku mencurigai "+target.name+".");
-            }else if(bot.memory.personality==="pendiam"){
-              wwPush(game,"chat",bot.name+": Untuk sementara suaraku ke "+target.name+".");
+            }else if(bot.memory.personality==="pendiam"&&target){
+              wwPush(game,"chat",bot.name+": Menurutku kita perlu mendengar penjelasan "+target.name+" dulu.");
+            }else if(bot.memory.personality==="diplomatis"){
+              wwPush(game,"chat",bot.name+": Mari kita dengarkan pendapat semua pemain sebelum mengambil keputusan.");
             }
+          }
+        };
+        const wwBotVote = game => {
+          const alive=wwAlive(game);
+          for(const bot of alive.filter(p=>p.isAI)){
+            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
+            const ranked=wwRank(bot,candidates,"suspect");
+            const target=wwPick(ranked);
+            if(target)game.votes[bot.id]=target.id;
           }
         };
         const wwResolveNight = game => {
@@ -787,9 +795,9 @@ export default {
             }
           }
           if(wwWin(game))return;
-          game.phase="day";game.votes={};game.deadline=Date.now()+90000;
-          wwPush(game,"system","☀️ Diskusi siang dimulai. Waktu diskusi dan voting 90 detik.");
-          wwBotDay(game);
+          game.phase="day";game.votes={};game.deadline=Date.now()+60000;
+          wwPush(game,"system","☀️ Sesi diskusi dimulai. Pemain dan bot memiliki waktu 60 detik untuk berdiskusi.");
+          wwBotDiscussion(game);
         };
         const wwResolveDay = game => {
           const tally={};
@@ -831,6 +839,17 @@ export default {
           if(game.phase==="night"){
             if(Date.now()>=Number(game.deadline||0))wwResolveNight(game);
           }else if(game.phase==="day"){
+            if(Date.now()>=Number(game.deadline||0)){
+              game.phase="vote_intro";game.deadline=Date.now()+2000;
+              wwPush(game,"system","🗳️ Diskusi selesai. Bersiap untuk voting!");
+            }
+          }else if(game.phase==="vote_intro"){
+            if(Date.now()>=Number(game.deadline||0)){
+              game.phase="voting";game.votes={};game.deadline=Date.now()+30000;
+              wwPush(game,"system","🗳️ WAKTUNYA VOTING! Pilih satu pemain dalam 30 detik.");
+              wwBotVote(game);
+            }
+          }else if(game.phase==="voting"){
             if(Date.now()>=Number(game.deadline||0))wwResolveDay(game);
           }
           return before!==game.phase+":"+game.round+":"+game.eventSeq;
@@ -925,7 +944,7 @@ export default {
             if(self.role==="bodyguard")self.memory.lastGuardTarget=target.id;
             wwPush(game,"action",self.name+" telah menentukan aksi malam.",{privatePlayerId:self.id});
           }else if(type==="vote"){
-            if(game.phase!=="day"||!target||target.id===self.id)return response({error:"Pilihan voting tidak valid."},400,origin);
+            if(game.phase!=="voting"||!self.alive||!target||!target.alive||target.id===self.id)return response({error:"Voting hanya tersedia selama sesi voting dan harus memilih pemain lain yang masih hidup."},400,origin);
             game.votes[self.id]=target.id;
             wwPush(game,"vote",self.name+" telah memberikan suara.");
           }else return response({error:"Jenis aksi tidak dikenal."},400,origin);
