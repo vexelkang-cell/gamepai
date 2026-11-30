@@ -586,6 +586,9 @@ export default {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS werewolf_lobby_settings (id INTEGER PRIMARY KEY CHECK(id=1), capacity INTEGER NOT NULL DEFAULT 12, bot_count INTEGER NOT NULL DEFAULT 0)").run();
         await env.DB.prepare("INSERT OR IGNORE INTO werewolf_lobby_settings(id,capacity,bot_count) VALUES(1,12,0)").run();
         const now = new Date().toISOString();
+        const chatRetentionSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        // Hapus pesan Global Lobby yang sudah berusia 24 jam atau lebih.
+        await env.DB.prepare("DELETE FROM werewolf_lobby_chat WHERE created_at <= ?").bind(chatRetentionSince).run();
         const activeSince = new Date(Date.now() - 45000).toISOString();
         let cleanupMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
         // Jika permainan aktif tetapi seluruh pemain manusia sudah tidak mengirim heartbeat,
