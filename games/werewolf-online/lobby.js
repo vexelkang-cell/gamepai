@@ -97,6 +97,22 @@
       #ww-shared-game.ww-day .ww-input::placeholder{color:#64748b !important}
       #ww-shared-game.ww-day #ww-phase-timer{color:#9a5b00 !important}
 
+      @keyframes wwVictoryIn{0%{opacity:0;transform:translateY(24px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
+      @keyframes wwVictoryGlow{0%,100%{filter:drop-shadow(0 0 8px currentColor);transform:scale(1)}50%{filter:drop-shadow(0 0 28px currentColor);transform:scale(1.1)}}
+      #ww-shared-game .ww-victory{position:relative;overflow:hidden;text-align:center;padding:25px 17px 20px;border-radius:26px;border:1px solid rgba(255,255,255,.3);box-shadow:0 25px 90px rgba(0,0,0,.48);animation:wwVictoryIn .75s ease-out both}
+      #ww-shared-game .ww-victory-village{color:#fff;background:radial-gradient(ellipse at 50% 0%,#fbbf24,#15803d 48%,#064e3b)}
+      #ww-shared-game .ww-victory-wolf{color:#fff;background:radial-gradient(ellipse at 50% 0%,#991b1b,#450a0a 55%,#09090b)}
+      #ww-shared-game .ww-victory-icon{font-size:68px;margin:12px auto;animation:wwVictoryGlow 2s ease-in-out infinite}
+      #ww-shared-game .ww-victory h2{font-size:clamp(27px,7vw,42px);font-weight:1000;line-height:1.1;margin:10px 0;text-shadow:0 4px 18px #0006}
+      #ww-shared-game .ww-victory p{font-size:12px;opacity:.9;margin:0 auto 18px;max-width:330px}
+      #ww-shared-game .ww-victory-team,#ww-shared-game .ww-reveal-list{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+      #ww-shared-game .ww-winner-chip{padding:7px 10px;border-radius:999px;background:#0004;border:1px solid #ffffff40;font-size:11px;font-weight:800}
+      #ww-shared-game .ww-reveal-title{font-size:9px;font-weight:900;letter-spacing:.2em;margin:18px 0 9px}
+      #ww-shared-game .ww-reveal-list{display:grid;max-width:430px;margin:auto;gap:5px;text-align:left}
+      #ww-shared-game .ww-reveal-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:8px 10px;border-radius:10px;background:#0003;font-size:10px}
+      #ww-shared-game .ww-victory-button{width:100%;max-width:360px;margin:18px auto 0;padding:13px;border-radius:14px;background:#fff;color:#172033;font-weight:1000;font-size:12px}
+      #ww-shared-game .ww-victory-wait{font-size:10px;margin-top:18px;opacity:.8}
+      @media(prefers-reduced-motion:reduce){#ww-shared-game .ww-victory,#ww-shared-game .ww-victory-icon{animation:none}}
       #ww-shared-game .ww-player-card{min-height:108px;border:1px solid rgba(148,163,184,.24);background:linear-gradient(145deg,rgba(30,41,59,.9),rgba(8,13,25,.95));border-radius:16px;padding:10px 7px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;transition:transform .15s,border-color .15s,background .15s}
       #ww-shared-game.ww-day .ww-player-card{background:linear-gradient(145deg,rgba(51,65,85,.88),rgba(15,23,42,.94))}
       #ww-shared-game .ww-player-card.ww-target{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.18),0 0 22px rgba(251,191,36,.12)}
@@ -114,6 +130,22 @@
       @media(min-width:640px){#ww-shared-game .ww-chat-log{height:250px}}
     `;document.head.appendChild(style);
   }
+  function renderVictory(el,g,players){
+    const village=g.winner==="villagers",title=village?"WARGA MENANG!":"WEREWOLF MENANG!",subtitle=village?"Desa berhasil membongkar seluruh penyusup.":"Malam telah menguasai desa. Werewolf mengalahkan warga.";
+    const winners=players.filter(p=>village?p.role!=="werewolf":p.role==="werewolf");
+    const panel=document.createElement("section");panel.className="ww-victory "+(village?"ww-victory-village":"ww-victory-wolf");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+    const icon=document.createElement("div");icon.className="ww-victory-icon";icon.textContent=village?"🏆":"🐺";panel.appendChild(icon);
+    const kicker=document.createElement("div");kicker.textContent="VEXEL GAME • HASIL AKHIR";panel.appendChild(kicker);
+    const heading=document.createElement("h2");heading.textContent=title;panel.appendChild(heading);
+    const desc=document.createElement("p");desc.textContent=subtitle;panel.appendChild(desc);
+    const teamTitle=document.createElement("div");teamTitle.className="ww-reveal-title";teamTitle.textContent="TIM PEMENANG";panel.appendChild(teamTitle);
+    const team=document.createElement("div");team.className="ww-victory-team";winners.forEach(p=>{const chip=document.createElement("span");chip.className="ww-winner-chip";chip.textContent=(p.avatar||"👤")+" "+p.name;team.appendChild(chip);});panel.appendChild(team);
+    const revealTitle=document.createElement("div");revealTitle.className="ww-reveal-title";revealTitle.textContent="IDENTITAS SELURUH PEMAIN";panel.appendChild(revealTitle);
+    const list=document.createElement("div");list.className="ww-reveal-list";players.forEach(p=>{const row=document.createElement("div");row.className="ww-reveal-row";const name=document.createElement("span");name.textContent=(p.avatar||"👤")+" "+p.name;const role=document.createElement("strong");role.textContent=roleNames[p.role]||p.role||"Pemain";const state=document.createElement("small");state.textContent=p.alive?"HIDUP":"GUGUR";row.append(name,role,state);list.appendChild(row);});panel.appendChild(list);
+    if(g.isHost){const reset=document.createElement("button");reset.id="ww-game-reset";reset.className="ww-victory-button";reset.textContent="MAIN LAGI • KEMBALI KE LOBBY";panel.appendChild(reset);}else{const wait=document.createElement("div");wait.className="ww-victory-wait";wait.textContent="Menunggu host memulai permainan berikutnya…";panel.appendChild(wait);}
+    el.prepend(panel);
+  }
+
   function renderSharedGame(data){
     const g=data.game,me=g.self,el=ensureGamePanel(),players=g.players||[],alive=players.filter(p=>p.alive),role=roleNames[me.role]||me.role,night=g.phase==="night",gameover=g.phase==="gameover";
     ensureGameTheme();
@@ -169,6 +201,7 @@
     events.forEach(ev=>{const line=document.createElement("div");line.className="ww-chat-line"+(ev.type==="system"?" ww-system":ev.type==="private"||ev.type==="chat"&&night?" ww-private":ev.type==="vote"?" ww-vote":"");line.textContent=ev.text;chat.appendChild(line);});
     chat.scrollTop=chat.scrollHeight;
     const form=$("ww-game-chat");if(form)form.onsubmit=e=>{e.preventDefault();const input=$("ww-game-chat-input"),message=input.value.trim();if(message){input.value="";sendGameAction({type:"chat",message});}};
+    if(gameover)renderVictory(el,g,players);
     const reset=$("ww-game-reset");if(reset)reset.onclick=async()=>{if(!confirm("Akhiri permainan dan kembali ke lobby?"))return;try{await request("/werewolf/reset",{method:"POST",body:"{}"});el.style.display="none";lastGameSignature="";await refresh();}catch(e){notify(e.message);}};
     el.style.display="block";
   }
