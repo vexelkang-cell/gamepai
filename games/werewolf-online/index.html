@@ -2050,34 +2050,50 @@
     </script>
 <!-- Leaderboard dinonaktifkan khusus untuk Werewolf Online. -->    <script>
       (() => {
-        const input = document.getElementById('input-nickname');
-        if (!input) return;
+        const inputs = ['input-nickname', 'input-lobby-chat']
+          .map(id => document.getElementById(id)).filter(Boolean);
+        if (!inputs.length) return;
         let scrollTimer = null;
-        const keepNicknameVisible = () => {
-          if (document.activeElement !== input) return;
+        const keepActiveInputVisible = () => {
+          const input = document.activeElement;
+          if (!inputs.includes(input)) return;
           document.body.classList.add('ww-keyboard-open');
           const viewport = window.visualViewport;
           const visibleHeight = viewport ? viewport.height : window.innerHeight;
           const rect = input.getBoundingClientRect();
-          const safeBottom = Math.max(90, visibleHeight - 24);
+          const safeBottom = Math.max(90, visibleHeight - 28);
           if (rect.bottom > safeBottom || rect.top < 12) {
-            window.scrollTo({ top: Math.max(0, window.scrollY + rect.bottom - safeBottom), behavior: 'smooth' });
+            window.scrollTo({ top: Math.max(0, window.scrollY + rect.bottom - safeBottom + 24), behavior: 'smooth' });
+          }
+          if (input.id === 'input-lobby-chat') {
+            const chat = document.getElementById('lobby-chat-messages');
+            if (chat) chat.scrollTop = chat.scrollHeight;
           }
         };
-        input.addEventListener('focus', () => {
-          document.body.classList.add('ww-keyboard-open');
-          clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(keepNicknameVisible, 280);
-        });
-        input.addEventListener('blur', () => {
-          clearTimeout(scrollTimer);
-          setTimeout(() => { if (document.activeElement !== input) document.body.classList.remove('ww-keyboard-open'); }, 180);
+        inputs.forEach(input => {
+          input.addEventListener('focus', () => {
+            document.body.classList.add('ww-keyboard-open');
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(keepActiveInputVisible, 280);
+          });
+          input.addEventListener('blur', () => {
+            clearTimeout(scrollTimer);
+            setTimeout(() => {
+              if (!inputs.includes(document.activeElement)) document.body.classList.remove('ww-keyboard-open');
+            }, 180);
+          });
         });
         if (window.visualViewport) {
-          window.visualViewport.addEventListener('resize', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(keepNicknameVisible, 100); });
-          window.visualViewport.addEventListener('scroll', keepNicknameVisible);
+          window.visualViewport.addEventListener('resize', () => {
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(keepActiveInputVisible, 120);
+          });
+          window.visualViewport.addEventListener('scroll', keepActiveInputVisible);
         }
-        window.addEventListener('resize', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(keepNicknameVisible, 120); });
+        window.addEventListener('resize', () => {
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(keepActiveInputVisible, 140);
+        });
       })();
     </script>
     <script src="./lobby.js"></script>
