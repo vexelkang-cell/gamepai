@@ -587,8 +587,22 @@ export default {
         await env.DB.prepare("INSERT OR IGNORE INTO werewolf_lobby_settings(id,capacity,bot_count) VALUES(1,12,0)").run();
         const now = new Date().toISOString();
         const activeSince = new Date(Date.now() - 45000).toISOString();
-        const cleanupMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
-        if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(new Date(Date.now() - 45000).toISOString()).run();
+        let cleanupMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
+        // Jika permainan aktif tetapi seluruh pemain manusia sudah tidak mengirim heartbeat,
+        // anggap sesi ditinggalkan dan pulihkan room agar pemain baru tidak terkunci.
+        if(cleanupMeta?.game_status==="active"){
+          const livePlayers=await env.DB.prepare("SELECT COUNT(*) AS total FROM werewolf_lobby_players WHERE last_seen>=?").bind(activeSince).first();
+          if(Number(livePlayers?.total||0)===0){
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM werewolf_game_state WHERE id=1"),
+              env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL,host_player_id=NULL WHERE id=1"),
+              env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen<?").bind(activeSince),
+              env.DB.prepare("UPDATE werewolf_lobby_settings SET bot_count=0 WHERE id=1")
+            ]);
+            cleanupMeta={game_status:"waiting"};
+          }
+        }
+        if(cleanupMeta?.game_status!=="active") await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE last_seen < ?").bind(activeSince).run();
         // Host tersimpan pada satu baris metadata. Toleransi 120 detik mencegah
         // pergantian Host hanya karena koneksi HP terputus sesaat.
         const hostFreshness=new Date(Date.now()-45000).toISOString();
@@ -951,13 +965,15 @@ export default {
           return response(state,200,origin);
         }
         if (pathname === "/werewolf/leave" && request.method === "POST") {
-          const leaveMeta=await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
-          if(leaveMeta?.game_status==="active")return response({error:"Permainan sedang berlangsung. Selesaikan atau tunggu permainan berakhir sebelum keluar."},409,origin);
           if (token) await env.DB.prepare("DELETE FROM werewolf_lobby_players WHERE session_token=?").bind(token).run();
           const remaining = await env.DB.prepare("SELECT COUNT(*) AS total FROM werewolf_lobby_players WHERE last_seen>=?").bind(activeSince).first();
           const currentMeta = await env.DB.prepare("SELECT game_status FROM werewolf_lobby_meta WHERE id=1").first();
           if (Number(remaining?.total||0) === 0) {
-            await env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL WHERE id=1").run();
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM werewolf_game_state WHERE id=1"),
+              env.DB.prepare("UPDATE werewolf_lobby_meta SET game_status='waiting',started_at=NULL,host_player_id=NULL WHERE id=1"),
+              env.DB.prepare("UPDATE werewolf_lobby_settings SET bot_count=0 WHERE id=1")
+            ]);
           } else if (currentMeta?.game_status !== "active") {
             await env.DB.prepare("UPDATE werewolf_lobby_players SET is_ready=0").run();
           }
