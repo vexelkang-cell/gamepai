@@ -54,7 +54,7 @@
 .return-dialog-actions button:focus-visible{outline:3px solid #9fc5ff;outline-offset:3px}
 
 /* MODE BALAPAN LARI — arena kartun dengan zoom dan geser */
-.race-stage{position:relative;overflow:hidden;margin:0 0 18px;border:2px solid #315274;border-radius:17px;background:#8bd9f6;box-shadow:0 12px 28px #0005}
+.race-stage{position:relative;overflow:hidden;margin:0 0 18px;border:2px solid #315274;border-radius:17px;background:#8bd9f6;animation:raceArenaCycle 120s linear infinite;box-shadow:0 12px 28px #0005}
 /* Arena balapan dibuat lebih tinggi agar mengisi minimal separuh layar HP */
 body.quiz-playing .race-stage{min-height:36vh;min-height:36dvh;display:flex;flex-direction:column}
 body.quiz-playing .race-viewport{flex:1;min-height:28vh;min-height:28dvh}
@@ -74,6 +74,7 @@ body.quiz-playing .race-track{
 .race-sun,.race-moon{position:absolute;right:25px;top:8px;width:48px;height:48px;border-radius:50%;z-index:2;pointer-events:none}
 .race-sun{background:#ffe72e;box-shadow:0 0 28px #fff58a;animation:raceSunCycle 120s ease-in-out infinite}
 .race-moon{top:11px;background:#f4f1d5;box-shadow:0 0 25px #dce9ff99;opacity:0;transform:translateY(42px);animation:raceMoonCycle 120s ease-in-out infinite}
+@keyframes raceArenaCycle{0%,44%{background-color:#8bd9f6}50%,94%{background-color:#07152f}100%{background-color:#8bd9f6}}
 @keyframes raceSkyCycle{0%,44%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}50%,94%{background:linear-gradient(180deg,#07152f 0%,#263b68 100%)}100%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}}
 @keyframes raceSunCycle{0%{transform:translateY(0);opacity:1}45%{transform:translateY(8px);opacity:1}50%{transform:translateY(55px);opacity:0}95%{transform:translateY(55px);opacity:0}100%{transform:translateY(0);opacity:1}}
 @keyframes raceMoonCycle{0%,44%{transform:translateY(42px);opacity:0}50%{transform:translateY(0);opacity:1}94%{transform:translateY(0);opacity:1}100%{transform:translateY(42px);opacity:0}}
