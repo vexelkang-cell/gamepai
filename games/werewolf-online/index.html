@@ -114,6 +114,24 @@
         body.ww-keyboard-open #screen-login { margin-top: 4px !important; margin-bottom: 55vh !important; scroll-margin-bottom: 48vh; }
         #input-nickname { scroll-margin-top: 12px; scroll-margin-bottom: 48vh; }
         @media (max-height: 520px) { body.ww-keyboard-open #screen-login { margin-top: 2px !important; margin-bottom: 60vh !important; } }
+        /* Saat keyboard chat terbuka, pindahkan kolom chat ke atas keyboard,
+           terpisah dari tinggi panel lobby yang panjang. */
+        body.ww-keyboard-open #screen-lobby form[onsubmit="sendLobbyChat(event)"] {
+            position: fixed !important;
+            left: 12px !important;
+            right: 12px !important;
+            bottom: 8px;
+            z-index: 100 !important;
+            padding: 10px !important;
+            border: 1px solid rgba(99,102,241,.45);
+            border-radius: 16px;
+            background: rgba(2,6,23,.98);
+            box-shadow: 0 8px 28px rgba(0,0,0,.55);
+        }
+        body.ww-keyboard-open #screen-lobby #lobby-chat-messages {
+            min-height: 100px !important;
+            max-height: 150px !important;
+        }
     </style>
 </head>
 <body class="bg-gothic-night min-h-screen flex flex-col justify-between transition-colors duration-700">
@@ -2060,10 +2078,18 @@
           document.body.classList.add('ww-keyboard-open');
           const viewport = window.visualViewport;
           const visibleHeight = viewport ? viewport.height : window.innerHeight;
+          const viewportTop = viewport ? viewport.offsetTop : 0;
+          const keyboardGap = viewport ? Math.max(0, window.innerHeight - (viewport.offsetTop + viewport.height)) : 0;
+          const lobbyForm = input.id === 'input-lobby-chat' ? input.closest('form') : null;
+          if (lobbyForm) {
+            lobbyForm.style.bottom = (keyboardGap + 8) + 'px';
+            lobbyForm.style.left = '12px';
+            lobbyForm.style.right = '12px';
+          }
           const rect = input.getBoundingClientRect();
-          const safeBottom = Math.max(90, visibleHeight - 28);
-          if (rect.bottom > safeBottom || rect.top < 12) {
-            window.scrollTo({ top: Math.max(0, window.scrollY + rect.bottom - safeBottom + 24), behavior: 'smooth' });
+          const safeBottom = viewportTop + visibleHeight - (lobbyForm ? 12 : 28);
+          if (rect.bottom > safeBottom || rect.top < viewportTop + 12) {
+            window.scrollBy({ top: rect.bottom - safeBottom + 32, behavior: 'smooth' });
           }
           if (input.id === 'input-lobby-chat') {
             const chat = document.getElementById('lobby-chat-messages');
@@ -2078,6 +2104,10 @@
           });
           input.addEventListener('blur', () => {
             clearTimeout(scrollTimer);
+            if (input.id === 'input-lobby-chat') {
+              const form = input.closest('form');
+              if (form) { form.style.bottom = ''; form.style.left = ''; form.style.right = ''; }
+            }
             setTimeout(() => {
               if (!inputs.includes(document.activeElement)) document.body.classList.remove('ww-keyboard-open');
             }, 180);
