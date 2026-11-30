@@ -2054,31 +2054,45 @@
         const chatInput = document.getElementById('input-lobby-chat');
         const chatForm = chatInput ? chatInput.closest('form') : null;
         let scrollTimers = [];
+        let keyboardPadding = 0;
 
         const clearScrollTimers = () => {
           scrollTimers.forEach(clearTimeout);
           scrollTimers = [];
         };
 
-        // Geser halaman secukupnya agar seluruh kolom chat + tombol Kirim
-        // berada di atas keyboard Android yang sedang terbuka.
+        // Sisakan ruang gulir tambahan sebesar 220px agar form chat
+        // tidak hanya tepat di bibir keyboard, tetapi benar-benar terangkat.
         const revealChatForm = () => {
           if (!chatInput || document.activeElement !== chatInput || !chatForm) return;
+
           const viewport = window.visualViewport;
+          const visibleTop = viewport ? viewport.offsetTop : 0;
           const visibleBottom = viewport
             ? viewport.offsetTop + viewport.height
             : window.innerHeight;
+          const keyboardHeight = viewport
+            ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+            : 0;
+
+          const extraLift = 220;
+          const wantedPadding = keyboardHeight + extraLift;
+          if (Math.abs(wantedPadding - keyboardPadding) > 24) {
+            keyboardPadding = wantedPadding;
+            document.body.style.paddingBottom = wantedPadding + 'px';
+          }
+
           const formBottom = chatForm.getBoundingClientRect().bottom;
-          const neededScroll = formBottom + window.scrollY - visibleBottom + 20;
-          if (neededScroll > window.scrollY) {
-            window.scrollTo(0, neededScroll);
+          const delta = formBottom - visibleBottom + extraLift;
+          if (delta > 0) {
+            const scroller = document.scrollingElement || document.documentElement;
+            scroller.scrollTop += delta;
           }
         };
 
         const scheduleChatReveal = () => {
           clearScrollTimers();
-          // Keyboard Android membuka bertahap; ukur ulang setelah animasinya.
-          [80, 220, 400, 650].forEach(delay => {
+          [80, 220, 400, 650, 900].forEach(delay => {
             scrollTimers.push(setTimeout(revealChatForm, delay));
           });
         };
@@ -2103,11 +2117,14 @@
             setTimeout(() => nickname.scrollIntoView({block:'center', behavior:'smooth'}), 250);
           });
         }
+
         [nickname, chatInput].filter(Boolean).forEach(input => {
           input.addEventListener('blur', () => {
             setTimeout(() => {
               if (document.activeElement !== nickname && document.activeElement !== chatInput) {
                 document.body.classList.remove('ww-keyboard-open');
+                document.body.style.paddingBottom = '';
+                keyboardPadding = 0;
               }
             }, 180);
           });
