@@ -714,7 +714,7 @@ export default {
           for(const bot of alive.filter(p=>p.isAI)){
             if(bot.role==="werewolf"&&!game.wolvesFasting){
               // Werewolf boleh mengenali dan menghindari rekan satu timnya sendiri.
-              const wolfTeam=new Set(alive.filter(p=>p.role==="werewolf").map(p=>p.id));
+              const wolfTeam=new Set([bot.id,...(bot.memory?.knownWolves||[])]);
               const ranked=wwRank(bot,alive.filter(p=>!wolfTeam.has(p.id)),"suspect");
               if(ranked[0])game.nightActions[bot.id]=ranked[0].p.id;
             } else if(bot.role==="bodyguard"){
@@ -732,7 +732,7 @@ export default {
         const wwBotDiscussion = game => {
           const alive=wwAlive(game);
           for(const bot of alive.filter(p=>p.isAI)){
-            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
+            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&bot.memory?.knownWolves?.includes(p.id)));
             const ranked=wwRank(bot,candidates,"suspect");
             const target=wwPick(ranked);
             if(bot.role==="seer"&&target&&bot.memory.knownWolves.includes(target.id)){
@@ -751,7 +751,7 @@ export default {
         const wwBotVote = game => {
           const alive=wwAlive(game);
           for(const bot of alive.filter(p=>p.isAI)){
-            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&p.role==="werewolf"));
+            const candidates=alive.filter(p=>p.id!==bot.id&&!(bot.role==="werewolf"&&bot.memory?.knownWolves?.includes(p.id)));
             const ranked=wwRank(bot,candidates,"suspect");
             const target=wwPick(ranked);
             if(target)game.votes[bot.id]=target.id;
@@ -889,6 +889,10 @@ export default {
           const deck=[];for(const [role,count] of Object.entries(composition))for(let i=0;i<count;i++)deck.push(role);
           for(let i=deck.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
           roster.forEach((p,i)=>p.role=deck[i]||"villager");
+          // Hanya bot Werewolf yang diberi daftar rekan satu tim; bot lain tidak menerima peran rahasia pemain.
+          for(const bot of roster.filter(p=>p.isAI&&p.role==="werewolf")){
+            bot.memory.knownWolves=roster.filter(p=>p.role==="werewolf"&&p.id!==bot.id).map(p=>p.id);
+          }
           const game={id:crypto.randomUUID(),phase:"night",round:1,startedAt:now,updatedAt:now,deadline:Date.now()+60000,players:roster,events:[],privateNotes:{},votes:{},nightActions:{},lastGuardTarget:null,wolvesFasting:false,winner:null,eventSeq:0};
           wwPush(game,"system","🌙 Malam pertama dimulai. Waktu aksi malam 60 detik.");
           wwBotNight(game);
