@@ -82,7 +82,7 @@ body.quiz-playing .race-track{
 .race-lane:last-child{border-bottom:0}
 .race-status{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:11px;font-weight:850;padding:0 4px 3px;text-shadow:0 1px 2px #633}
 .race-status span:last-child{color:#f5ff9d}
-.race-runner{position:absolute;left:0;top:19px;height:42px;display:flex;align-items:center;gap:5px;transform:translate3d(var(--runner-x,0px),0,0);transition:transform .65s cubic-bezier(.2,.8,.2,1);will-change:transform;z-index:2;max-width:80%}
+.race-runner{position:absolute;left:0;top:19px;height:42px;display:flex;align-items:center;gap:5px;transform:translate3d(0,0,0);will-change:transform;z-index:2;max-width:80%}
 .race-runner-face{display:block;width:62px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate;transform-origin:50% 85%}.race-runner{gap:2px}.race-runner-name{margin-left:2px}
 .race-runner-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border:1px solid #ffffff8a;border-radius:9px;background:#102039ed;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 5px #442}
 .race-finish{position:absolute;right:12px;top:0;bottom:0;width:18px;background:repeating-conic-gradient(#fff 0% 25%,#172033 0% 50%) 50%/18px 18px;z-index:1;box-shadow:0 0 0 2px #fff8}
@@ -500,30 +500,57 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   document.addEventListener("fullscreenchange",()=>{
     if(document.fullscreenElement){$("fullscreenGate").classList.remove("show");document.body.classList.add("quiz-playing");}
   });
-  let raceZoom=1,lastRaceRenderKey="";
+  let raceZoom=1,lastRaceStructureKey="";
+  function animateSnail(runner,targetX){
+    if(!runner)return;
+    if(runner._raceFrame)cancelAnimationFrame(runner._raceFrame);
+    const fromX=Number.isFinite(runner._raceX)?runner._raceX:targetX;
+    const distance=targetX-fromX;
+    if(Math.abs(distance)<0.5){
+      runner._raceX=targetX;
+      runner.style.transform="translate3d("+targetX+"px,0,0)";
+      return;
+    }
+    const startedAt=performance.now(),duration=650;
+    const ease=t=>1-Math.pow(1-t,3);
+    function step(now){
+      const progress=Math.min(1,(now-startedAt)/duration);
+      const x=fromX+distance*ease(progress);
+      runner._raceX=x;
+      runner.style.transform="translate3d("+x+"px,0,0)";
+      if(progress<1)runner._raceFrame=requestAnimationFrame(step);
+      else{runner._raceX=targetX;runner._raceFrame=0;}
+    }
+    runner._raceFrame=requestAnimationFrame(step);
+  }
   function renderRaceTrack(data){
     const box=$("raceTrack"),players=(data.players||[]).filter(p=>p.role==="player"),total=Math.max(1,Number(data.questionCount||0));
     if(!box)return;
-    if(data.room?.gameMode!=="race"){box.style.display="none";lastRaceRenderKey="";return;}
-    const signature=JSON.stringify([data.room?.status,total,players.map(p=>[p.name,p.answeredCount,p.correctCount])]);
-    if(signature===lastRaceRenderKey)return;
-    lastRaceRenderKey=signature;
-    const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
+    if(data.room?.gameMode!=="race"){box.style.display="none";lastRaceStructureKey="";return;}
+    const structureKey=JSON.stringify([data.room?.status,total,players.map(p=>p.name)]);
     box.style.display="block";
-    const snailFace="/vexel-quiz/assets/snail-racer.svg";
-    const lanes=players.map((p,i)=>{
+    const oldView=box.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
+    if(structureKey!==lastRaceStructureKey){
+      lastRaceStructureKey=structureKey;
+      const lanes=players.map((p,i)=>'<div class="race-lane'+(p.name===session?.name?' is-me':'')+'" data-race-index="'+i+'"><div class="race-status"><span class="race-player-label"></span><span class="race-player-state"></span></div><div class="race-runner"><img class="race-runner-face" src="/vexel-quiz/assets/snail-racer.svg" alt="Siput peserta" draggable="false"><span class="race-runner-name"></span></div></div>').join("");
+      box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
+      const world=$("raceWorld"),view=$("raceViewport");
+      world.style.width=(760*raceZoom)+"px";world.style.minWidth=(760*raceZoom)+"px";
+      view.scrollLeft=oldScroll;
+    }
+    players.forEach((p,i)=>{
+      const lane=box.querySelector('[data-race-index="'+i+'"]');
+      if(!lane)return;
       const answered=Math.min(total,Number(p.answeredCount||0)),correct=Math.min(total,Number(p.correctCount||0));
       const finished=answered>=total,won=finished&&correct===total;
       const pct=won?87:Math.min(80,(correct/total)*80);
       const me=p.name===session?.name;
-      const state=won?"🏁 FINISH":finished?"SELESAI • BELUM FINISH":correct+" benar • "+answered+" soal";
-      return '<div class="race-lane'+(me?' is-me':'')+'"><div class="race-status"><span>'+(me?'⭐ ':'')+escapeText(p.name)+(me?' • KAMU':'')+'</span><span>'+state+'</span></div><div class="race-runner" style="--runner-x:'+(pct*7.6)+'px"><img class="race-runner-face" src="'+snailFace+'" alt="Siput peserta" draggable="false"><span class="race-runner-name">'+escapeText(p.name)+'</span></div></div>';
-    }).join("");
-    box.innerHTML='<div class="race-sky"><strong>🐌 BALAPAN SIPUT VEXEL QUIZ</strong></div><div class="race-viewport" id="raceViewport"><div class="race-world" id="raceWorld"><div class="race-track">'+(lanes||'<div class="race-lane"><div class="race-status"><span>Menunggu pelari bergabung...</span></div></div>')+'<div class="race-finish" aria-label="Garis finis"></div></div></div></div><div class="race-bottom">🏁 GARIS FINIS • Jawab semua soal dengan benar!</div>';
-    const world=$("raceWorld"),view=$("raceViewport");
-    const applyZoom=()=>{world.style.width=(760*raceZoom)+"px";world.style.minWidth=(760*raceZoom)+"px";};
-    applyZoom();view.scrollLeft=oldScroll;
-
+      lane.classList.toggle("is-me",me);
+      lane.querySelector(".race-player-label").textContent=(me?"⭐ ":"")+p.name+(me?" • KAMU":"");
+      lane.querySelector(".race-player-state").textContent=won?"🏁 FINISH":finished?"SELESAI • BELUM FINISH":correct+" benar • "+answered+" soal";
+      lane.querySelector(".race-runner-name").textContent=p.name;
+      animateSnail(lane.querySelector(".race-runner"),pct*7.6);
+    });
   }
   function renderQuizFinish(score,subtitle){
     $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(score)+'</div><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
