@@ -238,7 +238,20 @@ footer{
 .admin-game-name{min-width:0;font-size:13px;font-weight:bold;overflow-wrap:anywhere}
 .admin-game-path{display:block;margin-top:4px;color:var(--muted);font-size:10px;font-weight:normal}
 .admin-game-actions{display:flex;gap:6px;flex:none}.edit-game-btn{padding:9px 11px;border:1px solid #397bd8;border-radius:8px;background:#18345c;color:#fff;font-size:11px;font-weight:bold}.delete-game-btn{flex:none;padding:9px 11px;border:0;border-radius:8px;background:#a93245;color:#fff;font-size:11px;font-weight:bold}
+.replace-thumb-btn{flex:none;padding:9px 11px;border:1px solid #438d83;border-radius:8px;background:#174c49;color:#fff;font-size:11px;font-weight:bold}
 .delete-game-btn:disabled{opacity:.55;cursor:wait}
+.thumb-editor-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,7,18,.82)}
+.thumb-editor-panel{width:min(100%,440px);padding:20px;border:1px solid #dce5f2;border-radius:18px;background:#fff;color:#17233b;box-shadow:0 20px 70px #0006}
+.thumb-editor-panel h3{font-size:19px}.thumb-editor-panel>p{margin-top:5px;color:#64748b;font-size:13px}
+.thumb-editor-preview{display:block;width:100%;max-height:230px;aspect-ratio:16/9;object-fit:contain;margin:16px 0;border-radius:12px;background:#e8edf5}
+.thumb-editor-input{display:block;width:100%;padding:10px;border:1px solid #d5deea;border-radius:9px;background:#f8fafc;color:#17233b}
+.thumb-editor-panel small{display:block;margin-top:7px;color:#64748b}
+.thumb-editor-status{min-height:20px!important;margin:12px 0!important;color:#315c9b!important;font-size:12px!important;line-height:1.5}
+.thumb-editor-actions{display:flex;gap:9px;margin-top:14px}
+.thumb-editor-actions button{flex:1;padding:12px;border:0;border-radius:9px;font-size:12px;font-weight:800}
+.thumb-cancel-btn{background:#e8edf5;color:#334155}.thumb-save-btn{background:#2563eb;color:#fff}
+.thumb-save-btn:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:420px){.admin-game-actions{flex-direction:column}.edit-game-btn,.delete-game-btn,.replace-thumb-btn{padding:8px;font-size:10px}}
 .admin-game-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px}
 @media(max-width:420px){.admin-manage-head h3{font-size:14px}.admin-game-item{align-items:flex-start}.admin-game-actions{flex-direction:column}.edit-game-btn,.delete-game-btn{padding:8px;font-size:10px}}
 
@@ -1691,10 +1704,78 @@ function renderAdminGameList(){
     const actions=document.createElement("div");actions.className="admin-game-actions";
     const edit=document.createElement("button");edit.type="button";edit.className="edit-game-btn";edit.textContent="EDIT";
     edit.onclick=()=>editPublishedGame(slug,game,edit);
+    const thumbnail=document.createElement("button");thumbnail.type="button";thumbnail.className="replace-thumb-btn";thumbnail.textContent="GANTI GAMBAR";
+    thumbnail.onclick=()=>openThumbnailEditor(slug,game,thumbnail);
     const button=document.createElement("button");button.type="button";button.className="delete-game-btn";button.textContent="HAPUS";
     button.onclick=()=>deletePublishedGame(slug,game.name||slug,button);
-    actions.append(edit,button);item.append(name,actions);list.appendChild(item);
+    actions.append(edit,thumbnail,button);item.append(name,actions);list.appendChild(item);
   });
+}
+
+function openThumbnailEditor(slug,game,button){
+  if(!adminSessionToken){alert("Sesi admin tidak ditemukan. Silakan login kembali.");showAdminPanel();return;}
+  const previous=document.getElementById("vexelThumbnailEditor");
+  if(previous)previous.remove();
+  const overlay=document.createElement("div");
+  overlay.id="vexelThumbnailEditor";
+  overlay.className="thumb-editor-overlay";
+  const panel=document.createElement("section");
+  panel.className="thumb-editor-panel";
+  const heading=document.createElement("h3");heading.textContent="Ganti Gambar Game";
+  const subtitle=document.createElement("p");subtitle.textContent=game.name||slug;
+  const preview=document.createElement("img");
+  preview.className="thumb-editor-preview";
+  preview.alt="Pratinjau thumbnail baru";
+  preview.src=game.image||"";
+  const input=document.createElement("input");
+  input.type="file";input.accept="image/png,image/jpeg,image/webp";
+  input.className="thumb-editor-input";
+  const hint=document.createElement("small");hint.textContent="JPG, PNG, atau WEBP · Maksimal 1,5 MB";
+  const status=document.createElement("p");status.className="thumb-editor-status";status.setAttribute("role","status");
+  const actions=document.createElement("div");actions.className="thumb-editor-actions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="BATAL";cancel.className="thumb-cancel-btn";
+  const save=document.createElement("button");save.type="button";save.textContent="SIMPAN THUMBNAIL";save.className="thumb-save-btn";save.disabled=true;
+  let selectedFile=null,previewUrl="";
+  const close=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);overlay.remove();};
+  cancel.onclick=close;
+  input.onchange=()=>{
+    const file=input.files&&input.files[0];
+    if(!file){selectedFile=null;save.disabled=true;return;}
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){input.value="";selectedFile=null;save.disabled=true;status.textContent="Format gambar harus JPG, PNG, atau WEBP.";return;}
+    if(file.size>1500000){input.value="";selectedFile=null;save.disabled=true;status.textContent="Ukuran gambar maksimal 1,5 MB.";return;}
+    selectedFile=file;
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(file);preview.src=previewUrl;
+    status.textContent="Pratinjau siap. Tekan Simpan Thumbnail untuk menerapkan gambar ini.";
+    save.disabled=false;
+  };
+  save.onclick=async()=>{
+    if(!selectedFile)return;
+    save.disabled=true;cancel.disabled=true;input.disabled=true;save.textContent="MENYIMPAN...";
+    status.textContent="Mengunggah thumbnail baru...";
+    try{
+      const imageBase64=await fileToBase64(selectedFile);
+      const response=await fetch(adminWorkerUrl+"/manage/thumbnail",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminSessionToken},
+        body:JSON.stringify({slug,imageBase64,imageType:selectedFile.type})
+      });
+      const result=await response.json().catch(()=>({error:"Respons server tidak dapat dibaca."}));
+      if(!response.ok||!result.success)throw new Error(result.error||"Thumbnail gagal disimpan.");
+      close();
+      await loadGames();
+      alert("Thumbnail "+(game.name||slug)+" berhasil diganti. URL game, skor, leaderboard, dan progres pemain tetap aman.");
+    }catch(error){
+      status.textContent="Gagal menyimpan: "+error.message;
+      save.disabled=false;cancel.disabled=false;input.disabled=false;save.textContent="COBA LAGI";
+    }
+  };
+  actions.append(cancel,save);
+  panel.append(heading,subtitle,preview,input,hint,status,actions);
+  overlay.appendChild(panel);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+  document.body.appendChild(overlay);
+  input.click();
 }
 
 async function editPublishedGame(slug,game,button){
