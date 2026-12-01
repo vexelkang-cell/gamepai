@@ -895,7 +895,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         const q=Array.isArray(cached)?cached[local.progress]:null;
         if(q&&Number.isInteger(Number(q.correct))){
           const isCorrect=Number(selected.value)===Number(q.correct);
-          localRaceAnswer={isCorrect,index:local.progress};
+          localRaceAnswer={isCorrect,index:local.progress,previousCorrectCount:local.correctCount};
           local.progress=Math.min(Number(lastLiveRoomData?.questionCount||cached.length),local.progress+1);
           if(isCorrect)local.correctCount++;
           saveRaceLocalState();
@@ -941,7 +941,14 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       if(result.roomCompleted)await refreshCurrentRoom();
     }catch(e){
       if(dataRoomGameMode==="race"&&localRaceAnswer){
-        $("liveQuizResult").textContent="Jawaban sudah dinilai di perangkat, tetapi belum tersinkron ke server: "+e.message+" Coba muat ulang room saat koneksi pulih.";
+        raceLocalState.progress=localRaceAnswer.index;
+        raceLocalState.correctCount=localRaceAnswer.previousCorrectCount;
+        saveRaceLocalState();
+        const cached=(()=>{try{return JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");}catch(_){return null;}})();
+        if(cached?.[localRaceAnswer.index])renderLiveQuestion(cached[localRaceAnswer.index],localRaceAnswer.index,Number(lastLiveRoomData?.questionCount||cached.length));
+        if(lastLiveRoomData)renderRaceTrack(lastLiveRoomData);
+        $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=false);
+        $("liveQuizResult").textContent="Koneksi belum menyimpan jawaban. Jawaban lokal dibatalkan agar hasil tidak berbeda. Silakan jawab lagi.";
         $("liveQuizResult").className="message show error";
       }else{
         $("liveQuizResult").textContent=e.message;$("liveQuizResult").className="message show error";
@@ -987,7 +994,13 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(roomRefreshPromise){roomRefreshQueued=true;return roomRefreshPromise;}
     roomRefreshPromise=(async()=>{
       try{
-        const data=await api("/quiz/room?code="+encodeURIComponent(session.code),{auth:true});
+        let roomUrl="/quiz/room?code="+encodeURIComponent(session.code);
+        if(session.role==="player"&&window.__vexelQuizCurrentGameMode==="race"){
+          let hasRaceCache=false;
+          try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");hasRaceCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
+          if(!hasRaceCache)roomUrl+="&includeRaceCache=1";
+        }
+        const data=await api(roomUrl,{auth:true});
         renderRoom(data);clearMessage($("lobbyMessage"));
       }catch(e){
         message($("lobbyMessage"),e.message);
