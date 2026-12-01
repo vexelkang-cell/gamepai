@@ -1650,9 +1650,17 @@ export default {
           const myCompleted=viewer.role==="player"&&myProgress>=allQuestions.length;
           const myScore=Number(me?.score||0);
           let questions=[];
+          let raceQuestions=[];
           if(viewer.role==="player"){
             const order=await quizPlayerOrder(env,code,viewer.id,allQuestions,questionOrderMode);
-            if(room.status==="started"&&!myCompleted&&myProgress<allQuestions.length)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
+            if(room.status==="started"&&!myCompleted&&myProgress<allQuestions.length){
+              questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
+              // Balapan Siput: unduh seluruh paket beserta kunci sekali saat permainan dimulai.
+              // Urutan soal dan opsi mengikuti pengacakan khusus peserta agar indeks jawaban tetap cocok dengan endpoint server.
+              if(room.gameMode==="race"){
+                raceQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
+              }
+            }
             if(room.status==="completed")questions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
           }else if(room.status==="completed"){
             questions=allQuestions.map((q,i)=>({index:i,question:q.question,options:q.options,correct:Number(q.correct),explanation:String(q.explanation||q.explain||"")}));
@@ -1665,7 +1673,7 @@ export default {
             const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
             attack={shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()};
           }
-          return response({success:true,room,questions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
+          return response({success:true,room,questions,raceQuestions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
         }
         if (pathname === "/quiz/heartbeat" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
