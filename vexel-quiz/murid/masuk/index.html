@@ -917,13 +917,15 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       if(dataRoomGameMode==="race"&&localRaceAnswer){
         if(result.isCorrect!==localRaceAnswer.isCorrect)console.warn("VEXEL race local/server answer mismatch");
         if(result.completed===true&&Number.isFinite(Number(result.score)))renderQuizFinish(Number(result.score),"Hasil balapan telah diverifikasi server");
-        else if(result.nextQuestion){
+        else if(Number(result.progress)<Number(result.total)){
           const local=getRaceLocalState(String(session.code||""),Number(result.total||0),Number(result.progress||0));
-          let next=result.nextQuestion;
-          try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");if(cached?.[local.progress])next=cached[local.progress];}catch(_){}
-          renderLiveQuestion(next,local.progress,Number(result.total||0));
-          $("liveQuizResult").textContent="Jawaban tercatat di server. Lanjutkan perlombaan!";
-          $("liveQuizResult").className="message";
+          let next=null;
+          try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");if(Array.isArray(cached))next=cached[local.progress];}catch(_){}
+          if(next){
+            renderLiveQuestion(next,local.progress,Number(result.total||0));
+            $("liveQuizResult").textContent="Jawaban tercatat di server. Lanjutkan perlombaan!";
+            $("liveQuizResult").className="message";
+          }else await refreshCurrentRoom();
         }else await refreshCurrentRoom();
       }else if(result.completed===true && result.success===true && result.saved===true && Number(result.progress)>=Number(result.total) && Number.isFinite(Number(result.score))){
         renderQuizFinish(Number(result.score),"Seluruh soal paket telah tersimpan");
