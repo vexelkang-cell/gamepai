@@ -1740,7 +1740,7 @@ export default {
           }
           await notifyQuizRoom(env,code,completed?"player_completed":"answer_submitted");
           if(roomCompleted)await notifyQuizRoom(env,code,"completed");
-          const nextQuestion=!completed&&nextProgress<all.length?quizPresentQuestion(all,order,nextProgress,false):null;
+          const nextQuestion=member.gameMode!=="race"&&!completed&&nextProgress<all.length?quizPresentQuestion(all,order,nextProgress,false):null;
           const correctCount=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,member.id).first();
           return response({success:true,saved:true,progress:nextProgress,total:all.length,completed,score,roomCompleted,isCorrect:!!correct,correctCount:Number(correctCount?.total||0),nextQuestion},200,origin);
         }
