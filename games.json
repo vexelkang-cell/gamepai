@@ -285,6 +285,17 @@
     "url": "games/teka-teki/index.html"
   },
   {
+    "name": "Tennis",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/tennis/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/tennis/index.html"
+  },
+  {
     "name": "Tetris Geser",
     "category": "Puzzle",
     "categories": [
