@@ -68,6 +68,17 @@
     "url": "games/fliker-kill/index.html"
   },
   {
+    "name": "Futsal 3vs3",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/futsal-3vs3/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/futsal-3vs3/index.html"
+  },
+  {
     "name": "Hutan Serigala",
     "category": "Game Score",
     "categories": [
