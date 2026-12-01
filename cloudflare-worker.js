@@ -1106,6 +1106,8 @@ export default {
         try { await env.DB.prepare("ALTER TABLE quiz_assignments ADD COLUMN class_id TEXT").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_assignments ADD COLUMN owner_sub TEXT").run(); } catch (_) {}
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_classes (id TEXT PRIMARY KEY, name TEXT NOT NULL, class_level TEXT NOT NULL, join_code TEXT NOT NULL UNIQUE, owner_sub TEXT NOT NULL, owner_nickname TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        try { await env.DB.prepare("ALTER TABLE quiz_classes ADD COLUMN invite_token TEXT").run(); } catch (_) {}
+        try { await env.DB.prepare("ALTER TABLE quiz_classes ADD COLUMN invite_enabled INTEGER NOT NULL DEFAULT 1").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_classes ADD COLUMN password_hash TEXT").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_classes ADD COLUMN password_encrypted TEXT").run(); } catch (_) {}
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_class_members (id TEXT PRIMARY KEY, class_id TEXT NOT NULL, student_sub TEXT NOT NULL, student_nickname TEXT NOT NULL, joined_at TEXT NOT NULL, UNIQUE(class_id,student_sub))").run();
@@ -1126,6 +1128,45 @@ export default {
         const classPasswordKey=async()=>crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(env.AUTH_SECRET||""))),"AES-GCM",false,["encrypt","decrypt"]);
         const encryptClassPassword=async value=>{const iv=crypto.getRandomValues(new Uint8Array(12)),key=await classPasswordKey(),data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(String(value)));return btoa(String.fromCharCode(...iv,...new Uint8Array(data)))};
         const decryptClassPassword=async value=>{if(!value)return "";try{const raw=Uint8Array.from(atob(value),c=>c.charCodeAt(0)),iv=raw.slice(0,12),data=raw.slice(12),key=await classPasswordKey(),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,data);return new TextDecoder().decode(plain)}catch(_){return ""}};
+        if (pathname === "/quiz/classes/invite" && request.method === "GET") {
+          const token=String(new URL(request.url).searchParams.get("token")||"").trim().slice(0,100);
+          if(!/^[A-Za-z0-9_-]{24,100}$/.test(token))return response({error:"Tautan undangan tidak valid."},400,origin);
+          const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel,owner_nickname AS teacherName,invite_enabled AS inviteEnabled FROM quiz_classes WHERE invite_token=?").bind(token).first();
+          if(!klass)return response({error:"Tautan undangan tidak ditemukan atau sudah diganti."},404,origin);
+          if(Number(klass.inviteEnabled)!==1)return response({error:"Undangan kelas ini sedang dinonaktifkan oleh guru."},410,origin);
+          return response({success:true,class:{id:klass.id,name:klass.name,classLevel:klass.classLevel,teacherName:klass.teacherName}},200,origin);
+        }
+        if (pathname === "/quiz/classes/invite/manage" && request.method === "POST") {
+          const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
+          if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Login akun guru diperlukan untuk mengatur undangan."},401,origin);
+          const body=await request.json().catch(()=>({}));
+          const classId=String(body.classId||"").trim().slice(0,80),enabled=body.enabled===true;
+          if(!classId)return response({error:"ID kelas diperlukan."},400,origin);
+          const klass=await env.DB.prepare("SELECT id,invite_token FROM quiz_classes WHERE id=? AND owner_sub=?").bind(classId,accountSession.sub).first();
+          if(!klass)return response({error:"Kelas tidak ditemukan atau bukan milik akun ini."},404,origin);
+          let inviteToken=klass.invite_token;
+          if(!inviteToken){inviteToken=randomString(40);await env.DB.prepare("UPDATE quiz_classes SET invite_token=? WHERE id=? AND owner_sub=?").bind(inviteToken,classId,accountSession.sub).run();}
+          await env.DB.prepare("UPDATE quiz_classes SET invite_enabled=? WHERE id=? AND owner_sub=?").bind(enabled?1:0,classId,accountSession.sub).run();
+          return response({success:true,inviteToken,inviteEnabled:enabled?1:0,message:enabled?"Link undangan berhasil diaktifkan.":"Link undangan berhasil dinonaktifkan."},200,origin);
+        }
+        if (pathname === "/quiz/classes/invite/join" && request.method === "POST") {
+          const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
+          const body=await request.json().catch(()=>({}));
+          const token=String(body.token||"").trim().slice(0,100);
+          const studentName=String(body.studentName||"").trim().replace(/[<>]/g,"").replace(/\s+/g," ").slice(0,80);
+          const guestId=String(body.guestId||"").trim();
+          const studentSub=accountSession?.sub||guestId;
+          if(!/^[A-Za-z0-9_-]{24,100}$/.test(token))return response({error:"Tautan undangan tidak valid."},400,origin);
+          if(!studentName||studentName.length<3||!/[A-Za-zÀ-ž]/.test(studentName)||studentName.split(" ").filter(Boolean).length<2)return response({error:"Masukkan nama lengkap (minimal nama depan dan belakang)."},400,origin);
+          if(!accountSession&&!/^guest_[A-Za-z0-9_-]{16,80}$/.test(guestId))return response({error:"Identitas murid tidak valid. Muat ulang halaman."},400,origin);
+          const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel,owner_nickname AS teacherName,owner_sub,invite_enabled AS inviteEnabled FROM quiz_classes WHERE invite_token=?").bind(token).first();
+          if(!klass)return response({error:"Tautan undangan tidak ditemukan atau sudah diganti."},404,origin);
+          if(Number(klass.inviteEnabled)!==1)return response({error:"Undangan kelas ini sedang dinonaktifkan oleh guru."},410,origin);
+          if(accountSession&&klass.owner_sub===accountSession.sub)return response({error:"Guru tidak dapat bergabung ke kelas miliknya sendiri sebagai murid."},400,origin);
+          const existing=await env.DB.prepare("SELECT id FROM quiz_class_members WHERE class_id=? AND student_sub=?").bind(klass.id,studentSub).first();
+          if(!existing)await env.DB.prepare("INSERT INTO quiz_class_members(id,class_id,student_sub,student_nickname,joined_at) VALUES(?,?,?,?,?)").bind("mem_"+randomString(14),klass.id,studentSub,studentName,new Date().toISOString()).run();
+          return response({success:true,alreadyJoined:Boolean(existing),class:{id:klass.id,name:klass.name,classLevel:klass.classLevel,teacherName:klass.teacherName},message:existing?"Kamu sudah tergabung di kelas ini.":"Berhasil bergabung ke kelas "+klass.name+"."},200,origin);
+        }
         if (pathname === "/quiz/classes/search" && request.method === "GET") {
           const url=new URL(request.url);
           const query=String(url.searchParams.get("q")||"").trim().slice(0,80);
@@ -1148,7 +1189,7 @@ export default {
           const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
           if(pathname==="/quiz/classes"){
             if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Login Google guru diperlukan untuk mengelola kelas."},401,origin);
-            const rows=await env.DB.prepare("SELECT c.id,c.name,c.class_level AS classLevel,c.join_code AS joinCode,c.password_encrypted AS passwordEncrypted,c.created_at AS createdAt,(SELECT COUNT(*) FROM quiz_class_members m WHERE m.class_id=c.id) AS studentCount FROM quiz_classes c WHERE c.owner_sub=? ORDER BY c.created_at DESC").bind(accountSession.sub).all();
+            const rows=await env.DB.prepare("SELECT c.id,c.name,c.class_level AS classLevel,c.join_code AS joinCode,c.password_encrypted AS passwordEncrypted,c.invite_token AS inviteToken,c.invite_enabled AS inviteEnabled,c.created_at AS createdAt,(SELECT COUNT(*) FROM quiz_class_members m WHERE m.class_id=c.id) AS studentCount FROM quiz_classes c WHERE c.owner_sub=? ORDER BY c.created_at DESC").bind(accountSession.sub).all();
             const classes=[];
             for(const c of (rows.results||[])){
               const members=await env.DB.prepare("SELECT COALESCE(NULLIF(u.full_name,''),m.student_nickname) AS nickname,m.joined_at AS joinedAt FROM quiz_class_members m LEFT JOIN users u ON u.google_sub=m.student_sub WHERE m.class_id=? ORDER BY nickname COLLATE NOCASE").bind(c.id).all();
@@ -1178,7 +1219,7 @@ export default {
           if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Silakan login ke akun VEXEL GAMES terlebih dahulu."},401,origin);
           const id=String(new URL(request.url).searchParams.get("id")||"").slice(0,80);
           if(!id)return response({error:"ID kelas diperlukan."},400,origin);
-          const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel,owner_nickname AS teacherName,password_encrypted AS passwordEncrypted,created_at AS createdAt FROM quiz_classes WHERE id=? AND owner_sub=?").bind(id,accountSession.sub).first();
+          const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel,owner_nickname AS teacherName,password_encrypted AS passwordEncrypted,invite_token AS inviteToken,invite_enabled AS inviteEnabled,created_at AS createdAt FROM quiz_classes WHERE id=? AND owner_sub=?").bind(id,accountSession.sub).first();
           if(!klass)return response({error:"Kelas tidak ditemukan atau bukan milik akun ini."},404,origin);
           const members=await env.DB.prepare("SELECT m.id AS memberId,COALESCE(NULLIF(u.full_name,''),m.student_nickname) AS nickname,m.joined_at AS joinedAt FROM quiz_class_members m LEFT JOIN users u ON u.google_sub=m.student_sub WHERE m.class_id=? ORDER BY nickname COLLATE NOCASE").bind(id).all();
           return response({success:true,class:{...klass,password:await decryptClassPassword(klass.passwordEncrypted),passwordEncrypted:undefined,students:members.results||[],studentCount:(members.results||[]).length}},200,origin);
@@ -1215,10 +1256,10 @@ export default {
             exists=Boolean(await env.DB.prepare("SELECT id FROM quiz_classes WHERE join_code=?").bind(joinCode).first());
           }
           if(exists)return response({error:"Kode kelas belum dapat dibuat. Silakan coba lagi."},503,origin);
-          const id="cls_"+randomString(14),createdAt=new Date().toISOString();
+          const id="cls_"+randomString(14),createdAt=new Date().toISOString(),inviteToken=randomString(40);
           const passwordEncrypted=await encryptClassPassword(classPassword);
-          await env.DB.prepare("INSERT INTO quiz_classes(id,name,class_level,join_code,owner_sub,owner_nickname,created_at,password_hash,password_encrypted) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,name,classLevel,joinCode,accountSession.sub,nickname,createdAt,passwordHash,passwordEncrypted).run();
-          return response({success:true,class:{id,name,classLevel,joinCode,studentCount:0,students:[],createdAt}},201,origin);
+          await env.DB.prepare("INSERT INTO quiz_classes(id,name,class_level,join_code,owner_sub,owner_nickname,created_at,password_hash,password_encrypted,invite_token,invite_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,1)").bind(id,name,classLevel,joinCode,accountSession.sub,nickname,createdAt,passwordHash,passwordEncrypted,inviteToken).run();
+          return response({success:true,class:{id,name,classLevel,joinCode,inviteToken,inviteEnabled:1,studentCount:0,students:[],createdAt}},201,origin);
         }
         if (pathname === "/quiz/classes/join" && request.method === "POST") {
           const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
