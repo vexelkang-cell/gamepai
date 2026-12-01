@@ -1192,6 +1192,7 @@ export default {
             const rows=await env.DB.prepare("SELECT c.id,c.name,c.class_level AS classLevel,c.join_code AS joinCode,c.password_encrypted AS passwordEncrypted,c.invite_token AS inviteToken,c.invite_enabled AS inviteEnabled,c.created_at AS createdAt,(SELECT COUNT(*) FROM quiz_class_members m WHERE m.class_id=c.id) AS studentCount FROM quiz_classes c WHERE c.owner_sub=? ORDER BY c.created_at DESC").bind(accountSession.sub).all();
             const classes=[];
             for(const c of (rows.results||[])){
+              if(!c.inviteToken){c.inviteToken=randomString(40);await env.DB.prepare("UPDATE quiz_classes SET invite_token=? WHERE id=? AND owner_sub=?").bind(c.inviteToken,c.id,accountSession.sub).run();}
               const members=await env.DB.prepare("SELECT COALESCE(NULLIF(u.full_name,''),m.student_nickname) AS nickname,m.joined_at AS joinedAt FROM quiz_class_members m LEFT JOIN users u ON u.google_sub=m.student_sub WHERE m.class_id=? ORDER BY nickname COLLATE NOCASE").bind(c.id).all();
               classes.push({...c,password:await decryptClassPassword(c.passwordEncrypted),passwordEncrypted:undefined,students:members.results||[]});
             }
