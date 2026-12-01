@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 
-# Cegah dua proses katalog berjalan bersamaan pada branch yang sama.
+# Satu proses katalog pada satu branch dalam satu waktu.
 concurrency:
   group: update-game-catalog-${{ github.ref }}
   cancel-in-progress: false
@@ -24,40 +24,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ambil repository
-        uses: actions/checkout@v4
-      - name: Buat katalog otomatis
-        run: node .github/scripts/generate-game-catalog.mjs
-      - name: Simpan katalog ke GitHub
-        run: |
-          if git diff --quiet -- games.json; then
-            echo "Katalog tidak berubah."
-            exit 0
-          fi
+        uses: actions/checkout@v5
 
+      - name: Buat dan simpan katalog
+        shell: bash
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add games.json
-          git commit -m "chore: perbarui katalog game otomatis"
 
-          # Ambil perubahan terbaru sebelum push. Ulangi jika ada push
-          # lain yang masuk tepat di antara fetch/rebase dan push.
-          for attempt in 1 2 3; do
-            echo "Percobaan push katalog ke-${attempt}..."
+          # Selalu bangun katalog dari kondisi branch terbaru.
+          # Jika ada push lain saat proses berjalan, ulangi dari awal
+          # tanpa melakukan rebase terhadap games.json yang bisa bentrok.
+          for attempt in 1 2 3 4 5; do
+            echo "Sinkronisasi katalog percobaan ke-${attempt}..."
             git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
 
-            if ! git rebase "origin/${GITHUB_REF_NAME}"; then
-              git rebase --abort
-              echo "Rebase gagal karena konflik. Tidak ada perubahan yang dipaksakan."
-              exit 1
+            node .github/scripts/generate-game-catalog.mjs
+
+            if git diff --quiet -- games.json; then
+              echo "Katalog sudah terbaru; tidak ada perubahan."
+              exit 0
             fi
+
+            git add games.json
+            git commit -m "chore: perbarui katalog game otomatis"
 
             if git push origin "HEAD:${GITHUB_REF_NAME}"; then
               echo "Katalog berhasil disimpan."
               exit 0
             fi
 
-            echo "Push ditolak; akan mencoba mengambil perubahan terbaru lagi."
+            echo "Branch berubah saat push. Akan membangun ulang dari versi terbaru."
           done
 
-          echo "Push gagal setelah 3 percobaan."
+          echo "Push katalog gagal setelah 5 percobaan."
           exit 1
