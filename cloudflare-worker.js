@@ -1657,7 +1657,7 @@ export default {
               questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
               // Balapan Siput: unduh seluruh paket beserta kunci sekali saat permainan dimulai.
               // Urutan soal dan opsi mengikuti pengacakan khusus peserta agar indeks jawaban tetap cocok dengan endpoint server.
-              if(room.gameMode==="race"){
+              if(room.gameMode==="race"&&new URL(request.url).searchParams.get("includeRaceCache")==="1"){
                 raceQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
               }
             }
