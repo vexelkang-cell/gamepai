@@ -995,7 +995,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     roomRefreshPromise=(async()=>{
       try{
         let roomUrl="/quiz/room?code="+encodeURIComponent(session.code);
-        if(session.role==="player"&&window.__vexelQuizCurrentGameMode==="race"){
+        if(session.role==="player"){
           let hasRaceCache=false;
           try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");hasRaceCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
           if(!hasRaceCache)roomUrl+="&includeRaceCache=1";
