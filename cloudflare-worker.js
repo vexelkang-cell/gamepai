@@ -1157,7 +1157,7 @@ export default {
           const guestId=String(body.guestId||"").trim();
           const studentSub=accountSession?.sub||guestId;
           if(!/^[A-Za-z0-9_-]{24,100}$/.test(token))return response({error:"Tautan undangan tidak valid."},400,origin);
-          if(!studentName||studentName.length<3||!/[A-Za-zÀ-ž]/.test(studentName)||studentName.split(" ").filter(Boolean).length<2)return response({error:"Masukkan nama lengkap (minimal nama depan dan belakang)."},400,origin);
+          if(!studentName||studentName.length<3||!/[A-Za-zÀ-ž]/.test(studentName))return response({error:"Masukkan nama murid minimal 3 karakter."},400,origin);
           if(!accountSession&&!/^guest_[A-Za-z0-9_-]{16,80}$/.test(guestId))return response({error:"Identitas murid tidak valid. Muat ulang halaman."},400,origin);
           const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel,owner_nickname AS teacherName,owner_sub,invite_enabled AS inviteEnabled FROM quiz_classes WHERE invite_token=?").bind(token).first();
           if(!klass)return response({error:"Tautan undangan tidak ditemukan atau sudah diganti."},404,origin);
