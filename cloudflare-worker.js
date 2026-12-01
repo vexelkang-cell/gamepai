@@ -1530,7 +1530,7 @@ export default {
             const code=String(item?.code||"").replace(/[^A-Z0-9]/gi,"").slice(0,6);
             const hostToken=String(item?.token||"").slice(0,100);
             if(!code||!hostToken)continue;
-            const result=await env.DB.prepare("UPDATE quiz_rooms SET owner_sub=? WHERE code=? AND host_token=? AND (owner_sub IS NULL OR owner_sub=?)").bind(account.sub,code,hostToken,account.sub).run();
+            const result=await env.DB.prepare("UPDATE quiz_rooms SET owner_sub=? WHERE code=? AND host_token=? AND expires_at>? AND (owner_sub IS NULL OR owner_sub=?)").bind(account.sub,code,hostToken,new Date().toISOString(),account.sub).run();
             claimed+=result.meta?.changes||0;
           }
           return response({success:true,claimed},200,origin);
@@ -1568,7 +1568,7 @@ export default {
           const gameMode=allowedGameModes.includes(String(body.gameMode||""))?String(body.gameMode):"race";
           const pack=await env.DB.prepare("SELECT id FROM quiz_question_bank WHERE id=?").bind(packId).first();
           if(!pack) return response({error:"Paket soal yang dipilih tidak ditemukan di Bank Soal."},404,origin);
-          const now=new Date().toISOString(), expiry=nextJakartaMidnight();
+          const now=new Date().toISOString(), expiry=new Date(Date.now()+24*60*60*1000).toISOString();
           const requestedStart=body.scheduledAt?new Date(body.scheduledAt):new Date(now);
           if(!Number.isFinite(requestedStart.getTime())||requestedStart.getTime()<Date.now()-30000||requestedStart.toISOString()>=expiry) return response({error:"Waktu mulai harus sekarang atau waktu mendatang sebelum pukul 00.00 WIB."},400,origin);
           const startAt=requestedStart.toISOString();
