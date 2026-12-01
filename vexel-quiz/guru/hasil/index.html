@@ -130,10 +130,29 @@ function scoreClass(n){return Number(n)>=75?"correct":Number(n)>=50?"":"wrong"}
 function renderTaskList(){
  $("taskCount").textContent=tasks.length+" TUGAS";
  if(!tasks.length){$("taskList").innerHTML='<div class="empty">Belum ada tugas yang ditemukan pada perangkat ini.<br>Buat dan terbitkan tugas melalui menu Tugaskan Siswa terlebih dahulu.</div>';return}
- $("taskList").innerHTML=tasks.map((d,i)=>'<button type="button" class="task '+(active?.task.id===d.task.id?"active":"")+'" data-index="'+i+'"><strong>'+esc(d.task.title)+'</strong><small>'+esc(d.task.packTitle||"Paket soal")+' • '+esc(d.task.subject||"Mata pelajaran belum diatur")+'<br>Dibuat '+date(d.task.createdAt)+'</small><span class="task-chip">'+d.results.filter(x=>x.status==="submitted").length+' / '+d.results.length+' SELESAI</span></button>').join("");
+ $("taskList").innerHTML=tasks.map((d,i)=>'<button type="button" class="task '+(active?.task.id===d.task.id?"active":"")+'" data-index="'+i+'"><strong>'+esc(d.task.title)+'</strong><small>'+esc(d.task.packTitle||"Paket soal")+' • '+esc(d.task.subject||"Mata pelajaran belum diatur")+'<br>Dibuat '+date(d.task.createdAt)+'</small><span class="task-chip">'+Number(d.task.submittedCount??d.results?.filter(x=>x.status==="submitted").length??0)+' / '+Number(d.task.attemptCount??d.results?.length??0)+' SELESAI</span></button>').join("");
  $("taskList").querySelectorAll("[data-index]").forEach(b=>b.addEventListener("click",()=>selectTask(Number(b.dataset.index))));
 }
-function selectTask(i){active=tasks[i];renderTaskList();renderDashboard()}
+async function selectTask(i){
+ const item=tasks[i];if(!item)return;
+ if(item.loaded){active=item;renderTaskList();renderDashboard();return}
+ active=null;renderTaskList();$("dashboard").hidden=true;message("Memuat hasil untuk tugas yang dipilih...");
+ try{
+  let url,options={cache:"no-store"};
+  if(classId){url=API+"/quiz/classes/reports?id="+encodeURIComponent(classId)+"&taskId="+encodeURIComponent(item.task.id);options.headers={Authorization:"Bearer "+accountToken};}
+  else{url=API+"/quiz/assignments/results?id="+encodeURIComponent(item.task.id)+"&ownerKey="+encodeURIComponent(key);}
+  const r=await fetch(url,options),d=await r.json().catch(()=>({error:"Respons server tidak valid."}));
+  if(!r.ok||!d.success)throw new Error(d.error||"Gagal memuat detail tugas.");
+  const task=d.task,results=d.results||[];
+  const questionAnalysis=classId?(task.questions||[]).map((q,index)=>{
+   const submitted=results.filter(x=>x.status==="submitted");
+   const correct=submitted.filter(x=>Number(x.answers?.[index]??-1)===Number(q.correct)).length;
+   return {number:index+1,question:q.question,accuracy:submitted.length?Math.round(correct/submitted.length*100):0};
+  }):(d.questionAnalysis||[]);
+  Object.assign(item,{task:{...item.task,...task,questions:task.questions||[]},results,questionAnalysis,loaded:true});
+  active=item;renderTaskList();renderDashboard();message("Hasil tugas berhasil dimuat. Buka nama siswa untuk melihat detail jawabannya.");
+ }catch(e){message("Gagal memuat hasil: "+e.message,true)}
+}
 function renderDashboard(){
  if(!active){$("dashboard").hidden=true;return}
  const {task,results,questionAnalysis=[]}=active;
@@ -158,20 +177,25 @@ function renderDashboard(){
 }
 function renderStudents(){
  const q=$("studentSearch").value.trim().toLowerCase();
- const rows=active.results.filter(r=>r.studentName.toLowerCase().includes(q));
- $("studentList").innerHTML=rows.length?rows.map((r)=> {
-  const done=r.status==="submitted";
-  const notStarted=r.status==="not_started";
-  const answerDetails=done?active.task.questions.map((question,i)=>{
-   const chosen=Number(r.answers?.[i]??-1),correct=Number(question.correct);
-   const right=chosen===correct;
-   const selected=chosen>=0?question.options?.[chosen]:"Tidak dijawab";
-   const correctText=question.options?.[correct]??"";
-   return '<div class="answer-item"><div class="q">'+(i+1)+'. '+esc(question.question)+'</div><div class="'+(right?"correct":"wrong")+'">'+(right?"✓ Benar":"✕ Salah / tidak dijawab")+' · Jawaban siswa: '+esc(selected)+'</div>'+(right?"":'<div class="correct">Kunci jawaban: '+esc(correctText)+'</div>')+'</div>';
-  }).join(""):notStarted?'<div class="answer-item muted">Siswa belum mulai mengerjakan tugas ini.</div>':'<div class="answer-item muted">Siswa belum mengumpulkan jawaban. Status: '+esc(r.status==="in_progress"?"Sedang mengerjakan":"Belum selesai")+'.</div>';
-  const statusLabel=done?"SELESAI":notStarted?"BELUM MULAI":"BERPROSES";
-  return '<details class="student"><summary><div class="student-name"><b>'+esc(r.studentName)+'</b><small>Mulai '+date(r.startedAt)+' · '+(done?"Kumpul "+date(r.submittedAt):notStarted?"Belum mulai":"Batas "+date(r.endsAt))+'</small></div><span class="pill '+(done?"done":"wait")+'">'+statusLabel+'</span>'+(done?'<b class="score">'+Number(r.score)+'</b>':'')+'</summary><div class="student-body">'+(done?'<div class="answer-item">Nilai akhir: <b class="'+scoreClass(r.score)+'">'+Number(r.score)+'/100</b></div>':'')+answerDetails+'</div></details>';
+ const rows=active.results.filter(r=>String(r.studentName||"").toLowerCase().includes(q));
+ $("studentList").innerHTML=rows.length?rows.map(r=>{
+  const done=r.status==="submitted",notStarted=r.status==="not_started";
+  const label=done?"SELESAI":notStarted?"BELUM MULAI":"BERPROSES";
+  return '<details class="student" data-student-index="'+active.results.indexOf(r)+'"><summary><div class="student-name"><b>'+esc(r.studentName)+'</b><small>Mulai '+date(r.startedAt)+' · '+(done?"Kumpul "+date(r.submittedAt):notStarted?"Belum mulai":"Batas "+date(r.endsAt))+'</small></div><span class="pill '+(done?"done":"wait")+'">'+label+'</span>'+(done?'<b class="score">'+Number(r.score)+'</b>':'')+'</summary><div class="student-body"><div class="muted">Buka untuk memuat detail jawaban.</div></div></details>';
  }).join(""):'<div class="empty">Tidak ada siswa yang cocok dengan pencarian.</div>';
+ $("studentList").querySelectorAll("details.student").forEach(node=>node.addEventListener("toggle",()=>{
+  if(!node.open||node.dataset.loaded==="1")return;
+  const r=active.results[Number(node.dataset.studentIndex)],done=r?.status==="submitted";let body="";
+  if(done){
+   body='<div class="answer-item">Nilai akhir: <b class="'+scoreClass(r.score)+'">'+Number(r.score)+'/100</b></div>';
+   body+=active.task.questions.map((question,i)=>{
+    const chosen=Number(r.answers?.[i]??-1),correct=Number(question.correct),right=chosen===correct;
+    const selected=chosen>=0?question.options?.[chosen]:"Tidak dijawab",correctText=question.options?.[correct]??"";
+    return '<div class="answer-item"><div class="q">'+(i+1)+'. '+esc(question.question)+'</div><div class="'+(right?"correct":"wrong")+'">'+(right?"✓ Benar":"✕ Salah / tidak dijawab")+' · Jawaban siswa: '+esc(selected)+'</div>'+(right?"":'<div class="correct">Kunci jawaban: '+esc(correctText)+'</div>')+'</div>';
+   }).join("");
+  }else body=r?.status==="not_started"?'<div class="answer-item muted">Siswa belum mulai mengerjakan tugas ini.</div>':'<div class="answer-item muted">Siswa belum mengumpulkan jawaban. Status: '+esc(r?.status==="in_progress"?"Sedang mengerjakan":"Belum selesai")+'.</div>';
+  node.querySelector(".student-body").innerHTML=body;node.dataset.loaded="1";
+ }));
 }
 async function load(){
  $("refresh").disabled=true;message("Mengambil data hasil tugas dari server...");
@@ -181,31 +205,30 @@ async function load(){
    const r=await fetch(API+"/quiz/classes/reports?id="+encodeURIComponent(classId),{headers:{Authorization:"Bearer "+accountToken},cache:"no-store"});
    const d=await r.json().catch(()=>({error:"Respons server tidak valid."}));
    if(!r.ok||!d.success)throw new Error(d.error||"Gagal membaca laporan kelas.");
-   tasks=(d.tasks||[]).map(t=>{
-    const submitted=(t.results||[]).filter(x=>x.status==="submitted");
-    const questionAnalysis=(t.questions||[]).map((q,index)=>{
-     const correct=submitted.filter(x=>Number(x.answers?.[index]??-1)===Number(q.correct)).length;
-     return {number:index+1,question:q.question,accuracy:submitted.length?Math.round(correct/submitted.length*100):0};
-    });
-    return {task:{...t,classLevel:d.class?.classLevel||"",questions:t.questions||[]},results:t.results||[],questionAnalysis};
-   });
-   active=tasks.find(x=>x.task.id===requestedTaskId)||tasks[0]||null;
-   renderTaskList();renderDashboard();
-   message(tasks.length?"Data tugas kelas berhasil dimuat. Daftar mencakup seluruh anggota kelas dan detail jawaban siswa yang sudah mengumpulkan.":"Belum ada tugas pada kelas ini.");
+   tasks=(d.tasks||[]).map(t=>({task:{...t,classLevel:d.class?.classLevel||"",questions:[]},results:[],questionAnalysis:[],loaded:false}));
+   active=null;renderTaskList();renderDashboard();
+   if(requestedTaskId){const index=tasks.findIndex(x=>x.task.id===requestedTaskId);if(index>=0)await selectTask(index);}
+   message(tasks.length?"Daftar tugas siap. Pilih satu tugas untuk memuat hasil dan analisisnya.":"Belum ada tugas pada kelas ini.");
    return;
   }
   if(!ids.length||!key){tasks=[];active=null;renderTaskList();renderDashboard();message("Belum ada arsip tugas pada perangkat ini. Terbitkan tugas melalui menu Tugaskan Siswa terlebih dahulu.",true);return}
-  const settled=await Promise.all(ids.map(async id=>{
-   const r=await fetch(API+"/quiz/assignments/results?id="+encodeURIComponent(id)+"&ownerKey="+encodeURIComponent(key),{cache:"no-store"});
-   const d=await r.json();if(!r.ok||!d.success){if(r.status===404)return null;throw new Error(d.error||"Gagal membaca tugas")}return d;
-  }));
-  tasks=settled.filter(Boolean);
-  const validIds=tasks.map(x=>x.task.id);
+  const summaries=new Array(ids.length);let cursor=0;
+  async function summaryWorker(){
+   while(cursor<ids.length){
+    const index=cursor++,id=ids[index];
+    const r=await fetch(API+"/quiz/assignments/results?id="+encodeURIComponent(id)+"&ownerKey="+encodeURIComponent(key)+"&summary=1",{cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===404){summaries[index]=null;continue}
+    if(!r.ok||!d.success)throw new Error(d.error||"Gagal membaca daftar tugas");
+    summaries[index]={task:d.task,results:[],questionAnalysis:[],loaded:false};
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(4,ids.length)},()=>summaryWorker()));
+  tasks=summaries.filter(Boolean);const validIds=tasks.map(x=>x.task.id);
   if(validIds.length!==ids.length)localStorage.setItem("vexelQuizTeacherTaskIds",JSON.stringify(validIds));
-  if(active){const oldId=active.task.id;active=tasks.find(x=>x.task.id===oldId)||null}
-  if(!active&&tasks.length)active=tasks[0];
   renderTaskList();renderDashboard();
-  message(tasks.length?"Data berhasil diperbarui. Dashboard menampilkan hasil tugas yang dibuat dari perangkat/browser ini.":"Belum ada tugas yang dapat ditampilkan.");
+  if(requestedTaskId){const index=tasks.findIndex(x=>x.task.id===requestedTaskId);if(index>=0)await selectTask(index);}
+  message(tasks.length?"Daftar tugas siap. Pilih satu tugas untuk memuat hasil dan analisisnya.":"Belum ada tugas yang dapat ditampilkan.");
  }catch(e){message("Gagal memuat hasil: "+e.message,true)}
  finally{$("refresh").disabled=false}
 }
