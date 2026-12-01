@@ -1,0 +1,10 @@
+{
+  "name": "Tennis",
+  "category": "Olahraga",
+  "categories": [
+    "Olahraga"
+  ],
+  "description": "",
+  "image": "games/tennis/__vexel/cover.jpg",
+  "emoji": "🎮"
+}
