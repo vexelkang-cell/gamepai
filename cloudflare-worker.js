@@ -1420,35 +1420,39 @@ export default {
         }
 
         if (pathname === "/quiz/classes/reports" && request.method === "GET") {
-          const url=new URL(request.url),classId=String(url.searchParams.get("id")||"").trim().slice(0,100);
+          const url=new URL(request.url),classId=String(url.searchParams.get("id")||"").trim().slice(0,100),taskId=String(url.searchParams.get("taskId")||"").trim().slice(0,100);
           const session=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
           if(!session||!["player","admin"].includes(session.role))return response({error:"Silakan login sebagai guru terlebih dahulu."},401,origin);
           if(!classId)return response({error:"ID kelas diperlukan."},400,origin);
           const klass=await env.DB.prepare("SELECT id,name,class_level AS classLevel FROM quiz_classes WHERE id=? AND owner_sub=?").bind(classId,session.sub).first();
           if(!klass)return response({error:"Kelas tidak ditemukan atau bukan milik akun guru ini."},403,origin);
-          const members=await env.DB.prepare("SELECT COALESCE(NULLIF(u.full_name,''),m.student_nickname) AS nickname FROM quiz_class_members m LEFT JOIN users u ON u.google_sub=m.student_sub WHERE m.class_id=? ORDER BY nickname COLLATE NOCASE").bind(classId).all();
-          const taskRows=await env.DB.prepare("SELECT id,title,pack_title AS packTitle,subject,class_level AS classLevel,duration_minutes AS durationMinutes,start_at AS startAt,due_at AS dueAt,created_at AS createdAt,questions_json AS questionsJson FROM quiz_assignments WHERE class_id=? AND owner_sub=? ORDER BY created_at DESC LIMIT 100").bind(classId,session.sub).all();
-          const tasks=[];
-          for(const task of (taskRows.results||[])){
-            const attempts=await env.DB.prepare("SELECT id,student_name AS studentName,started_at AS startedAt,ends_at AS endsAt,submitted_at AS submittedAt,answers_json AS answersJson,score,status FROM quiz_assignment_attempts WHERE assignment_id=? ORDER BY student_name COLLATE NOCASE").bind(task.id).all();
-            const questions=JSON.parse(task.questionsJson||"[]");
-            const results=(attempts.results||[]).map(row=>({...row,answers:row.answersJson?JSON.parse(row.answersJson):[],answersJson:undefined}));
-            const attemptedNames=new Set(results.map(row=>String(row.studentName||"").trim().toLocaleLowerCase("id-ID")));
-            for(const member of (members.results||[])){
-              const nickname=String(member.nickname||"").trim();
-              if(nickname&&!attemptedNames.has(nickname.toLocaleLowerCase("id-ID"))){
-                results.push({studentName:nickname,startedAt:null,endsAt:null,submittedAt:null,answers:[],score:null,status:"not_started"});
-              }
-            }
-            tasks.push({...task,questions,questionsJson:undefined,results});
+          const taskRows=await env.DB.prepare("SELECT q.id,q.title,q.pack_title AS packTitle,q.subject,q.class_level AS classLevel,q.duration_minutes AS durationMinutes,q.start_at AS startAt,q.due_at AS dueAt,q.created_at AS createdAt,(SELECT COUNT(*) FROM quiz_assignment_attempts a WHERE a.assignment_id=q.id) AS attemptCount,(SELECT COUNT(*) FROM quiz_assignment_attempts a WHERE a.assignment_id=q.id AND a.status='submitted') AS submittedCount FROM quiz_assignments q WHERE q.class_id=? AND q.owner_sub=? AND (?='' OR q.id=?) ORDER BY q.created_at DESC LIMIT 100").bind(classId,session.sub,taskId,taskId).all();
+          if(!taskId)return response({success:true,class:klass,tasks:taskRows.results||[]},200,origin);
+          const task=taskRows.results?.[0];
+          if(!task)return response({error:"Tugas tidak ditemukan pada kelas ini."},404,origin);
+          const [members,attempts]=await Promise.all([
+            env.DB.prepare("SELECT COALESCE(NULLIF(u.full_name,''),m.student_nickname) AS nickname FROM quiz_class_members m LEFT JOIN users u ON u.google_sub=m.student_sub WHERE m.class_id=? ORDER BY nickname COLLATE NOCASE").bind(classId).all(),
+            env.DB.prepare("SELECT id,student_name AS studentName,started_at AS startedAt,ends_at AS endsAt,submitted_at AS submittedAt,answers_json AS answersJson,score,status FROM quiz_assignment_attempts WHERE assignment_id=? ORDER BY student_name COLLATE NOCASE").bind(task.id).all()
+          ]);
+          const questionsRow=await env.DB.prepare("SELECT questions_json AS questionsJson FROM quiz_assignments WHERE id=?").bind(task.id).first();
+          const questions=JSON.parse(questionsRow?.questionsJson||"[]");
+          const results=(attempts.results||[]).map(row=>({...row,answers:row.answersJson?JSON.parse(row.answersJson):[],answersJson:undefined}));
+          const attemptedNames=new Set(results.map(row=>String(row.studentName||"").trim().toLocaleLowerCase("id-ID")));
+          for(const member of (members.results||[])){
+            const nickname=String(member.nickname||"").trim();
+            if(nickname&&!attemptedNames.has(nickname.toLocaleLowerCase("id-ID")))results.push({studentName:nickname,startedAt:null,endsAt:null,submittedAt:null,answers:[],score:null,status:"not_started"});
           }
-          return response({success:true,class:klass,students:members.results||[],tasks},200,origin);
+          return response({success:true,class:klass,task:{...task,questions},results},200,origin);
         }
         if (pathname === "/quiz/assignments/results" && request.method === "GET") {
-          const url=new URL(request.url),ownerKey=String(url.searchParams.get("ownerKey")||"").trim(),id=String(url.searchParams.get("id")||"").slice(0,80);
+          const url=new URL(request.url),ownerKey=String(url.searchParams.get("ownerKey")||"").trim(),id=String(url.searchParams.get("id")||"").slice(0,80),summary=url.searchParams.get("summary")==="1";
           if(ownerKey.length<24||!id)return response({error:"Kunci guru dan ID tugas diperlukan."},400,origin);
           const task=await env.DB.prepare("SELECT id,title,pack_title AS packTitle,class_level AS classLevel,subject,duration_minutes AS durationMinutes,start_at AS startAt,due_at AS dueAt,created_at AS createdAt,class_id AS classId,questions_json AS questionsJson FROM quiz_assignments WHERE id=? AND owner_key=?").bind(id,ownerKey).first();
           if(!task)return response({error:"Tugas tidak ditemukan atau akses guru tidak valid."},404,origin);
+          if(summary){
+            const counts=await env.DB.prepare("SELECT COUNT(*) AS attemptCount,SUM(CASE WHEN status='submitted' THEN 1 ELSE 0 END) AS submittedCount FROM quiz_assignment_attempts WHERE assignment_id=?").bind(id).first();
+            return response({success:true,summary:true,task:{...task,questionsJson:undefined,attemptCount:Number(counts?.attemptCount||0),submittedCount:Number(counts?.submittedCount||0)}},200,origin);
+          }
           const rows=await env.DB.prepare("SELECT id,student_name AS studentName,started_at AS startedAt,ends_at AS endsAt,submitted_at AS submittedAt,answers_json AS answersJson,score,status FROM quiz_assignment_attempts WHERE assignment_id=? ORDER BY CASE WHEN status='submitted' THEN 0 ELSE 1 END,score DESC,started_at").bind(id).all();
           const questions=JSON.parse(task.questionsJson||"[]");
           const results=(rows.results||[]).map(row=>({...row,answers:row.answersJson?JSON.parse(row.answersJson):[],answersJson:undefined}));
