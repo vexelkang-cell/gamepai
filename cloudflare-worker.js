@@ -2501,7 +2501,7 @@ export default {
         if (contentLength > 2_200_000) return response({ error: "Ukuran thumbnail maksimal 1,5 MB." }, 413, origin);
         const body = await request.json().catch(() => ({}));
         const slug = String(body.slug || "").trim();
-        const imageBase64 = String(body.imageBase64 || "").replace(/\\s/g, "");
+        const imageBase64 = String(body.imageBase64 || "").replace(/\s/g, "");
         const imageType = String(body.imageType || "").toLowerCase();
         const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
         if (!slug || slug !== safeSlug(slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
@@ -2527,19 +2527,19 @@ export default {
         }
         let metadata;
         try {
-          metadata = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(metaData.content.replace(/\\s/g, "")), c => c.charCodeAt(0))));
+          metadata = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(metaData.content.replace(/\s/g, "")), c => c.charCodeAt(0))));
         } catch (_) {
           return response({ error: "Metadata game tidak dapat dibaca. Tidak ada perubahan yang disimpan." }, 422, origin);
         }
         const oldImage = String(metadata.image || "").trim();
         let imagePath = oldImage;
         if (!imagePath) imagePath = `games/${slug}/thumbnail.${extensions[imageType]}`;
-        else if (!imagePath.startsWith(`games/${slug}/`)) imagePath = `games/${slug}/${imagePath.replace(/^\\/+/, "")}`;
+        else if (!imagePath.startsWith(`games/${slug}/`)) imagePath = `games/${slug}/${imagePath.replace(/^\/+/, "")}`;
         if (!imagePath.startsWith(`games/${slug}/`) || imagePath.split("/").some(part => !part || part === "." || part === "..")) {
           return response({ error: "Lokasi thumbnail pada metadata tidak aman." }, 422, origin);
         }
-        imagePath = imagePath.replace(/\\.(?:jpe?g|png|webp)$/i, "." + extensions[imageType]);
-        if (!/\\.(?:jpg|png|webp)$/i.test(imagePath)) imagePath += "." + extensions[imageType];
+        imagePath = imagePath.replace(/\.(?:jpe?g|png|webp)$/i, "." + extensions[imageType]);
+        if (!/\.(?:jpg|png|webp)$/i.test(imagePath)) imagePath += "." + extensions[imageType];
         const encodedPath = imagePath.split("/").map(encodeURIComponent).join("/");
         const imageUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${encodedPath}?ref=${BRANCH}`;
         const priorResponse = await fetch(imageUrl, { headers });
@@ -2569,7 +2569,7 @@ export default {
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({
               message: `game: perbarui lokasi thumbnail ${slug}`,
-              content: btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(nextMetadata, null, 2) + "\\n"))),
+              content: btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(nextMetadata, null, 2) + "\n"))),
               sha: metaData.sha,
               branch: BRANCH
             })
