@@ -236,6 +236,19 @@
     "url": "games/robot-virus-buster/index.html"
   },
   {
+    "name": "Simulasi Air",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Kamu punya laboratorium pribadi untuk simulasi air dan zat lain.",
+    "image": "games/water-simulator/thumbnail.jpg",
+    "emoji": "🎮",
+    "url": "games/water-simulator/index.html"
+  },
+  {
     "name": "Sudoku",
     "category": "Lainnya",
     "categories": [
@@ -351,19 +364,6 @@
     "image": "games/vexel-pinball/thumbnail.jpg",
     "emoji": "🎮",
     "url": "games/vexel-pinball/index.html"
-  },
-  {
-    "name": "Simulasi Air",
-    "category": "Edukasi",
-    "categories": [
-      "Edukasi",
-      "Simulasi",
-      "Lainnya"
-    ],
-    "description": "Kamu punya laboratorium pribadi untuk simulasi air dan zat lain.",
-    "image": "games/water-simulator/thumbnail.jpg",
-    "emoji": "🎮",
-    "url": "games/water-simulator/index.html"
   },
   {
     "name": "Werewolf Offline",
