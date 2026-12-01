@@ -1,5 +1,16 @@
 [
   {
+    "name": "Adu Panah Pengetahuan",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "",
+    "emoji": "📚",
+    "url": "games/pai-archery-duel/index.html"
+  },
+  {
     "name": "Bal Balan",
     "category": "Olahraga",
     "categories": [
@@ -90,17 +101,6 @@
     "image": "games/cars-battle/thumbnail.jpg",
     "emoji": "🎮",
     "url": "games/cars-battle/index.html"
-  },
-  {
-    "name": "Adu Panah Pengetahuan",
-    "category": "Edukasi",
-    "categories": [
-      "Edukasi"
-    ],
-    "description": "Game seru untuk dimainkan langsung di browser.",
-    "image": "",
-    "emoji": "📚",
-    "url": "games/pai-archery-duel/index.html"
   },
   {
     "name": "Panah Jawaban Islami",
