@@ -23,6 +23,17 @@
     "url": "games/block-puzzle/index.html"
   },
   {
+    "name": "Dolanan Voly",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "Main voly 2 vs 2",
+    "image": "games/dolanan-voly/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/dolanan-voly/index.html"
+  },
+  {
     "name": "Draw Your Bird",
     "category": "Game Score",
     "categories": [
