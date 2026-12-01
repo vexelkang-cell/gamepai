@@ -374,7 +374,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     try{
       const socket=new WebSocket(wsUrl.toString());roomSocket=socket;
       socket.addEventListener("message",event=>{
-        try{const data=JSON.parse(event.data);if(data.type==="room_update"&&session&&!liveQuizSubmitting)refreshCurrentRoom();}catch{}
+        try{const data=JSON.parse(event.data);if(data.type==="room_update"&&session&&!liveQuizSubmitting)scheduleRoomRefresh();}catch{}
       });
       socket.addEventListener("open",()=>{if(roomSocket===socket&&session){refreshCurrentRoom();sendRoomHeartbeat();}});
       socket.addEventListener("close",()=>{if(roomSocket===socket)roomSocket=null;});
@@ -896,14 +896,28 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const myRole=session.role==="host"?"host":"player";const myName=String(session.name||"").trim().toLocaleLowerCase("id");const myIconVisible=players.some(p=>p.role===myRole&&(myRole==="host"||String(p.name||"").trim().toLocaleLowerCase("id")===myName));const presence=$("selfPresence");presence.className="presence-indicator "+(myIconVisible?"ready":"loading");presence.title=myIconVisible?"Ikon Anda sudah muncul di lobby":"Mencari ikon Anda di lobby";presence.setAttribute("aria-label",presence.title);
     if(players.filter(p=>p.role!=="host").length===0){const empty=document.createElement("div");empty.className="slot";empty.textContent="🐰 Ayo bergabung!";list.append(empty);}
   }
+  let roomRefreshPromise=null,roomRefreshQueued=false,roomSocketRefreshTimer=null;
+  function scheduleRoomRefresh(delay=220){
+    if(!session)return;
+    clearTimeout(roomSocketRefreshTimer);
+    roomSocketRefreshTimer=setTimeout(()=>refreshCurrentRoom(),delay);
+  }
   async function refreshCurrentRoom(){
     if(!session||busy)return;
-    try{
-      const data=await api("/quiz/room?code="+encodeURIComponent(session.code),{auth:true});
-      renderRoom(data);clearMessage($("lobbyMessage"));
-    }catch(e){
-      message($("lobbyMessage"),e.message);
-      if(/sesi peserta tidak valid|room tidak ditemukan/i.test(e.message)){saveSession(null);showHome();}
+    if(roomRefreshPromise){roomRefreshQueued=true;return roomRefreshPromise;}
+    roomRefreshPromise=(async()=>{
+      try{
+        const data=await api("/quiz/room?code="+encodeURIComponent(session.code),{auth:true});
+        renderRoom(data);clearMessage($("lobbyMessage"));
+      }catch(e){
+        message($("lobbyMessage"),e.message);
+        if(/sesi peserta tidak valid|room tidak ditemukan/i.test(e.message)){saveSession(null);showHome();}
+      }
+    })();
+    try{await roomRefreshPromise;}
+    finally{
+      roomRefreshPromise=null;
+      if(roomRefreshQueued){roomRefreshQueued=false;scheduleRoomRefresh(180);}
     }
   }
   function enterRoom(data){saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();}
