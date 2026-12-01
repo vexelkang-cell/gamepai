@@ -64,6 +64,20 @@ hr{border-color:rgba(5,67,91,.12)}
 .modal-box{background:#fff!important;color:#073451!important}
 
 </style>
+
+<style id="kelas-mobile-performance">
+/* Optimasi rendering khusus halaman kelas pada perangkat mobile */
+@media(max-width:620px){
+ body{background-attachment:scroll!important}
+ body:before{position:absolute;opacity:.08;background-size:760px 620px}
+ .hero,.card,.class-card{box-shadow:0 3px 10px rgba(0,83,105,.06)!important}
+ .hero{background:#fff!important}
+ .class-card{content-visibility:auto;contain-intrinsic-size:1px 330px}
+ .invite-box{box-shadow:none!important}
+ .modal-backdrop{backdrop-filter:none!important}
+}
+</style>
+
 </head><body><main class="wrap">
 <header class="top"><a class="back" href="/vexel-quiz/guru/">← KEMBALI KE GURU</a><div class="brand">VEXEL <span>QUIZ</span></div><button class="btn green create-open" id="openCreate" type="button">＋ BUAT KELAS</button></header>
 <section class="hero"><div class="hero-head"><div><div class="eyebrow">RUANG BELAJAR BERSAMA</div><h1>🏫 Kelas Saya</h1></div></div><p>Buat ruang kelas digital, bagikan password kepada murid, lalu pantau siapa saja yang sudah bergabung. Murid yang masuk akan tercatat menggunakan akun VEXEL GAMES mereka.</p></section>
