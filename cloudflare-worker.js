@@ -2384,7 +2384,7 @@ export default {
     }
 
 
-    if (pathname !== "/" && pathname !== "/upload" && pathname !== "/delete" && pathname !== "/asset" && pathname !== "/manage/update") {
+    if (pathname !== "/" && pathname !== "/upload" && pathname !== "/delete" && pathname !== "/asset" && pathname !== "/manage/update" && pathname !== "/manage/thumbnail") {
       return response({ error: "Endpoint tidak ditemukan." }, 404, origin);
     }
     if (!((env.UPLOAD_KEY && await verifyAdminSession(suppliedKey, env.UPLOAD_KEY)) || await verifyGoogleSession(suppliedKey, env.AUTH_SECRET, "admin"))) {
@@ -2492,6 +2492,94 @@ export default {
         return response({ success: true, slug, message: "Informasi game berhasil diperbarui." }, 200, origin);
       } catch (error) {
         return response({ error: error.message || "Gagal memperbarui informasi game." }, error.status || 500, origin);
+      }
+    }
+
+    if (pathname === "/manage/thumbnail") {
+      try {
+        const contentLength = Number(request.headers.get("Content-Length") || 0);
+        if (contentLength > 2_200_000) return response({ error: "Ukuran thumbnail maksimal 1,5 MB." }, 413, origin);
+        const body = await request.json().catch(() => ({}));
+        const slug = String(body.slug || "").trim();
+        const imageBase64 = String(body.imageBase64 || "").replace(/\\s/g, "");
+        const imageType = String(body.imageType || "").toLowerCase();
+        const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+        if (!slug || slug !== safeSlug(slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+          return response({ error: "ID game tidak valid." }, 400, origin);
+        }
+        if (!extensions[imageType] || !imageBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+          return response({ error: "Format gambar tidak valid. Gunakan JPG, PNG, atau WEBP." }, 400, origin);
+        }
+        const imageBytes = Math.floor(imageBase64.length * 3 / 4);
+        if (imageBytes < 1 || imageBytes > 1_500_000) return response({ error: "Ukuran thumbnail maksimal 1,5 MB." }, 413, origin);
+        const headers = {
+          "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "VEXEL-GAMES-Uploader"
+        };
+        const metaPath = `games/${slug}/game.json`;
+        const metaUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${metaPath.split("/").map(encodeURIComponent).join("/")}?ref=${BRANCH}`;
+        const metaResponse = await fetch(metaUrl, { headers });
+        const metaData = await metaResponse.json().catch(() => ({}));
+        if (!metaResponse.ok || !metaData.sha || !metaData.content) {
+          return response({ error: "Metadata game tidak ditemukan di GitHub." }, metaResponse.status === 404 ? 404 : 502, origin);
+        }
+        let metadata;
+        try {
+          metadata = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(metaData.content.replace(/\\s/g, "")), c => c.charCodeAt(0))));
+        } catch (_) {
+          return response({ error: "Metadata game tidak dapat dibaca. Tidak ada perubahan yang disimpan." }, 422, origin);
+        }
+        const oldImage = String(metadata.image || "").trim();
+        let imagePath = oldImage;
+        if (!imagePath) imagePath = `games/${slug}/thumbnail.${extensions[imageType]}`;
+        else if (!imagePath.startsWith(`games/${slug}/`)) imagePath = `games/${slug}/${imagePath.replace(/^\\/+/, "")}`;
+        if (!imagePath.startsWith(`games/${slug}/`) || imagePath.split("/").some(part => !part || part === "." || part === "..")) {
+          return response({ error: "Lokasi thumbnail pada metadata tidak aman." }, 422, origin);
+        }
+        imagePath = imagePath.replace(/\\.(?:jpe?g|png|webp)$/i, "." + extensions[imageType]);
+        if (!/\\.(?:jpg|png|webp)$/i.test(imagePath)) imagePath += "." + extensions[imageType];
+        const encodedPath = imagePath.split("/").map(encodeURIComponent).join("/");
+        const imageUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${encodedPath}?ref=${BRANCH}`;
+        const priorResponse = await fetch(imageUrl, { headers });
+        let prior = null;
+        if (priorResponse.status === 200) {
+          prior = await priorResponse.json().catch(() => ({}));
+          if (!prior.sha) return response({ error: "Versi thumbnail lama tidak dapat dibaca." }, 502, origin);
+        } else if (priorResponse.status !== 404) {
+          return response({ error: "Tidak dapat memeriksa thumbnail di GitHub." }, 502, origin);
+        }
+        const uploadResponse = await fetch(imageUrl.split("?")[0], {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: `game: ganti thumbnail ${slug}`,
+            content: imageBase64,
+            sha: prior ? prior.sha : undefined,
+            branch: BRANCH
+          })
+        });
+        const uploadData = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok) return response({ error: uploadData.message || "Gagal mengunggah thumbnail ke GitHub." }, 502, origin);
+        if (metadata.image !== imagePath) {
+          const nextMetadata = { ...metadata, image: imagePath };
+          const metaPut = await fetch(metaUrl.split("?")[0], {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: `game: perbarui lokasi thumbnail ${slug}`,
+              content: btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(nextMetadata, null, 2) + "\\n"))),
+              sha: metaData.sha,
+              branch: BRANCH
+            })
+          });
+          const metaPutData = await metaPut.json().catch(() => ({}));
+          if (!metaPut.ok) return response({ error: metaPutData.message || "Gambar terunggah, tetapi metadata thumbnail gagal diperbarui. Silakan ulangi simpan." }, 502, origin);
+        }
+        return response({ success: true, slug, image: imagePath, message: "Thumbnail game berhasil diperbarui." }, 200, origin);
+      } catch (error) {
+        return response({ error: error.message || "Gagal mengganti thumbnail game." }, error.status || 500, origin);
       }
     }
 
