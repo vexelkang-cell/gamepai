@@ -487,8 +487,8 @@ hr{border-color:rgba(5,67,91,.12)}
   const current=(()=>{try{return JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null")}catch{return null}})();
   let saved=readSaved();if(current&&current.role==="host")saved=saveSaved([current,...saved]);
   if(!accountToken){
-   render(saved.map(x=>({code:x.code,token:x.token,roomName:"Room tersimpan",status:"waiting",playerCount:0})));
-   status.textContent=saved.length?"Login akun guru diperlukan untuk memuat nama dan status room. Anda tetap bisa membuka room tersimpan.":"Silakan login akun guru agar daftar Room Anda dapat dipulihkan.";
+   list.innerHTML="";
+   status.textContent="Login akun guru diperlukan untuk memuat daftar room yang masih berlaku. Room kedaluwarsa tidak ditampilkan.";
    refresh.disabled=false;return;
   }
   try{
@@ -498,7 +498,7 @@ hr{border-color:rgba(5,67,91,.12)}
    const response=await fetch(API+"/quiz/my-rooms",{headers:{Authorization:"Bearer "+accountToken},cache:"no-store"});
    const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||"Daftar room gagal dimuat.");
    const rooms=data.rooms||[];
-   saveSaved([...rooms.map(r=>({code:r.code,token:r.token})),...saved]);
+   saveSaved(rooms.map(r=>({code:r.code,token:r.token})));
    render(rooms);
    if(!rooms.length&&saved.length)status.textContent="Room tersimpan belum terhubung ke akun ini. Periksa akun guru yang sedang digunakan.";
   }catch(e){
