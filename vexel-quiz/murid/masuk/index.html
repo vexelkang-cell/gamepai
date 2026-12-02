@@ -443,6 +443,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   const ROOM_QUESTION_CACHE="vexelQuizRoomQuestions:";
   function getRaceLocalState(code,total,serverProgress){return siputRace.getState(code,total,serverProgress);}
   function saveRaceLocalState(){siputRace.saveState();}
+  function raceProgressCacheKey(code){return siputRace.cacheKey(code);}
   async function syncRaceAnswers(force=false){return siputRace.syncAnswers(force);}
   function renderLiveQuestion(q,index,total){
     const host=$("liveQuizQuestions");
