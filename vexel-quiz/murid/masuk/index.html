@@ -737,7 +737,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const finish=ev=>{
       active.delete(ev.pointerId);if(active.size<2)pinch=null;
       if(active.size===1){const p=[...active.values()][0];drag={x:p.x,y:p.y,px:attackPanX,py:attackPanY};}else drag=null;
-      if(active.size===0){const wasClick=!moved;drag=null;moved=false;if(wasClick&&attackZoom<=1.001&&attackState?.canUse){
+      if(active.size===0){const wasClick=!moved;drag=null;moved=false;if(wasClick&&attackState?.canUse){
         const r=board.getBoundingClientRect(),fit=Math.min(r.width/ATTACK_SIZE,r.height/ATTACK_SIZE),sc=fit*attackZoom,ox=(r.width-ATTACK_SIZE*sc)/2+attackPanX,oy=(r.height-ATTACK_SIZE*sc)/2+attackPanY,x=(ev.clientX-r.left-ox)/sc,y=(ev.clientY-r.top-oy)/sc;
         const pts=attackPoints(attackState.players);let best=-1,dist=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;best=i;}});if(best>=0&&dist<115){const id=attackState.players[best].id;sendAttackPower(id===attackState.viewerId?"defend":"attack",attackState.milestone,id===attackState.viewerId?"":id);}
       }}
