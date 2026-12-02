@@ -244,7 +244,7 @@ body.quiz-playing .option.answer-wrong{
   const loaderMessages=["Jangan main Hp terus, tetap harus ingat waktu","Ingatlah Ibadah","Jangan lupa sarapan ya","Jangan lupa senyum hari ini","Jangan lupa bersyukur","Lagi gabut ya?","Semangat, kamu pasti bisa","Loading dulu, sabarnya jangan ikut buffering ya!","Jangan serius-serius, ini cuma game bukan sidang skripsi.","Yang dicari bukan jodoh, tapi tombol mulai game.","Kalau kalah, tenang... mungkin gamenya yang terlalu jago.","Tarik napas, tahan emosi, jangan lempar HP.","Main boleh, lupa waktu jangan. Nanti dicariin emak!","Otak sedang pemanasan, mohon jangan diganggu.","Skor tinggi itu bonus, senyum jangan sampai minus.","Jangan cuma jago pencet tombol, jago bantu orang juga ya!","Semoga harimu lancar, tidak seperti Wi-Fi tetangga."];
   function showPageLoader(messageText){$("quizLoaderMessage").textContent=messageText||loaderMessages[Math.floor(Math.random()*loaderMessages.length)];$("quizPageLoader").classList.add("show");}
   function hidePageLoader(){$("quizPageLoader").classList.remove("show");}
-  let session = null, roomTimer = null, roomHeartbeatTimer = null, roomRetryTimer = null, listTimer = null, roomSocket = null, busy = false, roomDirectory = [], liveClockTimer = null, raceElapsedTimer = null;
+  let session = null, roomTimer = null, roomHeartbeatTimer = null, roomRetryTimer = null, raceSyncTimer = null, listTimer = null, roomSocket = null, busy = false, roomDirectory = [], liveClockTimer = null, raceElapsedTimer = null;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
@@ -431,7 +431,7 @@ body.quiz-playing .option.answer-wrong{
   const ROOM_QUESTION_CACHE="vexelQuizRoomQuestions:";
   const RACE_PROGRESS_CACHE="vexelQuizRaceProgress:";
   let raceLocalState={code:"",progress:0,correctCount:0,pendingAnswers:[]};
-  let raceSyncTimer=null,raceSyncBusy=false;
+  let raceSyncBusy=false;
   let lastLiveRoomData=null;
   function getRaceLocalState(code,total,serverProgress){
     if(raceLocalState.code!==code){
