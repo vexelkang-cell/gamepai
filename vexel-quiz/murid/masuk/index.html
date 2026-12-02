@@ -274,14 +274,25 @@ body.quiz-playing .option.answer-wrong{
     if(roomTimer)clearInterval(roomTimer);roomTimer=null;
     if(roomHeartbeatTimer)clearInterval(roomHeartbeatTimer);roomHeartbeatTimer=null;
     if(roomRetryTimer)clearInterval(roomRetryTimer);roomRetryTimer=null;
-    if(raceSyncTimer)clearInterval(raceSyncTimer);raceSyncTimer=null;
+    if(raceSyncTimer)clearTimeout(raceSyncTimer);raceSyncTimer=null;
+  }
+  function scheduleRaceSync(){
+    if(raceSyncTimer)clearTimeout(raceSyncTimer);
+    const delay=3500+Math.floor(Math.random()*1501);
+    raceSyncTimer=setTimeout(async()=>{
+      raceSyncTimer=null;
+      if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race"&&document.visibilityState==="visible"){
+        try{await syncRaceAnswers(false);}catch(_){}
+      }
+      if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race")scheduleRaceSync();
+    },delay);
   }
   function startRoomWatchers(){
     stopRoomWatchers();
     roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},12000);
     roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},20000);
     roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},7000);
-    raceSyncTimer=setInterval(()=>{if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race"&&document.visibilityState==="visible")syncRaceAnswers(false).catch(()=>{});},3500);
+    if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race")scheduleRaceSync();
   }
   async function sendRoomHeartbeat(){
     if(!session||busy)return;
