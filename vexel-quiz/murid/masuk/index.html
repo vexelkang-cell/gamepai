@@ -1060,7 +1060,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   });
 
   const roomShareToken=new URLSearchParams(location.search).get("token")||"";
-  if(roomShareToken){document.body.dataset.joinOnly="true";$("joinCode").closest(".field").style.display="none";$("joinCode").required=false;}
+  if(roomShareToken){document.body.dataset.joinOnly="true";$("joinCode").closest(".field").style.display="none";$("joinCode").required=false;}else{$("joinCode").required=true;}
   $("joinName").value=localStorage.getItem("vexelQuizJoinName")||"";
   $("joinForm").addEventListener("submit",async e=>{
     e.preventDefault();if(busy)return;busy=true;clearMessage($("homeMessage"));showPageLoader("Sedang menghubungkan ke room...");
