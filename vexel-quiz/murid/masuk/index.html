@@ -443,6 +443,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   let liveQuizSubmitting=false;
   const LIVE_QUESTION_CACHE="vexelQuizLiveQuestion:";
   const ROOM_QUESTION_CACHE="vexelQuizRoomQuestions:";
+  function roomQuestionCacheKey(){return ROOM_QUESTION_CACHE+String(session?.code||"");}
   function renderLiveQuestion(q,index,total){
     const host=$("liveQuizQuestions");
     if(!host||!q)return;
