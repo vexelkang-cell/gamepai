@@ -534,7 +534,6 @@ body.quiz-playing .option.answer-wrong{
     siputGameReady.then(game=>{if(game&&lastLiveRoomData===data)game.render(data);});
   }
   function updateRaceElapsedClock(room){
-  function updateRaceElapsedClock(room){
     const status=String(room?.status||"waiting"),code=String(room?.code||session?.code||"");
     const key="vexelQuizRaceStartedAt:"+code;
     const display=$("raceElapsed");
