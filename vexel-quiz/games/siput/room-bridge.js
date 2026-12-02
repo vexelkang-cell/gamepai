@@ -41,6 +41,12 @@ export function createSiputRoomBridge({
     answerHandler=createSiputAnswerHandler({getSession,getRoomData,getRoomQuestionCacheKey:getQuestionCacheKey,getRaceLocalState:(code,total,progress)=>race.getState(code,total,progress),saveRaceLocalState:()=>race.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{const latest=getRoomData();if(latest)requestAnimationFrame(()=>renderTrack(latest));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs,syncAnswers:force=>race.syncAnswers(force),setSubmitting});
     return answerHandler;
   });
+  function isRaceData(data){
+    return data?.room?.gameMode==="race"||data?.gameMode==="race";
+  }
+  function startSync(){
+    if(getSession()?.role==="player"&&isRaceRoom())race.scheduleSync();
+  }
   function resultGrade(data,fallback){
     if(data?.room?.gameMode!=="race")return fallback;
     const mine=(data.players||[]).find(player=>String(player.id)===String(data.viewerPlayerId));
@@ -67,5 +73,5 @@ export function createSiputRoomBridge({
     return Object.freeze({index:local.progress,total,question,waitingForSync});
   }
   async function submitAnswer(selected){await answerReady;return answerHandler.submit(selected);}
-  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,resultGrade,clearRaceCache,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
+  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,isRaceData,startSync,resultGrade,clearRaceCache,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
 }
