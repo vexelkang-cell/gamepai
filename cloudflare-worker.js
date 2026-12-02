@@ -1647,11 +1647,11 @@ export default {
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
           const questionOrderMode=setting?.questionOrder==="random"?"random":"ordered";
           room.questionOrder=questionOrderMode;
-          const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
+          const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=allQuestions.length?Math.round(correctCount*100/allQuestions.length):0;
-            const score=room.gameMode==="attack"?Math.max(0,correctCount*10-Number(p.attackPenalty||0)):baseScore;
+            const score=room.gameMode==="attack"?Math.max(0,Number(p.gameScore??p.score??0)):baseScore;
             return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=allQuestions.length,score};
           });
           const studentCount=people.filter(p=>p.role==="player").length;
@@ -1711,11 +1711,11 @@ export default {
           }
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId||"").first();
           const questionCount=JSON.parse(pack?.questions_json||"[]").length;
-          const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
+          const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const players=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=questionCount?Math.round(correctCount*100/questionCount):0;
-            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,correctCount*10-Number(p.attackPenalty||0))};
+            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,Number(p.gameScore??p.score??0))};
           });
           const me=players.find(p=>p.id===viewer.id);
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
@@ -1763,7 +1763,7 @@ export default {
           await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
           await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
           await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
-          const member=await env.DB.prepare("SELECT p.id,p.role,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
           if(member.status!=="started"||member.submittedAt)return response({error:"Kuis sudah selesai untuk akun ini."},409,origin);
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
@@ -1793,12 +1793,7 @@ export default {
           if(nextProgress>=all.length){
             const correctTotal=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,member.id).first();
             score=Math.round(Number(correctTotal?.total||0)*100/all.length);
-            if(member.gameMode==="attack"){
-              const hits=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first();
-              score=Math.max(0,score-Number(hits?.total||0)*10);
-            }
-            const hitRows=member.gameMode==="attack"?await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first():null;
-            const gameScore=member.gameMode==="attack"?Math.max(0,Number(correctTotal?.total||0)*10-Number(hitRows?.total||0)*10):score;
+            const gameScore=member.gameMode==="attack"?Math.max(0,Number(member.gameScore??member.score??0)):score;
             score=gameScore;
             await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=?").bind(now,gameScore,gameScore,now,member.id).run();
             // Baca ulang dari D1: jangan pernah mengirim status selesai sebelum nilai
@@ -1839,7 +1834,7 @@ export default {
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const type=String(body.powerType||"");
           const targetId=String(body.targetId||"").slice(0,100);
-          const member=await env.DB.prepare("SELECT p.id,p.role,p.submitted_at AS submittedAt,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Hanya murid di dalam room yang dapat memakai kekuatan."},403,origin);
           if(member.gameMode!=="attack")return response({error:"Kekuatan ini hanya tersedia pada mode Serang & Bertahan."},409,origin);
           if(member.status!=="started"&&!(member.status==="completed"&&member.submittedAt))return response({error:"Permainan belum dimulai atau sudah selesai."},409,origin);
@@ -1858,9 +1853,12 @@ export default {
             target=await env.DB.prepare("SELECT id FROM quiz_room_players WHERE id=? AND room_code=? AND role='player'").bind(targetId,code).first();
             if(!target)return response({error:"Pemain sasaran tidak ditemukan."},404,origin);
           }
+          const submittedGameScore=Number(body.gameScore);
+          if(!Number.isSafeInteger(submittedGameScore)||submittedGameScore<0||submittedGameScore>1000000)return response({error:"Score permainan tidak valid."},400,origin);
           const now=new Date().toISOString();
           const choice=await env.DB.prepare("INSERT INTO quiz_attack_choices(room_code,player_id,milestone,power_type,target_id,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(room_code,player_id,milestone) DO NOTHING").bind(code,member.id,milestone,type,type==="attack"?targetId:null,now).run();
           if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
+          await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
           if(type==="defend"){
             await env.DB.prepare("INSERT INTO quiz_attack_state(room_code,player_id,shields) VALUES(?,?,1) ON CONFLICT(room_code,player_id) DO UPDATE SET shields=shields+1").bind(code,member.id).run();
           }else{
@@ -1868,17 +1866,11 @@ export default {
             const blocked=!!consumed.meta?.changes;
             await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind("qe_"+randomString(12),code,member.id,targetId,milestone,blocked?"blocked":"hit",now).run();
             if(!blocked){
-              const targetDone=await env.DB.prepare("SELECT submitted_at AS submittedAt FROM quiz_room_players WHERE id=? AND room_code=?").bind(targetId,code).first();
-              if(targetDone?.submittedAt){
-                const targetCorrect=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=? AND is_correct=1").bind(code,targetId).first();
-                const targetHits=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,targetId).first();
-                const updatedScore=Math.max(0,Math.round(Number(targetCorrect?.total||0)*100/Math.max(1,questions.length))-Number(targetHits?.total||0)*10);
-                await env.DB.prepare("UPDATE quiz_room_players SET score=? WHERE id=? AND room_code=?").bind(updatedScore,targetId,code).run();
-              }
+              await env.DB.prepare("UPDATE quiz_room_players SET score=MAX(0,COALESCE(game_score,score,0)-10),game_score=MAX(0,COALESCE(game_score,score,0)-10) WHERE id=? AND room_code=?").bind(targetId,code).run();
             }
           }
           await notifyQuizRoom(env,code,"power_action");
-          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null},200,origin);
+          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore},200,origin);
         }
         if (pathname === "/quiz/start" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
