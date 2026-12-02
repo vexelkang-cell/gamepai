@@ -1765,10 +1765,14 @@ export default {
           const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
           if(member.gameMode!=="race")return response({error:"Sinkronisasi ini hanya untuk Balapan Siput."},400,origin);
-          if(member.status!=="started"||member.submittedAt)return response({error:"Balapan sudah selesai untuk akun ini."},409,origin);
+          if(member.status!=="started"&&!member.submittedAt)return response({error:"Balapan sudah selesai untuk akun ini."},409,origin);
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
           const all=JSON.parse(pack?.questions_json||"[]");
           if(!all.length)return response({error:"Paket soal tidak ditemukan."},404,origin);
+          if(member.submittedAt){
+            const saved=await env.DB.prepare("SELECT COUNT(*) AS answered,SUM(is_correct) AS correct FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
+            return response({success:true,saved:true,progress:Number(saved?.answered||0),total:all.length,completed:true,score:Number(member.score??member.gameScore??0),correctCount:Number(saved?.correct||0),roomCompleted:member.status==="completed"},200,origin);
+          }
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
           const mode=setting?.questionOrder==="random"?"random":"ordered";
