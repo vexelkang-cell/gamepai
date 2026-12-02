@@ -261,7 +261,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
  <p class="sub">Masukkan nama lengkap dan kode room dari guru, lalu tekan MULAI untuk masuk ke permainan.</p>
  <form id="joinForm">
   <div class="field"><label for="joinName">Nama lengkap</label><input id="joinName" type="text" maxlength="60" minlength="3" placeholder="Contoh: Ahmad Fadli Ramadhan" autocomplete="name" required></div>
-  <div class="field"><label for="joinCode">Kode room</label><input id="joinCode" type="text" maxlength="6" placeholder="Masukkan 6 digit kode room" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" required></div>
+  <div class="field"><label for="joinCode">Kode room</label><input id="joinCode" type="text" maxlength="6" placeholder="Masukkan 6 digit kode room" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"></div>
   <button class="btn full" type="submit">MULAI</button>
  </form>
 </section>
@@ -1059,10 +1059,12 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     finally{busy=false;$("saveQuizBank").disabled=false;}
   });
 
+  const roomShareToken=new URLSearchParams(location.search).get("token")||"";
+  if(roomShareToken){document.body.dataset.joinOnly="true";$("joinCode").closest(".field").style.display="none";$("joinCode").required=false;}
   $("joinName").value=localStorage.getItem("vexelQuizJoinName")||"";
   $("joinForm").addEventListener("submit",async e=>{
     e.preventDefault();if(busy)return;busy=true;clearMessage($("homeMessage"));showPageLoader("Sedang menghubungkan ke room...");
-    try{const fullName=$("joinName").value.trim();localStorage.setItem("vexelQuizJoinName",fullName);$("assignmentStudentName").value=fullName;localStorage.setItem("vexelQuizStudentName",fullName);const data=await api("/quiz/join",{method:"POST",accountAuth:true,body:JSON.stringify({playerName:fullName,code:$("joinCode").value.trim()})});enterRoom(data);}
+    try{const fullName=$("joinName").value.trim();localStorage.setItem("vexelQuizJoinName",fullName);$("assignmentStudentName").value=fullName;localStorage.setItem("vexelQuizStudentName",fullName);const data=await api("/quiz/join",{method:"POST",accountAuth:true,body:JSON.stringify({playerName:fullName,code:$("joinCode").value.trim(),shareToken:roomShareToken})});enterRoom(data);}
     catch(err){message($("homeMessage"),err.message);}
     finally{busy=false;hidePageLoader();}
   });
