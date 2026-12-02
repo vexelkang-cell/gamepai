@@ -4,5 +4,5 @@ export default Object.freeze({
   title: "Balapan Siput",
   icon: "🐌",
   description: "Siput berlomba menuju garis finis",
-  runtime: "legacy-room"
+  runtime: "module"
 });
