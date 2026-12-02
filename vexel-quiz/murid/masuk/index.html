@@ -796,7 +796,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       const completedGrade=room.gameMode==="race"
         ?serverGrade
         :(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/totalQuestions));
-      try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(roomQuestionCacheKey());sessionStorage.removeItem(siputRace.cacheKey(session.code));}catch(_){}
+      try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(roomQuestionCacheKey());sessionStorage.removeItem(siputBridge.raceCacheKey(session.code));}catch(_){}
       renderQuizFinish(completedGrade,"Pengerjaanmu selesai",data.myGameScore??Number(data.myScore||0),!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
       $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
       return;
@@ -814,7 +814,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       if(Array.isArray(cached)&&cached[index])q=cached[index];
     }catch(_){}
     if(room.gameMode==="race"){
-      const local=siputRace.getState(String(session.code||""),total,Number(data.myProgress||0));
+      const local=siputBridge.getRaceState(String(session.code||""),total,Number(data.myProgress||0));
       index=local.progress;
       if(index>=total){
         $("liveQuizQuestions").innerHTML='<div class="empty">🏁 Menyelesaikan balapan dan menyinkronkan jawaban terakhir...</div>';
