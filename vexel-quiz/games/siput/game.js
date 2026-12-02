@@ -55,10 +55,8 @@ export function createSiputGame({root,getSession,getRaceLocalState,updateElapsed
         answered=Math.max(answered,Math.min(total,raceLocalState.progress));
         correct=Math.max(correct,Math.min(total,raceLocalState.correctCount));
       }
-      // Siput maju untuk setiap soal yang dijawab, bukan hanya jawaban benar.
-      // Jawaban benar tetap dihitung terpisah untuk nilai ujian di server.
-      const finished=answered>=total;
-      const pct=finished?100:Math.min(87,(answered/total)*87);
+      const finished=answered>=total,won=finished&&correct===total;
+      const pct=won?100:Math.min(87,(correct/total)*87);
       const targetX=Math.max(0,Math.min(maxX,(pct/100)*maxX));
       runner.classList.toggle("is-me",me);
       runner.style.zIndex=String(10+i);
