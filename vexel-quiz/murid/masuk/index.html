@@ -687,6 +687,27 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     state.total=Math.max(0,Number(total||0));return state;
   }
   function saveExamLocalState(code,state){try{sessionStorage.setItem(EXAM_LOCAL_KEY+code,JSON.stringify({correct:state.correct,answered:state.answered,total:state.total,resultSubmitted:!!state.resultSubmitted}));}catch(_){}}
+  const GAME_SCORE_LOCAL_KEY="vexelQuizGameScore:";
+  function getLocalGameScore(code,serverScore=0){
+    try{const saved=JSON.parse(sessionStorage.getItem(GAME_SCORE_LOCAL_KEY+code)||"null");if(saved&&Number.isFinite(Number(saved.score)))return {score:Math.max(0,Number(saved.score)),answered:Array.isArray(saved.answered)?saved.answered:[],hitEvents:Array.isArray(saved.hitEvents)?saved.hitEvents:[]};}catch(_){}
+    return {score:Math.max(0,Number(serverScore)||0),answered:[],hitEvents:[]};
+  }
+  function saveLocalGameScore(code,state){try{sessionStorage.setItem(GAME_SCORE_LOCAL_KEY+code,JSON.stringify(state));}catch(_){}}
+  function updateMyLocalGameScore(code,state){
+    if(attackState){const mine=attackState.players.find(p=>String(p.id)===String(attackState.viewerId));if(mine)mine.score=state.score;}
+    const scoreNode=$("attackMyScore");if(scoreNode)scoreNode.textContent="⭐ SKOR "+state.score;
+    drawAttackArena();
+  }
+  function applyLocalGameAnswer(code,index,isCorrect){
+    const state=getLocalGameScore(code,0);if(state.answered.includes(Number(index)))return state;
+    state.answered.push(Number(index));if(isCorrect)state.score+=10;
+    saveLocalGameScore(code,state);updateMyLocalGameScore(code,state);return state;
+  }
+  function applyLocalGameHit(code,eventId){
+    const state=getLocalGameScore(code,0);if(state.hitEvents.includes(String(eventId)))return state;
+    state.hitEvents.push(String(eventId));if(state.hitEvents.length>200)state.hitEvents=state.hitEvents.slice(-200);
+    state.score=Math.max(0,state.score-10);saveLocalGameScore(code,state);updateMyLocalGameScore(code,state);return state;
+  }
   function renderQuizFinish(examScore,subtitle,gameScore=0,resultSubmitted=false){
     if(raceElapsedTimer)clearInterval(raceElapsedTimer);raceElapsedTimer=null;
     const roomCode=String(session?.code||""),startedKey="vexelQuizRaceStartedAt:"+roomCode,finishedKey="vexelQuizRaceFinishedAt:"+roomCode;
@@ -783,7 +804,8 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     clampPan();
   }
   async function sendAttackPower(powerType,milestone,targetId=""){
-    try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshAttackArena();}
+    const localScore=getLocalGameScore(session.code,0).score;
+    try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId,gameScore:localScore})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshAttackArena();}
     catch(error){$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";await refreshAttackArena();}
   }
   let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null,attackArenaRefreshQueued=false;
@@ -829,7 +851,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(!event||!attackState)return;
     const players=attackState.players||[],blocked=event.eventType==="blocked";
     const fromIndex=players.findIndex(p=>p.id===event.actorId),toIndex=players.findIndex(p=>p.id===event.targetId),points=attackPoints(players);
-    if(!blocked&&toIndex>=0){players[toIndex].score=Math.max(0,Number(players[toIndex].score||0)-10);}
+    if(!blocked&&toIndex>=0){if(String(event.targetId)===String(attackState.viewerId)){const local=applyLocalGameHit(session.code,event.id);players[toIndex].score=local.score;}else{players[toIndex].score=Math.max(0,Number(players[toIndex].score||0)-10);}}
     attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};
     $("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';
     const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
@@ -849,7 +871,9 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
     const myPlayer=players.find(p=>String(p.id)===String(data.viewerPlayerId));
-    $("attackMyScore").textContent="⭐ SKOR "+Math.max(0,Number(myPlayer?.score||0));
+    const localScore=getLocalGameScore(session.code,Number(myPlayer?.score||0));
+    if(myPlayer)myPlayer.score=localScore.score;
+    $("attackMyScore").textContent="⭐ SKOR "+localScore.score;
     if(events.length){events.forEach(event=>{
       const eventAt=String(event.createdAt||"");
       const isAfter=!lastAttackEventAt||eventAt>lastAttackEventAt||(eventAt===lastAttackEventAt&&String(event.id)>lastAttackEventId);
@@ -965,6 +989,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         }
       }catch(_){}
     }
+    if(dataRoomGameMode==="attack"&&localExamAnswer){applyLocalGameAnswer(session.code,localExamAnswer.index,localExamAnswer.isCorrect);}
     if(!localRaceAnswer){
       $("liveQuizResult").textContent="Mengirim jawaban...";
       $("liveQuizResult").className="message show ok";
