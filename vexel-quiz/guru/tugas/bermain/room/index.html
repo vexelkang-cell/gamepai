@@ -160,6 +160,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
 <section class="lobby-panel" id="lobbyPanel">
  <div class="lobby-head"><div><div class="eyebrow">WAITING ROOM</div><h2 id="lobbyTitle" style="margin:6px 0 2px">Ruang Tunggu</h2></div><span class="lobby-status" id="lobbyStatus">MENUNGGU</span></div>
  <div class="code-box"><div><div class="eyebrow">KODE ROOM</div><strong id="roomCodeText">------</strong></div><button class="btn secondary" id="copyCode" type="button">SALIN</button></div>
+ <div class="card" style="margin-top:12px;padding:14px"><div class="eyebrow">🔗 LINK KHUSUS MURID</div><div id="shareLinkText" style="overflow-wrap:anywhere;margin:8px 0;color:#9fcaff;font-size:13px">Memuat link permainan...</div><button class="btn secondary" id="copyShareLink" type="button" style="width:100%">SALIN LINK PERMAINAN</button><p class="selected-meta" style="margin:8px 0 0">Bagikan link ini. Murid cukup membuka link dan mengisi nama.</p></div>
  <div class="section-head"><div><div class="eyebrow">PESERTA BERGABUNG</div><h2 id="playerCount">Peserta (0/40)</h2></div></div>
  <div class="players" id="playersList"></div>
 <div id="liveTimer" class="started" style="display:none"></div>
@@ -413,6 +414,10 @@ function renderLobby(data){
  const scheduledAt=room.scheduledAt?new Date(room.scheduledAt):null;
  const waitingForSchedule=!!(scheduledAt&&scheduledAt.getTime()>Date.now());
  $("roomCodeText").textContent=room.code;
+ const shareUrl=lobbySession?.shareToken?new URL("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(lobbySession.shareToken),location.origin).toString():"";
+ $("shareLinkText").textContent=shareUrl||"Link khusus tidak tersedia untuk room lama. Buat room baru untuk mendapatkan link unik.";
+ $("copyShareLink").disabled=!shareUrl;
+ $("copyShareLink").dataset.url=shareUrl;
  const participants=players.filter(p=>p.role!=="host");
  $("playerCount").textContent="Peserta ("+participants.length+"/40)";
  const started=room.status!=="waiting";
@@ -450,6 +455,10 @@ function leaveLobbyView(showMessage=true){
  $("lobbyPanel").style.display="none";$("selectedSection").style.display="";
  if(showMessage){$("assignmentMessage").textContent="Kamu telah keluar dari room. Paket soal masih bisa digunakan untuk membuat room baru.";$("assignmentMessage").classList.remove("hidden")}
 }
+$("copyShareLink").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("copyShareLink").dataset.url||"");$("copyShareLink").textContent="LINK TERSALIN";setTimeout(()=>$("copyShareLink").textContent="SALIN LINK PERMAINAN",1600)}
+ catch{lobbyMsg("Salin link ini: "+$("shareLinkText").textContent,true)}
+});
 $("copyCode").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("roomCodeText").textContent);$("copyCode").textContent="TERSALIN";setTimeout(()=>$("copyCode").textContent="SALIN",1500)}
  catch{lobbyMsg("Kode room: "+$("roomCodeText").textContent,true)}
