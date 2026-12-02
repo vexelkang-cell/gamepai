@@ -64,5 +64,5 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
     },delay);
   }
   function stopSync(){if(syncTimer)clearTimeout(syncTimer);syncTimer=null;}
-  return Object.freeze({get state(){return state;},getState,saveState,reset,syncAnswers,scheduleSync,stopSync});
+  return Object.freeze({get state(){return state;},cacheKey,getState,saveState,reset,syncAnswers,scheduleSync,stopSync});
 }
