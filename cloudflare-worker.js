@@ -1647,14 +1647,11 @@ export default {
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
           const questionOrderMode=setting?.questionOrder==="random"?"random":"ordered";
           room.questionOrder=questionOrderMode;
-          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
-          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
-          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=allQuestions.length?Math.round(correctCount*100/allQuestions.length):0;
-            const score=room.gameMode==="attack"?Math.max(0,baseScore-Number(p.attackPenalty||0)):baseScore;
+            const score=room.gameMode==="attack"?Math.max(0,100-Number(p.attackPenalty||0)):baseScore;
             return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=allQuestions.length,score};
           });
           const studentCount=people.filter(p=>p.role==="player").length;
@@ -1802,6 +1799,7 @@ export default {
             }
             const hitRows=member.gameMode==="attack"?await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first():null;
             const gameScore=member.gameMode==="attack"?Math.max(0,100-Number(hitRows?.total||0)*10):score;
+            score=gameScore;
             await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=?").bind(now,gameScore,gameScore,now,member.id).run();
             // Baca ulang dari D1: jangan pernah mengirim status selesai sebelum nilai
             // dan submitted_at benar-benar dapat dibaca kembali dari penyimpanan.
