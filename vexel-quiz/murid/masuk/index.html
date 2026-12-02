@@ -744,6 +744,12 @@ body.quiz-playing .option.answer-wrong{
     const finishClock=new Date(finishedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
     const elapsed=startedAt?Math.max(0,finishedAt-startedAt):0;
     const elapsedLabel=String(Math.floor(elapsed/60000)).padStart(2,"0")+":"+String(Math.floor((elapsed%60000)/1000)).padStart(2,"0");
+    if(window.__vexelQuizCurrentGameMode==="race"){
+      $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>HEBAT! KAMU FINISH!</h2><p>Semua jawabanmu sudah diterima dan disimpan server.</p><div class="finish-score">NILAI '+Number(examScore)+'</div><p class="finish-time">🕒 Selesai pukul <strong>'+finishClock+'</strong> • Durasi <strong>'+elapsedLabel+'</strong></p><p class="finish-confirm">✓ TERVERIFIKASI SERVER • '+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p><span class="finish-snail">🐌</span></div>';
+      $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
+      $("liveQuizResult").className="message show ok";
+      return;
+    }
     const grade=Math.max(0,Math.min(100,Number(examScore)||0));
     $("liveQuizQuestions").innerHTML='<div class="question quiz-finish-celebration" role="status" aria-live="polite"><span class="finish-trophy">🏆</span><h2>SELESAI!</h2><p>Semua soal sudah kamu kerjakan.</p><div class="finish-score">NILAI UJIAN '+grade+'</div><div class="finish-score">SKOR PERMAINAN '+Math.max(0,Number(gameScore)||0)+'</div><p class="finish-time">🕒 Selesai pukul <strong>'+finishClock+'</strong> • Durasi <strong>'+elapsedLabel+'</strong></p><p class="finish-confirm">'+escapeText(subtitle||"Pengerjaan berhasil diselesaikan")+'</p>'+(resultSubmitted?'<p class="finish-confirm">✓ NILAI SUDAH DIKIRIM KE SERVER</p>':'<button type="button" id="submitExamGrade" class="primary" style="width:100%;margin-top:16px">KIRIM NILAI KE SERVER</button>')+'<span class="finish-snail">🏅</span></div>';
     $("liveQuizResult").textContent=resultSubmitted?"Nilai ujian sudah tersimpan di server. Skor permainan tetap terpisah.":"Nilai ujian dihitung di perangkat ini. Tekan tombol untuk mengirimkannya ke server.";
@@ -1021,11 +1027,13 @@ body.quiz-playing .option.answer-wrong{
     const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
     let localRaceAnswer=null;
     let localExamAnswer=null;
-    try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
-      const currentIndex=Number(session.currentQuestionIndex??lastLiveRoomData?.myProgress??0);
-      const currentQuestion=Array.isArray(cached)?cached[currentIndex]:null;
-      if(currentQuestion&&Number.isInteger(Number(currentQuestion.correct)))localExamAnswer={index:currentIndex,isCorrect:Number(selected.value)===Number(currentQuestion.correct)};
-    }catch(_){}
+    if(dataRoomGameMode!=="race"){
+      try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
+        const currentIndex=Number(session.currentQuestionIndex??lastLiveRoomData?.myProgress??0);
+        const currentQuestion=Array.isArray(cached)?cached[currentIndex]:null;
+        if(currentQuestion&&Number.isInteger(Number(currentQuestion.correct)))localExamAnswer={index:currentIndex,isCorrect:Number(selected.value)===Number(currentQuestion.correct)};
+      }catch(_){}
+    }
     if(dataRoomGameMode==="race"){
       try{
         const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
@@ -1037,7 +1045,8 @@ body.quiz-playing .option.answer-wrong{
           local.progress=Math.min(Number(lastLiveRoomData?.questionCount||cached.length),local.progress+1);
           if(isCorrect)local.correctCount++;
           saveRaceLocalState();
-          $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
+          $("liveQuizResult").textContent=isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ Belum tepat. Siput tetap di posisinya.";
+          $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
           if(lastLiveRoomData)renderRaceTrack(lastLiveRoomData);
         }
       }catch(_){}
