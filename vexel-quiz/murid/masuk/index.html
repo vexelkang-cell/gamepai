@@ -908,7 +908,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   }
   let siputAnswerHandler=null;
   const siputAnswerHandlerReady=import("/vexel-quiz/games/siput/game.js").then(({createSiputAnswerHandler})=>{
-    siputAnswerHandler=createSiputAnswerHandler({getSession:()=>session,getRoomData:()=>lastLiveRoomData,getRoomQuestionCacheKey:roomQuestionCacheKey,getRaceLocalState,saveRaceLocalState,saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs:()=> $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),getSelectedOption:()=>selected, syncAnswers:force=>syncRaceAnswers(force),setSubmitting:value=>{liveQuizSubmitting=value;}});
+    siputAnswerHandler=createSiputAnswerHandler({getSession:()=>session,getRoomData:()=>lastLiveRoomData,getRoomQuestionCacheKey:roomQuestionCacheKey,getRaceLocalState,saveRaceLocalState,saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs:()=> $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'), syncAnswers:force=>syncRaceAnswers(force),setSubmitting:value=>{liveQuizSubmitting=value;}});
     return siputAnswerHandler;
   });
   async function submitLiveQuiz(){
@@ -919,6 +919,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=true);
     const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
     if(dataRoomGameMode==="race"){
+      await siputAnswerHandlerReady;
       await siputAnswerHandler.submit(selected);
       return;
     }
