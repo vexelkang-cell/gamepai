@@ -1715,7 +1715,7 @@ export default {
           const players=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=questionCount?Math.round(correctCount*100/questionCount):0;
-            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,baseScore-Number(p.attackPenalty||0))};
+            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,100-Number(p.attackPenalty||0))};
           });
           const me=players.find(p=>p.id===viewer.id);
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
