@@ -256,7 +256,21 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   let lastLiveRoomData = window.lastLiveRoomData;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
-  const siputRace = createSiputRaceController({getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom()});
+  let raceSaveProgressTimer=null,raceSaveProgress=0;
+  function showRaceSaveProgress(){
+    if(raceSaveProgressTimer)return;
+    raceSaveProgress=0;
+    const paint=()=>{$("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #8bdbbd;border-radius:16px;background:linear-gradient(135deg,#effff7,#f0f7ff);color:#174b3b;text-align:center"><div style="font-size:30px">🐌💨</div><strong>Siput sedang mengirim hasil...</strong><div style="height:13px;margin:12px 0 6px;background:#d7e9e2;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+raceSaveProgress+'%;background:linear-gradient(90deg,#48c78e,#72c9f4);border-radius:99px;transition:width .35s"></div></div><strong>'+raceSaveProgress+'%</strong><div style="font-size:12px;margin-top:5px">Tunggu sebentar, hasilmu sedang diamankan server 🏁</div></div>';$("liveQuizResult").className="message show";};
+    paint();
+    raceSaveProgressTimer=setInterval(()=>{raceSaveProgress=Math.min(90,raceSaveProgress+Math.max(1,Math.ceil((90-raceSaveProgress)/12)));paint();},450);
+  }
+  function confirmRaceSaveProgress(){
+    if(raceSaveProgressTimer){clearInterval(raceSaveProgressTimer);raceSaveProgressTimer=null;}
+    raceSaveProgress=100;
+    $("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #8bdbbd;border-radius:16px;background:#effff7;color:#174b3b;text-align:center"><div style="font-size:34px">🐌🎉</div><strong>100% • Berhasil!</strong><div style="margin-top:5px">Hasilmu sudah diterima dan disimpan server.</div></div>';
+    $("liveQuizResult").className="message show ok";
+  }
+  const siputRace = createSiputRaceController({getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),onSyncStarted:showRaceSaveProgress,onServerConfirmed:confirmRaceSaveProgress});
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
   try { localStorage.removeItem(STORE); } catch {}
   function message(el,text,type="error"){el.textContent=text;el.className="message show "+type;}
