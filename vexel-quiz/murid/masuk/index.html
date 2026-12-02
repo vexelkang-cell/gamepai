@@ -282,15 +282,21 @@ body.quiz-playing .option.answer-wrong::after{
     if(roomRetryTimer)clearInterval(roomRetryTimer);roomRetryTimer=null;
     if(raceSyncTimer)clearTimeout(raceSyncTimer);raceSyncTimer=null;
   }
+  function isRaceRoom(){
+    return window.__vexelQuizCurrentGameMode==="race"||lastLiveRoomData?.room?.gameMode==="race";
+  }
   function scheduleRaceSync(){
     if(raceSyncTimer)clearTimeout(raceSyncTimer);
     const delay=3500+Math.floor(Math.random()*1501);
     raceSyncTimer=setTimeout(async()=>{
       raceSyncTimer=null;
-      if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race"&&document.visibilityState==="visible"){
-        try{await syncRaceAnswers(false);}catch(_){}
+      // Timer tetap berjalan selama sesi murid aktif, termasuk saat data room
+      // pertama belum selesai dimuat. Ini mencegah sinkronisasi mati permanen.
+      if(session?.role==="player"&&document.visibilityState==="visible"&&isRaceRoom()){
+        try{await syncRaceAnswers(false);}
+        catch(error){console.warn("[VEXEL SIPUT] Sinkronisasi tertunda; antrean jawaban tetap disimpan.",error);}
       }
-      if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race")scheduleRaceSync();
+      if(session?.role==="player")scheduleRaceSync();
     },delay);
   }
   function startRoomWatchers(){
@@ -298,7 +304,7 @@ body.quiz-playing .option.answer-wrong::after{
     roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},12000);
     roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},20000);
     roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},7000);
-    if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="race")scheduleRaceSync();
+    if(session?.role==="player")scheduleRaceSync();
   }
   async function sendRoomHeartbeat(){
     if(!session||busy)return;
@@ -476,7 +482,7 @@ body.quiz-playing .option.answer-wrong::after{
     try{sessionStorage.setItem(raceProgressCacheKey(raceLocalState.code),JSON.stringify(raceLocalState));}catch(_){}
   }
   async function syncRaceAnswers(force=false){
-    if(raceSyncBusy||!session?.code||window.__vexelQuizCurrentGameMode!=="race")return null;
+    if(raceSyncBusy||!session?.code||!isRaceRoom())return null;
     const state=getRaceLocalState(String(session.code),Number(lastLiveRoomData?.questionCount||0),Number(lastLiveRoomData?.myProgress||0));
     if(!state.pendingAnswers.length)return null;
     if(!force&&state.pendingAnswers.length<1)return null;
