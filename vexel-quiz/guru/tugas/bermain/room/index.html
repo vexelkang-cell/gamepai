@@ -420,7 +420,7 @@ function renderLobby(data){
  const scheduledAt=room.scheduledAt?new Date(room.scheduledAt):null;
  const waitingForSchedule=!!(scheduledAt&&scheduledAt.getTime()>Date.now());
  $("roomCodeText").textContent=room.code;
- const shareUrl=lobbySession?.shareToken?new URL("/vexel-quiz/guru/tugas/bermain/room/?token="+encodeURIComponent(lobbySession.shareToken),location.origin).toString():"";
+ const shareUrl=lobbySession?.shareToken?new URL("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(lobbySession.shareToken),"https://vexelgamepai.pages.dev").toString():"";
  $("shareLinkText").textContent=shareUrl||"Link khusus tidak tersedia untuk room lama. Buat room baru untuk mendapatkan link unik.";
  $("copyShareLink").disabled=!shareUrl;
  $("copyShareLink").dataset.url=shareUrl;
