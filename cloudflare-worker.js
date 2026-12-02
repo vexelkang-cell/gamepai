@@ -1651,7 +1651,7 @@ export default {
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=allQuestions.length?Math.round(correctCount*100/allQuestions.length):0;
-            const score=room.gameMode==="attack"?Math.max(0,100-Number(p.attackPenalty||0)):baseScore;
+            const score=room.gameMode==="attack"?Math.max(0,correctCount*10-Number(p.attackPenalty||0)):baseScore;
             return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=allQuestions.length,score};
           });
           const studentCount=people.filter(p=>p.role==="player").length;
@@ -1715,7 +1715,7 @@ export default {
           const players=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
             const baseScore=questionCount?Math.round(correctCount*100/questionCount):0;
-            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,100-Number(p.attackPenalty||0))};
+            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,correctCount*10-Number(p.attackPenalty||0))};
           });
           const me=players.find(p=>p.id===viewer.id);
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
@@ -1798,7 +1798,7 @@ export default {
               score=Math.max(0,score-Number(hits?.total||0)*10);
             }
             const hitRows=member.gameMode==="attack"?await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first():null;
-            const gameScore=member.gameMode==="attack"?Math.max(0,100-Number(hitRows?.total||0)*10):score;
+            const gameScore=member.gameMode==="attack"?Math.max(0,Number(correctTotal?.total||0)*10-Number(hitRows?.total||0)*10):score;
             score=gameScore;
             await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=?").bind(now,gameScore,gameScore,now,member.id).run();
             // Baca ulang dari D1: jangan pernah mengirim status selesai sebelum nilai
