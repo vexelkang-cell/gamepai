@@ -761,9 +761,6 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
         if(validIncoming)sessionStorage.setItem(key,JSON.stringify(incoming));
       }catch(_){}
     }
-    if(room?.gameMode==="race"&&session?.role==="player"){
-      siputBridge.prepareRaceQuestion(data);
-    }
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputBridge.hideGame();return;}
     $("submitLiveAnswers").style.display="none";
     if(session.role==="player")showFullscreenGate();
