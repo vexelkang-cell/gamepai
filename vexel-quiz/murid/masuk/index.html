@@ -287,7 +287,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     siputBridge.stopSync();
   }
   function isRaceRoom(){
-    return window.__vexelQuizCurrentGameMode==="race"||lastLiveRoomData?.room?.gameMode==="race";
+    return window.__vexelQuizCurrentGameMode==="race"||siputBridge.isRaceData(lastLiveRoomData);
   }
   function startRoomWatchers(){
     stopRoomWatchers();
