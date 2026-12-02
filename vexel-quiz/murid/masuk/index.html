@@ -477,7 +477,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   }
   let liveQuizSubmitting=false;
   const LIVE_QUESTION_CACHE="vexelQuizLiveQuestion:";
-  const RACE_QUESTION_CACHE="vexelQuizRaceQuestions:";
+  const ROOM_QUESTION_CACHE="vexelQuizRoomQuestions:";
   const RACE_PROGRESS_CACHE="vexelQuizRaceProgress:";
   let raceLocalState={code:"",progress:0,correctCount:0};
   let lastLiveRoomData=null;
@@ -772,12 +772,14 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   function renderLiveQuiz(data){
     const panel=$("liveQuizPanel"),progress=$("liveQuizProgress"),room=data.room;
     lastLiveRoomData=data;
-    if(room?.gameMode==="race"&&session?.role==="player"&&Array.isArray(data.raceQuestions)&&data.raceQuestions.length){
+    if(session?.role==="player"&&Array.isArray(data.cachedQuestions)&&data.cachedQuestions.length){
       try{
-        const key=RACE_QUESTION_CACHE+session.code;
+        const key=ROOM_QUESTION_CACHE+session.code;
         const existing=JSON.parse(sessionStorage.getItem(key)||"null");
-        if(!existing||existing.length!==data.raceQuestions.length)sessionStorage.setItem(key,JSON.stringify(data.raceQuestions));
+        if(!existing||existing.length!==data.cachedQuestions.length)sessionStorage.setItem(key,JSON.stringify(data.cachedQuestions));
       }catch(_){}
+    }
+    if(room?.gameMode==="race"&&session?.role==="player"){
       getRaceLocalState(String(session.code||""),Number(data.questionCount||0),Number(data.myProgress||0));
     }
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";$("raceTrack").style.display="none";return;}
@@ -804,11 +806,15 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     let q=data.questions?.[0];
     const total=Number(data.questionCount||0);
     let index=Number(data.myProgress||0);
+    try{
+      const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
+      if(Array.isArray(cached)&&cached[index])q=cached[index];
+    }catch(_){}
     if(room.gameMode==="race"){
       const local=getRaceLocalState(String(session.code||""),total,Number(data.myProgress||0));
       index=local.progress;
       try{
-        const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");
+        const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
         if(Array.isArray(cached)&&cached[index])q=cached[index];
       }catch(_){}
     }
@@ -847,7 +853,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     let localRaceAnswer=null;
     if(dataRoomGameMode==="race"){
       try{
-        const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");
+        const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
         const local=getRaceLocalState(String(session.code||""),Number(lastLiveRoomData?.questionCount||0),Number(lastLiveRoomData?.myProgress||0));
         const q=Array.isArray(cached)?cached[local.progress]:null;
         if(q&&Number.isInteger(Number(q.correct))){
@@ -867,7 +873,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       $("liveQuizResult").className="message show ok";
     }
     try{
-      const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value)})});
+      const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value),useQuestionCache:true})});
       session.currentAnswer=null;
       session.currentQuestionIndex=dataRoomGameMode==="race"&&localRaceAnswer?localRaceAnswer.index+1:Number(result.progress||0);
       saveSession(session);
@@ -877,7 +883,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         else if(Number(result.progress)<Number(result.total)){
           const local=getRaceLocalState(String(session.code||""),Number(result.total||0),Number(result.progress||0));
           let next=null;
-          try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");if(Array.isArray(cached))next=cached[local.progress];}catch(_){}
+          try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");if(Array.isArray(cached))next=cached[local.progress];}catch(_){}
           if(next){
             renderLiveQuestion(next,local.progress,Number(result.total||0));
             $("liveQuizResult").textContent="Jawaban tercatat di server. Lanjutkan perlombaan!";
@@ -888,14 +894,22 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         renderQuizFinish(Number(result.score),"Seluruh soal paket telah tersimpan");
         if(dataRoomGameMode==="attack")await refreshCurrentRoom();
 
-      }else if(result.nextQuestion){
-        const q=result.nextQuestion,index=Number(result.progress),total=Number(result.total||0);
-        // Soal berikutnya sudah ikut dalam respons simpan jawaban; tidak perlu request tambahan.
-        renderLiveQuestion(q,index,total);
-        $("liveQuizResult").textContent="Pilih salah satu jawaban. Soal berikutnya sudah siap.";
-        $("liveQuizResult").className="message";
       }else{
-        await refreshCurrentRoom();
+        const index=Number(result.progress),total=Number(result.total||0);
+        let cachedNext=null;
+        try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");if(Array.isArray(cached))cachedNext=cached[index]||null;}catch(_){}
+        if(cachedNext){
+          renderLiveQuestion(cachedNext,index,total);
+          $("liveQuizResult").textContent="Jawaban sudah diverifikasi server. Soal berikutnya dibuka dari cache perangkat.";
+          $("liveQuizResult").className="message";
+          if(dataRoomGameMode==="attack")await refreshCurrentRoom();
+        }else if(result.nextQuestion){
+          renderLiveQuestion(result.nextQuestion,index,total);
+          $("liveQuizResult").textContent="Jawaban tercatat. Soal berikutnya sudah siap.";
+          $("liveQuizResult").className="message";
+        }else{
+          await refreshCurrentRoom();
+        }
       }
       if(result.roomCompleted)await refreshCurrentRoom();
     }catch(e){
@@ -903,7 +917,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         raceLocalState.progress=localRaceAnswer.index;
         raceLocalState.correctCount=localRaceAnswer.previousCorrectCount;
         saveRaceLocalState();
-        const cached=(()=>{try{return JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");}catch(_){return null;}})();
+        const cached=(()=>{try{return JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");}catch(_){return null;}})();
         if(cached?.[localRaceAnswer.index])renderLiveQuestion(cached[localRaceAnswer.index],localRaceAnswer.index,Number(lastLiveRoomData?.questionCount||cached.length));
         if(lastLiveRoomData)renderRaceTrack(lastLiveRoomData);
         $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=false);
@@ -955,9 +969,9 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       try{
         let roomUrl="/quiz/room?code="+encodeURIComponent(session.code);
         if(session.role==="player"){
-          let hasRaceCache=false;
-          try{const cached=JSON.parse(sessionStorage.getItem(RACE_QUESTION_CACHE+session.code)||"null");hasRaceCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
-          if(!hasRaceCache)roomUrl+="&includeRaceCache=1";
+          let hasQuestionCache=false;
+          try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");hasQuestionCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
+          if(!hasQuestionCache)roomUrl+="&includeQuestionCache=1";
         }
         const data=await api(roomUrl,{auth:true});
         renderRoom(data);clearMessage($("lobbyMessage"));
