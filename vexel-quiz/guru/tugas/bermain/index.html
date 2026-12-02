@@ -131,11 +131,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
     <div class="field"><label for="assignRoom" id="assignTitleLabel">Nama room</label><input id="assignRoom" maxlength="80" required placeholder="Contoh: Kuis PAI Kelas 2"></div>
     <div class="field" id="roomDurationField"><label for="assignDuration">Durasi setiap siswa</label><select id="assignDuration"><option value="5">5 Menit</option><option value="10" selected>10 Menit</option><option value="15">15 Menit</option><option value="30">30 Menit</option><option value="45">45 Menit</option><option value="60">60 Menit</option><option value="custom">Atur sendiri</option></select></div>
     <div class="field hidden" id="customDurationWrap"><label for="assignCustomDuration">Durasi (menit)</label><input id="assignCustomDuration" type="number" min="1" max="240" placeholder="1–240 menit"></div>
-    <div class="field" id="gameTypeField"><label>Mode permainan</label><small class="selected-meta">Pilih jenis permainan untuk kuis ini.</small><div class="game-mode-grid" id="gameModeChoices">
-     <button class="game-mode-btn" type="button" data-game-mode="race" aria-pressed="false"><span class="game-mode-icon">🐌</span><strong>1. Balapan Siput</strong><small>Siput berlomba menuju garis finis</small></button>
-     <button class="game-mode-btn" type="button" data-game-mode="attack" aria-pressed="false"><span class="game-mode-icon">⚔️</span><strong>2. Serang dan Bertahan</strong><small>Strategi menyerang dan bertahan</small></button>
-     <button class="game-mode-btn" type="button" data-game-mode="plane" aria-pressed="false"><span class="game-mode-icon">✈️</span><strong>3. Pesawat Terbang</strong><small>Terbang menuju garis akhir</small></button>
-    </div></div>     <div class="field" id="questionOrderField"><label for="questionOrder">Urutan soal</label><select id="questionOrder"><option value="ordered" selected>Urut — sesuai Bank Soal</option><option value="random">Acak — berbeda untuk setiap murid</option></select><small class="selected-meta">Jika memilih acak, urutan soal dan pilihan jawaban diacak dan disimpan untuk setiap murid.</small></div>
+    <div class="field" id="gameTypeField"><label>Mode permainan</label><small class="selected-meta">Pilih jenis permainan untuk kuis ini.</small><div class="game-mode-grid" id="gameModeChoices"><div class="selected-meta" id="gameModeLoading">Memuat daftar game...</div></div></div>     <div class="field" id="questionOrderField"><label for="questionOrder">Urutan soal</label><select id="questionOrder"><option value="ordered" selected>Urut — sesuai Bank Soal</option><option value="random">Acak — berbeda untuk setiap murid</option></select><small class="selected-meta">Jika memilih acak, urutan soal dan pilihan jawaban diacak dan disimpan untuk setiap murid.</small></div>
 
     <div class="field"><label for="assignSchedule">Jadwalkan tugas</label><select id="assignSchedule"><option value="now" selected>Kerjakan sekarang</option><option value="later">Kerjakan nanti</option></select></div>
     <div class="field hidden" id="scheduleTimeWrap"><label for="assignStartAt">Waktu mulai tugas</label><input id="assignStartAt" type="datetime-local"></div>
@@ -254,15 +250,32 @@ function updateAssignmentMode(){
  $("customDurationWrap").classList.toggle("hidden",!independent||$("assignDuration").value!=="custom");
 }
 let selectedGameMode="";
-$("gameModeChoices").querySelectorAll("[data-game-mode]").forEach(button=>{
- button.addEventListener("click",()=>{
-  selectedGameMode=button.dataset.gameMode;
-  $("gameModeChoices").querySelectorAll("[data-game-mode]").forEach(item=>{
-   const active=item===button;
-   item.classList.toggle("selected",active);
-   item.setAttribute("aria-pressed",active?"true":"false");
+import("/vexel-quiz/games/registry.js").then(({GAME_REGISTRY})=>{
+ const choices=$("gameModeChoices");
+ choices.innerHTML="";
+ GAME_REGISTRY.forEach((game,index)=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="game-mode-btn";
+  button.dataset.gameMode=game.id;
+  button.setAttribute("aria-pressed","false");
+  const icon=document.createElement("span");icon.className="game-mode-icon";icon.textContent=game.icon;
+  const title=document.createElement("strong");title.textContent=(index+1)+". "+game.title;
+  const description=document.createElement("small");description.textContent=game.description;
+  button.append(icon,title,description);
+  button.addEventListener("click",()=>{
+   selectedGameMode=game.id;
+   choices.querySelectorAll("[data-game-mode]").forEach(item=>{
+    const active=item===button;
+    item.classList.toggle("selected",active);
+    item.setAttribute("aria-pressed",active?"true":"false");
+   });
   });
+  choices.appendChild(button);
  });
+}).catch(error=>{
+ console.error("Gagal memuat registry game VEXEL QUIZ:",error);
+ $("gameModeChoices").innerHTML='<div class="selected-meta">Daftar game gagal dimuat. Periksa koneksi lalu muat ulang halaman.</div>';
 });
 $("assignMode").addEventListener("change",updateAssignmentMode);
 $("assignDueAt").min=localDateTimeValue(new Date(Date.now()+60000));
