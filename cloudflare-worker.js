@@ -1584,9 +1584,8 @@ export default {
             const codeRandom = new Uint32Array(1);
             crypto.getRandomValues(codeRandom);
             code = String(codeRandom[0] % 1000000).padStart(6,"0");
-            const tokenRandom = new Uint32Array(1);
-            crypto.getRandomValues(tokenRandom);
-            shareToken = String(100000 + (tokenRandom[0] % 900000));
+            // Satu angka dipakai sebagai kode room sekaligus token tautan.
+            shareToken = code;
             const tokenUsed = await env.DB.prepare("SELECT code FROM quiz_rooms WHERE share_token=?").bind(shareToken).first();
             if(tokenUsed) continue;
             try{
