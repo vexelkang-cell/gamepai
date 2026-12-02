@@ -321,7 +321,7 @@ $("assignmentForm").addEventListener("submit",async e=>{
 
 const LOBBY_STORE="vexelQuizLobbySession";
 function enterLobby(data){
- const roomSession={code:data.code,token:data.token,role:data.role};
+ const roomSession={code:data.code,token:data.token,role:data.role,shareToken:data.shareToken||""};
  sessionStorage.setItem(LOBBY_STORE,JSON.stringify(roomSession));
  try{
   const key="vexelQuizSavedHostRooms";
