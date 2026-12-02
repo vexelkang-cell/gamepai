@@ -460,7 +460,12 @@ body.quiz-playing .option.answer-wrong::after{
       try{
         const saved=JSON.parse(sessionStorage.getItem(raceProgressCacheKey(code))||"null");
         if(saved&&Number.isInteger(saved.progress)&&Number.isInteger(saved.correctCount)){
-          raceLocalState={code,identity,progress:Math.max(Number(serverProgress||0),Math.min(total,saved.progress)),correctCount:Math.min(total,saved.correctCount),pendingAnswers:Array.isArray(saved.pendingAnswers)?saved.pendingAnswers:[]};
+          const server= Math.max(0,Math.min(total,Number(serverProgress)||0));
+          const pending=Array.isArray(saved.pendingAnswers)?saved.pendingAnswers.filter(item=>Number.isInteger(Number(item?.index))&&Number(item.index)>=server&&Number.isInteger(Number(item?.answer))):[];
+          let expected=server;
+          const orderedPending=pending.sort((a,b)=>Number(a.index)-Number(b.index)).filter(item=>{if(Number(item.index)!==expected)return false;expected++;return true;});
+          raceLocalState={code,identity,progress:expected,correctCount:Math.min(total,Math.max(0,Number(saved.correctCount)||0)),pendingAnswers:orderedPending};
+          saveRaceLocalState();
         }else sessionStorage.setItem(raceProgressCacheKey(code),JSON.stringify(raceLocalState));
       }catch(_){}
     }
@@ -904,6 +909,13 @@ body.quiz-playing .option.answer-wrong::after{
     if(room.gameMode==="race"){
       const local=getRaceLocalState(String(session.code||""),total,Number(data.myProgress||0));
       index=local.progress;
+      if(index>=total){
+        $("liveQuizQuestions").innerHTML='<div class="empty">🏁 Menyelesaikan balapan dan menyinkronkan jawaban terakhir...</div>';
+        $("liveQuizResult").textContent="Jangan tutup halaman. Jawaban terakhir sedang dikirim ke server.";
+        $("liveQuizResult").className="message";
+        if(local.pendingAnswers.length)setTimeout(()=>syncRaceAnswers(true).catch(()=>{}),0);
+        return;
+      }
       try{
         const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
         if(Array.isArray(cached)&&cached[index])q=cached[index];
