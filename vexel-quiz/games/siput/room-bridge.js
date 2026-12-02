@@ -41,6 +41,16 @@ export function createSiputRoomBridge({
     answerHandler=createSiputAnswerHandler({getSession,getRoomData,getRoomQuestionCacheKey:getQuestionCacheKey,getRaceLocalState:(code,total,progress)=>race.getState(code,total,progress),saveRaceLocalState:()=>race.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{const latest=getRoomData();if(latest)requestAnimationFrame(()=>renderTrack(latest));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs,syncAnswers:force=>race.syncAnswers(force),setSubmitting});
     return answerHandler;
   });
+  function resultGrade(data,fallback){
+    if(data?.room?.gameMode!=="race")return fallback;
+    const mine=(data.players||[]).find(player=>String(player.id)===String(data.viewerPlayerId));
+    const total=Math.max(1,Number(data.questionCount||0));
+    const correct=Number(mine?.correctCount);
+    return Number.isFinite(correct)?Math.round(correct*100/total):Number(data.myScore??0);
+  }
+  function clearRaceCache(code){
+    try{sessionStorage.removeItem(race.cacheKey(String(code||"")));}catch(_){}
+  }
   function prepareRaceQuestion(data){
     const total=Number(data?.questionCount||0);
     const fallbackIndex=Number(data?.myProgress||0);
@@ -57,5 +67,5 @@ export function createSiputRoomBridge({
     return Object.freeze({index:local.progress,total,question,waitingForSync});
   }
   async function submitAnswer(selected){await answerReady;return answerHandler.submit(selected);}
-  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
+  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,resultGrade,clearRaceCache,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
 }
