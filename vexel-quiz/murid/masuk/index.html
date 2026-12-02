@@ -912,6 +912,13 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         }
       }
       if(result.roomCompleted)await refreshCurrentRoom();
+      if(dataRoomGameMode==="attack"){
+        const correct=!!result.isCorrect;
+        $("liveQuizResult").textContent=correct
+          ?"✓ JAWABAN BENAR! Serangan/pertahanan berhasil diproses."
+          :"✕ JAWABAN SALAH. Coba lebih teliti pada soal berikutnya.";
+        $("liveQuizResult").className="message show "+(correct?"ok":"error");
+      }
     }catch(e){
       if(dataRoomGameMode==="race"&&localRaceAnswer){
         raceLocalState.progress=localRaceAnswer.index;
