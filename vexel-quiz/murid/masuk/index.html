@@ -849,7 +849,9 @@ body.quiz-playing .option.answer-wrong{
       try{
         const key=ROOM_QUESTION_CACHE+session.code;
         const existing=JSON.parse(sessionStorage.getItem(key)||"null");
-        if(!existing||existing.length!==data.cachedQuestions.length)sessionStorage.setItem(key,JSON.stringify(data.cachedQuestions));
+        const incoming=data.cachedQuestions;
+        const validExisting=Array.isArray(existing)&&existing.length===incoming.length&&existing.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&Number.isInteger(Number(q.correct)));
+        if(!validExisting)sessionStorage.setItem(key,JSON.stringify(incoming));
       }catch(_){}
     }
     if(room?.gameMode==="race"&&session?.role==="player"){
@@ -1047,7 +1049,11 @@ body.quiz-playing .option.answer-wrong{
         let roomUrl="/quiz/room?code="+encodeURIComponent(session.code);
         if(session.role==="player"){
           let hasQuestionCache=false;
-          try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");hasQuestionCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
+          try{
+            const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
+            const expected=Number(lastLiveRoomData?.questionCount||0);
+            hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(Number(q.correct)));
+          }catch(_){}
           roomUrl+=hasQuestionCache?"&hasQuestionCache=1":"&includeQuestionCache=1";
         }
         const data=await api(roomUrl,{auth:true});
