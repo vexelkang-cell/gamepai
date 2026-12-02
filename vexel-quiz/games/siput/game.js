@@ -111,3 +111,72 @@ export function createSiputElapsedClock({getSession,getNode,getTimer,setTimer}){
   }
   return Object.freeze({update,stop(){if(getTimer())clearInterval(getTimer());setTimer(null);}});
 }
+
+
+// Penanganan jawaban khusus Balapan Siput. Ketergantungan UI/server diinjeksi dari halaman room.
+export function createSiputAnswerHandler({
+  getSession,getRoomData,getRoomQuestionCacheKey,getRaceLocalState,saveRaceLocalState,
+  saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack,renderLiveQuestion,
+  renderRoom,setResult,getQuestionInputs,syncAnswers,setSubmitting
+}){
+  async function submit(selected){
+    let localRaceAnswer=null;
+    setSubmitting(true);
+    getQuestionInputs().forEach(input=>input.disabled=true);
+    try{
+      const session=getSession(),room=getRoomData();
+      const cached=JSON.parse(sessionStorage.getItem(getRoomQuestionCacheKey())||"null");
+      const local=getRaceLocalState(String(session.code||""),Number(room?.questionCount||0),Number(room?.myProgress||0));
+      const q=Array.isArray(cached)?cached[local.progress]:null;
+      if(!q||q.correct===null||q.correct===undefined||!Array.isArray(q.options)||!Number.isInteger(Number(q.correct))||Number(q.correct)<0||Number(q.correct)>=q.options.length)throw new Error("Soal balapan belum siap. Muat ulang room.");
+      const selectedAnswer=Number(selected.value),isCorrect=selectedAnswer===Number(q.correct);
+      localRaceAnswer={isCorrect,index:local.progress,previousCorrectCount:local.correctCount};
+      local.pendingAnswers.push({index:local.progress,answer:selectedAnswer});
+      local.progress=Math.min(Number(room?.questionCount||cached.length),local.progress+1);
+      if(isCorrect)local.correctCount++;
+      const total=Number(room?.questionCount||cached.length);
+      session.currentAnswer=null;session.currentQuestionIndex=local.progress;
+      if(isCorrect)playAnswerSound();else playWrongAnswerSound();
+      const chosen=selected.closest(".option");
+      if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
+      setResult(local.progress>=total?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server...":"",local.progress>=total?"message show ok":"message");
+      saveRaceLocalState();saveSession(session);
+      renderTrack(room);
+      if(local.progress<total){
+        const next=cached[local.progress];
+        if(next)setTimeout(()=>renderLiveQuestion(next,local.progress,total),280);
+        else setResult("Soal berikutnya belum tersedia di cache. Memuat ulang paket soal...");
+      }
+      if(local.progress>=total){
+        try{
+          const result=await syncAnswers(true);
+          if(result?.completed!==true)setResult("Jawaban sudah disiapkan. Menunggu konfirmasi server...");
+        }catch(error){
+          setResult("Balapan selesai di perangkat. Sinkronisasi menunggu koneksi dan akan dicoba otomatis.","message show error");
+        }
+      }
+    }catch(error){
+      if(!localRaceAnswer&&/Soal balapan belum siap/.test(error.message||"")){
+        try{
+          sessionStorage.removeItem(getRoomQuestionCacheKey());
+          setResult("Mengunduh ulang semua soal dan kunci jawaban...","message show");
+          const session=getSession();
+          const fresh=await api("/quiz/room?code="+encodeURIComponent(session.code)+"&includeQuestionCache=1",{auth:true});
+          const pack=fresh.cachedQuestions,expected=Number(fresh.questionCount||0);
+          const complete=Array.isArray(pack)&&expected>0&&pack.length===expected&&pack.every(item=>item&&typeof item.question==="string"&&Array.isArray(item.options)&&item.options.length>=2&&item.correct!==null&&item.correct!==undefined&&Number.isInteger(Number(item.correct))&&Number(item.correct)>=0&&Number(item.correct)<item.options.length);
+          if(!complete)throw new Error("Server belum mengirim paket soal lengkap beserta kunci jawaban. Minta guru periksa paket soal.");
+          sessionStorage.setItem(getRoomQuestionCacheKey(),JSON.stringify(pack));
+          renderRoom(fresh);
+        }catch(reloadError){
+          setResult(reloadError.message||"Paket soal gagal diunduh. Periksa koneksi lalu coba lagi.","message show error");
+        }
+        getQuestionInputs().forEach(input=>input.disabled=false);
+      }else{
+        if(!localRaceAnswer)setResult(error.message);
+        setResult(localRaceAnswer?"":error.message,"message show error");
+        getQuestionInputs().forEach(input=>input.disabled=false);
+      }
+    }finally{setSubmitting(false);}
+  }
+  return Object.freeze({submit});
+}
