@@ -942,7 +942,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     let localRaceAnswer=null;
     let localExamAnswer=null;
     try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
-      const currentIndex=Number(lastLiveRoomData?.myProgress??session.currentQuestionIndex??0);
+      const currentIndex=Number(session.currentQuestionIndex??lastLiveRoomData?.myProgress??0);
       const currentQuestion=Array.isArray(cached)?cached[currentIndex]:null;
       if(currentQuestion&&Number.isInteger(Number(currentQuestion.correct)))localExamAnswer={index:currentIndex,isCorrect:Number(selected.value)===Number(currentQuestion.correct)};
     }catch(_){}
