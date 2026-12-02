@@ -1,6 +1,6 @@
 // Pengelola progres dan sinkronisasi khusus Balapan Siput.
 // UI room tetap menjadi host; seluruh antrean jawaban/progres balapan dikelola di folder game.
-export function createSiputRaceController({getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom,onSyncStarted=()=>{},onServerConfirmed=()=>{}}){
+export function createSiputRaceController({getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom,onSyncStarted=()=>{},onServerConfirmed=()=>{},onSyncFailed=()=>{}}){
   const CACHE_PREFIX="vexelQuizRaceProgress:";
   let state={code:"",progress:0,correctCount:0,pendingAnswers:[]};
   let syncBusy=false,syncTimer=null;
@@ -51,7 +51,8 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
         if(result.roomCompleted)await refreshRoom();
       }
       return result;
-    }finally{syncBusy=false;}
+    }catch(error){onSyncFailed();throw error;}
+    finally{syncBusy=false;}
   }
   function scheduleSync(){
     if(syncTimer)clearTimeout(syncTimer);
