@@ -762,7 +762,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       }catch(_){}
     }
     if(room?.gameMode==="race"&&session?.role==="player"){
-      siputBridge.getRaceState(String(session.code||""),Number(data.questionCount||0),Number(data.myProgress||0));
+      siputBridge.prepareRaceQuestion(data);
     }
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputBridge.hideGame();return;}
     $("submitLiveAnswers").style.display="none";
@@ -814,19 +814,15 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       if(Array.isArray(cached)&&cached[index])q=cached[index];
     }catch(_){}
     if(room.gameMode==="race"){
-      const local=siputBridge.getRaceState(String(session.code||""),total,Number(data.myProgress||0));
-      index=local.progress;
-      if(index>=total){
+      const raceQuestion=siputBridge.prepareRaceQuestion(data);
+      index=raceQuestion.index;
+      q=raceQuestion.question||q;
+      if(raceQuestion.waitingForSync){
         $("liveQuizQuestions").innerHTML='<div class="empty">🏁 Menyelesaikan balapan dan menyinkronkan jawaban terakhir...</div>';
         $("liveQuizResult").textContent="Jangan tutup halaman. Jawaban terakhir sedang dikirim ke server.";
         $("liveQuizResult").className="message";
-        if(local.pendingAnswers.length)setTimeout(()=>siputBridge.syncAnswers(true).catch(()=>{}),0);
         return;
       }
-      try{
-        const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
-        if(Array.isArray(cached)&&cached[index])q=cached[index];
-      }catch(_){}
     }
     if(!q){$("liveQuizQuestions").innerHTML='<div class="empty">Menyiapkan cache soal...</div>';return;}
     if(session.currentQuestionIndex!==index){session.currentQuestionIndex=index;session.currentAnswer=null;saveSession(session);}
