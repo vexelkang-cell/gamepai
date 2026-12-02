@@ -1,0 +1,77 @@
+/* Gaya khusus Balapan Siput */
+/* MODE BALAPAN LARI — arena kartun dengan zoom dan geser */
+.race-stage{position:relative;overflow:hidden;margin:0 0 18px;border:2px solid #315274;border-radius:17px;background:#8bd9f6;animation:raceArenaCycle 120s linear infinite;box-shadow:0 12px 28px #0005}
+/* Arena balapan dibuat lebih tinggi agar mengisi minimal separuh layar HP */
+body.quiz-playing .race-stage{min-height:36vh;min-height:36dvh;display:flex;flex-direction:column}
+body.quiz-playing .race-viewport{flex:1;min-height:28vh;min-height:28dvh}
+body.quiz-playing .race-viewport{display:flex;align-items:flex-end}
+body.quiz-playing .race-world{min-height:0!important;height:auto!important;align-self:flex-end}
+/* Jalan, pelari, dan garis finis turun bersama ke bagian bawah arena */
+body.quiz-playing .race-track{
+  /* Lintasan berisi elemen absolute; tinggi harus tetap agar siput tidak terpotong. */
+  min-height:132px!important;
+  height:132px!important;
+  padding:0!important;
+}
+.race-sky{height:84px;position:relative;overflow:hidden;padding:13px 15px;background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%);color:#08233d;animation:raceSkyCycle 120s linear infinite}
+.race-sky:before{content:"☁️       ☁️";position:absolute;left:22%;top:12px;font-size:22px;letter-spacing:32px;opacity:.85;animation:raceCloudCycle 120s linear infinite}
+.race-sky:after{content:"✦   ·      ✧     ·   ✦";position:absolute;inset:8px 0 auto 12px;color:#fff5c7;font-size:16px;letter-spacing:9px;opacity:0;animation:raceStarsCycle 120s linear infinite}
+.race-sky strong{position:relative;z-index:3;font-size:13px;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #145078}
+.race-sun,.race-moon{position:absolute;right:25px;top:8px;width:48px;height:48px;border-radius:50%;z-index:2;pointer-events:none}
+.race-sun{background:#ffe72e;box-shadow:0 0 28px #fff58a;animation:raceSunCycle 120s ease-in-out infinite}
+.race-moon{top:11px;background:#f4f1d5;box-shadow:0 0 25px #dce9ff99;opacity:0;transform:translateY(42px);animation:raceMoonCycle 120s ease-in-out infinite}
+.race-moon:after{content:"";position:absolute;width:42px;height:42px;left:15px;top:-7px;border-radius:50%;background:#07152f}
+@keyframes raceArenaCycle{0%,44%{background-color:#8bd9f6}50%,94%{background-color:#07152f}100%{background-color:#8bd9f6}}
+@keyframes raceSkyCycle{0%,44%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}50%,94%{background:linear-gradient(180deg,#07152f 0%,#263b68 100%)}100%{background:linear-gradient(180deg,#087fc4 0%,#8adcf4 100%)}}
+@keyframes raceSunCycle{0%{transform:translateY(0);opacity:1}45%{transform:translateY(8px);opacity:1}50%{transform:translateY(55px);opacity:0}95%{transform:translateY(55px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes raceMoonCycle{0%,44%{transform:translateY(42px);opacity:0}50%{transform:translateY(0);opacity:1}94%{transform:translateY(0);opacity:1}100%{transform:translateY(42px);opacity:0}}
+@keyframes raceStarsCycle{0%,44%,100%{opacity:0}52%,94%{opacity:.9}}
+@keyframes raceCloudCycle{0%,44%,100%{opacity:.85}50%,94%{opacity:0}}
+.race-sky strong{position:relative;z-index:1;font-size:13px;letter-spacing:1px;color:#fff;text-shadow:0 2px 3px #145078}
+.race-elapsed{position:absolute;left:10px;right:auto;bottom:8px;z-index:4;padding:4px 7px;border:1px solid #ffffff55;border-radius:7px;background:#07182dcc;color:#fff;font:800 10px/1.2 ui-monospace,monospace;letter-spacing:.5px;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px #0005}
+.race-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#12243a;color:#eaf5ff}
+.race-tools small{font-size:10px;color:#b9cce0}
+.race-zoom{display:flex;gap:6px}
+.race-zoom button{min-width:34px;height:31px;border:1px solid #58708e;border-radius:8px;background:#203b5d;color:#fff;font-size:17px;font-weight:900;cursor:pointer}
+.race-zoom button:active{transform:scale(.94)}
+.race-viewport{width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#9ec5df #18324a;-webkit-overflow-scrolling:touch}
+.race-world{width:760px;min-width:760px}
+.race-track{position:relative;padding:12px 15px 16px;background:linear-gradient(180deg,#b96d50 0%,#9b523d 100%);overflow:hidden}
+.race-lane{height:64px;position:relative;margin:5px 0 7px;border-bottom:2px dashed #ffffff9c;background:linear-gradient(180deg,transparent 48%,#ffffff18 50%,transparent 52%)}
+.race-lane:last-child{border-bottom:0}
+.race-status{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:11px;font-weight:850;padding:0 4px 3px;text-shadow:0 1px 2px #633}
+.race-status span:last-child{color:#f5ff9d}
+.race-runner{position:absolute;left:0;top:19px;height:42px;display:flex;align-items:center;gap:5px;transform:translate3d(0,0,0);will-change:transform;z-index:2;max-width:80%}
+.race-runner-face{display:block;width:62px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate;transform-origin:50% 85%}.race-runner{gap:2px}.race-runner-name{margin-left:2px}
+.race-runner-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 8px;border:1px solid #ffffff8a;border-radius:9px;background:#102039ed;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 5px #442}
+.race-finish{position:absolute;right:12px;top:0;bottom:0;width:18px;background:repeating-conic-gradient(#fff 0% 25%,#172033 0% 50%) 50%/18px 18px;z-index:1;box-shadow:0 0 0 2px #fff8}
+.race-bottom{padding:9px 12px;background:linear-gradient(90deg,#087c43,#13b866);color:#f0fff5;text-align:center;font-size:12px;font-weight:900}
+.race-stage .race-lane.is-me{background-color:#ffffff20}
+.race-stage .race-lane.is-me .race-runner-face{box-shadow:none}
+@keyframes snailCrawl{from{transform:translateY(1px) rotate(-1deg)}to{transform:translateY(-3px) rotate(1deg)}}
+@media(max-width:420px){.race-sky{height:74px}.race-world{width:760px}.race-tools small{font-size:9px}}
+
+/* BALAP SIPUT: satu lintasan panjang dengan tumpukan alami dan kamera horizontal */
+.race-world{width:2400px;min-width:2400px}
+.race-track{width:2400px;min-height:132px;height:132px;padding:0!important;overflow:hidden;background:linear-gradient(180deg,#b96d50 0%,#9b523d 100%)}
+.race-single-lane{position:absolute;inset:0;height:132px;background:linear-gradient(180deg,transparent 48%,#ffffff35 49%,#ffffff35 51%,transparent 52%)}
+.race-single-lane:before,.race-single-lane:after{content:"";position:absolute;left:0;right:0;height:5px;background:repeating-linear-gradient(90deg,#f6d6a7 0 18px,transparent 18px 34px);opacity:.65}
+.race-single-lane:before{top:8px}.race-single-lane:after{bottom:8px}
+.race-runner{position:absolute;left:0;top:25px;height:82px;width:max-content;max-width:none;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:0;z-index:2;will-change:transform}
+.race-runner-face{width:68px;height:48px;flex:0 0 48px;object-fit:contain;filter:drop-shadow(0 3px 2px #422);animation:snailCrawl .62s ease-in-out infinite alternate}
+.race-runner-name{display:block;max-width:150px;margin:0 0 1px;padding:4px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #ffffff8a;border-radius:8px;background:#102039ed;color:#fff;font-size:10px;line-height:1.15;font-weight:900;box-shadow:0 2px 5px #442}
+.race-finish{right:16px;top:0;bottom:0;z-index:4}
+.race-empty{padding:52px 18px;color:#fff;font-size:12px;font-weight:800}
+body.quiz-playing .race-stage{
+  width:100vw!important;
+  max-width:100vw!important;
+  margin:0 0 10px!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-radius:0!important;
+  position:relative;
+  left:50%;
+  transform:translateX(-50%);
+}
+body.quiz-playing .race-sky{border-radius:0}
+body.quiz-playing .race-stage{margin-bottom:12px}
