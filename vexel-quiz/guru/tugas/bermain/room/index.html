@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10182b">
 <title>VEXEL QUIZ — Room</title>
+<script>
+(function(){
+ const token=new URLSearchParams(location.search).get("token")||"";
+ if(/^\\d{6}$/.test(token)) location.replace("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(token));
+})();
+</script>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--line:#263650;--muted:#9eacc4;--blue:#79b7ff;--green:#55dda9}
 *{box-sizing:border-box}
@@ -414,7 +420,7 @@ function renderLobby(data){
  const scheduledAt=room.scheduledAt?new Date(room.scheduledAt):null;
  const waitingForSchedule=!!(scheduledAt&&scheduledAt.getTime()>Date.now());
  $("roomCodeText").textContent=room.code;
- const shareUrl=lobbySession?.shareToken?new URL("/?token="+encodeURIComponent(lobbySession.shareToken),location.origin).toString():"";
+ const shareUrl=lobbySession?.shareToken?new URL("/vexel-quiz/guru/tugas/bermain/room/?token="+encodeURIComponent(lobbySession.shareToken),location.origin).toString():"";
  $("shareLinkText").textContent=shareUrl||"Link khusus tidak tersedia untuk room lama. Buat room baru untuk mendapatkan link unik.";
  $("copyShareLink").disabled=!shareUrl;
  $("copyShareLink").dataset.url=shareUrl;
