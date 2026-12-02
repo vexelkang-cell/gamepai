@@ -820,10 +820,31 @@ body.quiz-playing .option.answer-wrong{
     board.addEventListener("wheel",ev=>{ev.preventDefault();const r=board.getBoundingClientRect();zoomAt(ev.deltaY<0?1.12:.89,ev.clientX-r.left,ev.clientY-r.top);},{passive:false});
     clampPan();
   }
+  let attackPowerSubmitting=false;
+  function restoreQuestionAfterPower(){
+    const index=Number(lastLiveRoomData?.myProgress||0),total=Number(lastLiveRoomData?.questionCount||0);
+    try{
+      const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
+      if(Array.isArray(cached)&&cached[index]){renderLiveQuestion(cached[index],index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";return true;}
+    }catch(_){}
+    return false;
+  }
   async function sendAttackPower(powerType,milestone,targetId=""){
+    if(attackPowerSubmitting||!attackState?.canUse)return;
+    attackPowerSubmitting=true;
+    attackState.canUse=false;
+    $("liveQuizQuestions").innerHTML='<div class="attack-instruction"><div class="attack-instruction-title">⏳ AKSI SEDANG DIKIRIM</div><p>Permintaanmu sedang diproses. Tunggu sebentar...</p></div>';
+    $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
     const localScore=getLocalGameScore(session.code,0).score;
-    try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId,gameScore:localScore})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshCurrentRoom();}
-    catch(error){$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";await refreshCurrentRoom();}
+    try{
+      await api("/quiz/power",{method:"POST",auth:true,timeoutMs:12000,body:JSON.stringify({code:session.code,powerType,milestone,targetId,gameScore:localScore})});
+      if(!restoreQuestionAfterPower())await refreshCurrentRoom();
+      // Arena diperbarui terpisah; tidak menahan kemunculan soal berikutnya.
+      refreshAttackArena();
+    }catch(error){
+      $("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";
+      await refreshCurrentRoom();
+    }finally{attackPowerSubmitting=false;}
   }
   let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null,attackArenaRefreshQueued=false;
   function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){
