@@ -264,13 +264,18 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     paint();
     raceSaveProgressTimer=setInterval(()=>{raceSaveProgress=Math.min(90,raceSaveProgress+Math.max(1,Math.ceil((90-raceSaveProgress)/12)));paint();},450);
   }
+  function pauseRaceSaveProgress(){
+    if(raceSaveProgressTimer){clearInterval(raceSaveProgressTimer);raceSaveProgressTimer=null;}
+    $("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #f0d49a;border-radius:16px;background:#fffaf0;color:#76551b;text-align:center"><div style="font-size:28px">🐌📶</div><strong>Menunggu koneksi server...</strong><div style="height:13px;margin:12px 0 6px;background:#eee4cf;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+raceSaveProgress+'%;background:#e8b65d;border-radius:99px"></div></div><strong>'+raceSaveProgress+'%</strong><div style="font-size:12px;margin-top:5px">Jawaban tetap tersimpan di perangkat dan akan dicoba kirim lagi.</div></div>';
+    $("liveQuizResult").className="message show";
+  }
   function confirmRaceSaveProgress(){
     if(raceSaveProgressTimer){clearInterval(raceSaveProgressTimer);raceSaveProgressTimer=null;}
     raceSaveProgress=100;
     $("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #8bdbbd;border-radius:16px;background:#effff7;color:#174b3b;text-align:center"><div style="font-size:34px">🐌🎉</div><strong>100% • Berhasil!</strong><div style="margin-top:5px">Hasilmu sudah diterima dan disimpan server.</div></div>';
     $("liveQuizResult").className="message show ok";
   }
-  const siputRace = createSiputRaceController({getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),onSyncStarted:showRaceSaveProgress,onServerConfirmed:confirmRaceSaveProgress});
+  const siputRace = createSiputRaceController({getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),onSyncStarted:showRaceSaveProgress,onServerConfirmed:confirmRaceSaveProgress,onSyncFailed:pauseRaceSaveProgress});
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
   try { localStorage.removeItem(STORE); } catch {}
   function message(el,text,type="error"){el.textContent=text;el.className="message show "+type;}
