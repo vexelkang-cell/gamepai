@@ -201,6 +201,7 @@ hr{border-color:rgba(5,67,91,.12)}
 <section class="lobby-panel" id="lobbyPanel">
  <div class="lobby-head"><div><div class="eyebrow">WAITING ROOM</div><h2 id="lobbyTitle" style="margin:6px 0 2px">Ruang Tunggu</h2><p class="selected-meta" id="lobbySubtitle" style="margin:0">Menunggu peserta bergabung...</p></div><span class="lobby-status" id="lobbyStatus">MENUNGGU</span></div>
  <div class="code-box"><div><div class="eyebrow">KODE ROOM</div><strong id="roomCodeText">------</strong></div><button class="btn secondary" id="copyCode" type="button">SALIN</button></div>
+ <div class="note" style="margin-top:12px"><b>🔗 LINK KHUSUS MURID</b><div id="shareLinkText" style="overflow-wrap:anywhere;margin:8px 0;color:#9fcaff;font-size:12px">Link akan dibuat saat room berhasil dibuat.</div><button class="btn secondary" id="copyShareLink" type="button" style="width:100%">SALIN LINK PERMAINAN</button></div>
  <div class="section-head"><div><div class="eyebrow">PESERTA BERGABUNG</div><h2 id="playerCount">Peserta (0/5)</h2></div></div>
  <div class="players" id="playersList"></div>
 <div id="liveTimer" class="started" style="display:none"></div>
@@ -421,7 +422,9 @@ async function lobbyApi(path,options={}){
  return data;
 }
 function enterLobby(data){
- lobbySession={code:data.code,token:data.token,role:data.role};
+ const shareUrl=new URL("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(data.shareToken||""),location.origin).toString();
+ $("shareLinkText").textContent=shareUrl;$("copyShareLink").dataset.url=shareUrl;
+ lobbySession={code:data.code,token:data.token,role:data.role,shareToken:data.shareToken||""};
  sessionStorage.setItem(LOBBY_STORE,JSON.stringify(lobbySession));
  $("selectedSection").style.display="none";
  $("lobbyPanel").style.display="block";
@@ -500,6 +503,7 @@ function leaveLobbyView(showMessage=true){
  $("lobbyPanel").style.display="none";$("selectedSection").style.display="";
  if(showMessage){$("assignmentMessage").textContent="Kamu telah keluar dari room. Paket soal masih bisa digunakan untuk membuat room baru.";$("assignmentMessage").classList.remove("hidden")}
 }
+$("copyShareLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("copyShareLink").dataset.url||"");$("copyShareLink").textContent="LINK TERSALIN";setTimeout(()=>$("copyShareLink").textContent="SALIN LINK PERMAINAN",1800)}catch{lobbyMsg("Salin link ini: "+$("shareLinkText").textContent,true)}});
 $("copyCode").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("roomCodeText").textContent);$("copyCode").textContent="TERSALIN";setTimeout(()=>$("copyCode").textContent="SALIN",1500)}
  catch{lobbyMsg("Kode room: "+$("roomCodeText").textContent,true)}
