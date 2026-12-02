@@ -1,6 +1,6 @@
 // Pengelola progres dan sinkronisasi khusus Balapan Siput.
 // UI room tetap menjadi host; seluruh antrean jawaban/progres balapan dikelola di folder game.
-export function createSiputRaceController({getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom}){
+export function createSiputRaceController({getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom,onSyncStarted=()=>{},onServerConfirmed=()=>{}}){
   const CACHE_PREFIX="vexelQuizRaceProgress:";
   let state={code:"",progress:0,correctCount:0,pendingAnswers:[]};
   let syncBusy=false,syncTimer=null;
@@ -37,6 +37,7 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
     if(!force&&current.pendingAnswers.length<1)return null;
     syncBusy=true;
     try{
+      onSyncStarted();
       const result=await api("/quiz/race-sync",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answers:current.pendingAnswers.slice(0,40)})});
       current.pendingAnswers=current.pendingAnswers.filter(item=>Number(item.index)>=Number(result.progress||0));
       saveState();
@@ -45,6 +46,7 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
       if(result.completed===true){
         const correct=Number(result.correctCount),total=Number(result.total);
         const grade=Number.isFinite(correct)&&total>0?Math.round(correct*100/total):Number(result.score||0);
+        onServerConfirmed();
         finishQuiz(grade,"Hasil balapan telah diverifikasi server",0,true);
         if(result.roomCompleted)await refreshRoom();
       }
