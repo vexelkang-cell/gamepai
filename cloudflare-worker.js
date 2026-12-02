@@ -1762,6 +1762,9 @@ export default {
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const answers=Array.isArray(body.answers)?body.answers.slice(0,40):[];
           if(!code||!token||!answers.length)return response({error:"Data sinkronisasi balapan tidak lengkap."},400,origin);
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
           const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
           if(member.gameMode!=="race")return response({error:"Sinkronisasi ini hanya untuk Balapan Siput."},400,origin);
@@ -1794,7 +1797,7 @@ export default {
           let completed=false,score=null,roomCompleted=false;
           if(progress>=all.length){
             score=Math.round(Number(savedCount?.correct||0)*100/all.length);
-            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=? AND submitted_at IS NULL").bind(now,score,score,now,member.id).run();
+            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,exam_score=?,result_submitted_at=COALESCE(result_submitted_at,?),submitted_at=? WHERE id=? AND submitted_at IS NULL").bind(now,score,score,score,now,now,member.id).run();
             const persisted=await env.DB.prepare("SELECT score,submitted_at AS submittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
             if(!persisted?.submittedAt||Number(persisted.score)!==score)return response({success:false,progress,total:all.length,error:"Jawaban tersimpan, tetapi konfirmasi nilai server belum berhasil. Sinkronisasi akan dicoba kembali."},503,origin);
             completed=true;
