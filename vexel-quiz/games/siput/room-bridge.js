@@ -42,5 +42,5 @@ export function createSiputRoomBridge({
     return answerHandler;
   });
   async function submitAnswer(selected){await answerReady;return answerHandler.submit(selected);}
-  return Object.freeze({race,gameReady,renderGame,hideGame,submitAnswer,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force)});
+  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
 }
