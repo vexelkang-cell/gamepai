@@ -828,8 +828,11 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
-    if(events.length&&!lastAttackEventAt){events.forEach(queueAttackEvent);}
-    else if(events.length){events.forEach(event=>{if(event.id!==lastAttackEventId)queueAttackEvent(event);});}
+    if(events.length){events.forEach(event=>{
+      const eventAt=String(event.createdAt||"");
+      const isAfter=!lastAttackEventAt||eventAt>lastAttackEventAt||(eventAt===lastAttackEventAt&&String(event.id)>lastAttackEventId);
+      if(isAfter)queueAttackEvent(event);
+    });}
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
     $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
     if(!latest&&!attackEventQueue.length)$("attackEventLine").textContent="Pemain berada di arena.";
