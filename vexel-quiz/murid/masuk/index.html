@@ -550,6 +550,17 @@ body.quiz-playing .option.answer-wrong{
       $("liveQuizResult").className="message";
     }catch(_){}
   }
+  // Tangkap ketukan pada seluruh kartu jawaban. Ini juga menangani ketukan ulang
+  // pada radio yang sudah terpilih, yang tidak selalu memicu event "change" di HP.
+  $("liveQuizQuestions").addEventListener("click",event=>{
+    const option=event.target.closest(".option");
+    if(!option||!$("liveQuizQuestions").contains(option))return;
+    const input=option.querySelector('input[name="live-answer-current"]');
+    if(!input||input.disabled||liveQuizSubmitting)return;
+    event.preventDefault();
+    input.checked=true;
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  });
   // Satu listener dipakai ulang untuk semua soal, bukan dipasang ulang setiap render.
   $("liveQuizQuestions").addEventListener("change",event=>{
     const input=event.target.closest('input[name="live-answer-current"]');
