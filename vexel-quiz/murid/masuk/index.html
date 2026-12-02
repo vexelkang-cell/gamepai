@@ -532,49 +532,21 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     if(siputGame){siputGame.render(data);return;}
     siputGameReady.then(game=>{if(game&&lastLiveRoomData===data)game.render(data);});
   }
+  const siputElapsedClockReady=import("/vexel-quiz/games/siput/game.js").then(({createSiputElapsedClock})=>{
+    siputElapsedClock=createSiputElapsedClock({
+      getSession:()=>session,
+      getNode:()=>$("raceElapsed"),
+      getTimer:()=>raceElapsedTimer,
+      setTimer:value=>{raceElapsedTimer=value;}
+    });
+    return siputElapsedClock;
+  });
+  let siputElapsedClock=null;
   function updateRaceElapsedClock(room){
-    const status=String(room?.status||"waiting"),code=String(room?.code||session?.code||"");
-    const key="vexelQuizRaceStartedAt:"+code;
-    const display=$("raceElapsed");
-    if(status==="waiting"){
-      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
-      raceElapsedTimer=null;
-      try{sessionStorage.removeItem(key);sessionStorage.removeItem("vexelQuizRaceFinishedAt:"+code);}catch(_){}
-      if(display)display.textContent="⏱ 00:00";
-      return;
-    }
-    if(!code)return;
-    const finishedKey="vexelQuizRaceFinishedAt:"+code;
-    let finishedAt=0;
-    try{finishedAt=Number(sessionStorage.getItem(finishedKey)||0);}catch(_){}
-    let startedAt=0;
-    try{startedAt=Number(sessionStorage.getItem(key)||0);}catch(_){}
-    if(!startedAt){
-      startedAt=Date.now();
-      try{sessionStorage.setItem(key,String(startedAt));}catch(_){}
-    }
-    const tick=()=>{
-      const elapsed=Math.max(0,Date.now()-startedAt);
-      const minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
-      const node=$("raceElapsed");
-      if(node)node.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
-    };
-    if(finishedAt){
-      const elapsed=Math.max(0,finishedAt-startedAt);
-      const minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
-      if(display)display.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
-      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
-      raceElapsedTimer=null;
-      return;
-    }
-    tick();
-    if(status==="completed"){
-      if(raceElapsedTimer)clearInterval(raceElapsedTimer);
-      raceElapsedTimer=null;
-    }else if(!raceElapsedTimer){
-      raceElapsedTimer=setInterval(tick,1000);
-    }
+    if(siputElapsedClock){siputElapsedClock.update(room);return;}
+    siputElapsedClockReady.then(clock=>clock?.update(room));
   }
+
   const EXAM_LOCAL_KEY="vexelQuizExamLocal:";
   function getExamLocalState(code,total){
     let state={correct:0,answered:0,resultSubmitted:false};
