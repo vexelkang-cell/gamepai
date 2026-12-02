@@ -978,8 +978,8 @@ body.quiz-playing .option.answer-wrong::after{
         if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
         $("liveQuizResult").textContent=local.progress>=total
           ?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server..."
-          :(isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ SALAH! Siput tetap di posisinya.");
-        $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
+          :"";
+        $("liveQuizResult").className=local.progress>=total?"message show ok":"message";
         saveRaceLocalState();
         saveSession(session);
         // Rendering lintasan dipindah setelah browser sempat menggambar soal baru.
