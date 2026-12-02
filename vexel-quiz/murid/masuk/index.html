@@ -824,7 +824,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
           data=await api("/quiz/arena?code="+encodeURIComponent(session.code)+"&eventsOnly=1&since="+encodeURIComponent(lastAttackEventAt)+"&eventId="+encodeURIComponent(lastAttackEventId),{auth:true});
           if(data.eventsOnly){
             if(attackState){attackState.shields=data.shields||attackState.shields;attackState.myChoices=data.myChoices||attackState.myChoices;}
-            (data.events||[]).forEach(queueAttackEvent);drawAttackArena();return;
+            (data.events||[]).forEach(event=>queueAttackEvent({...event,scoreAlreadyApplied:false}));drawAttackArena();return;
           }
         }
         data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
@@ -851,7 +851,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(!event||!attackState)return;
     const players=attackState.players||[],blocked=event.eventType==="blocked";
     const fromIndex=players.findIndex(p=>p.id===event.actorId),toIndex=players.findIndex(p=>p.id===event.targetId),points=attackPoints(players);
-    if(!blocked&&toIndex>=0){if(String(event.targetId)===String(attackState.viewerId)){const local=applyLocalGameHit(session.code,event.id);players[toIndex].score=local.score;}else{players[toIndex].score=Math.max(0,Number(players[toIndex].score||0)-10);}}
+    if(!blocked&&toIndex>=0){if(String(event.targetId)===String(attackState.viewerId)){const local=applyLocalGameHit(session.code,event.id);players[toIndex].score=local.score;}else if(!event.scoreAlreadyApplied){players[toIndex].score=Math.max(0,Number(players[toIndex].score||0)-10);}}
     attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};
     $("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';
     const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
@@ -877,7 +877,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(events.length){events.forEach(event=>{
       const eventAt=String(event.createdAt||"");
       const isAfter=!lastAttackEventAt||eventAt>lastAttackEventAt||(eventAt===lastAttackEventAt&&String(event.id)>lastAttackEventId);
-      if(isAfter)queueAttackEvent(event);
+      if(isAfter)queueAttackEvent({...event,scoreAlreadyApplied:true});
     });}
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
     $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
