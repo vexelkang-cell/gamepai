@@ -73,5 +73,5 @@ export function createSiputRoomBridge({
     return Object.freeze({index:local.progress,total,question,waitingForSync});
   }
   async function submitAnswer(selected){await answerReady;return answerHandler.submit(selected);}
-  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,isRaceData,startSync,resultGrade,clearRaceCache,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
+  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,isRaceData,startSync,resultGrade,clearRaceCache,stopSync:()=>race.stopSync(),resetRace:()=>race.reset()});
 }
