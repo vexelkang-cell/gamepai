@@ -682,11 +682,11 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   }
   const EXAM_LOCAL_KEY="vexelQuizExamLocal:";
   function getExamLocalState(code,total){
-    let state={correct:0,answered:0};
-    try{const saved=JSON.parse(sessionStorage.getItem(EXAM_LOCAL_KEY+code)||"null");if(saved&&Number.isFinite(Number(saved.correct))&&Number.isFinite(Number(saved.answered)))state={correct:Math.max(0,Number(saved.correct)),answered:Math.max(0,Number(saved.answered))};}catch(_){}
+    let state={correct:0,answered:0,resultSubmitted:false};
+    try{const saved=JSON.parse(sessionStorage.getItem(EXAM_LOCAL_KEY+code)||"null");if(saved&&Number.isFinite(Number(saved.correct))&&Number.isFinite(Number(saved.answered)))state={correct:Math.max(0,Number(saved.correct)),answered:Math.max(0,Number(saved.answered)),resultSubmitted:!!saved.resultSubmitted};}catch(_){}
     state.total=Math.max(0,Number(total||0));return state;
   }
-  function saveExamLocalState(code,state){try{sessionStorage.setItem(EXAM_LOCAL_KEY+code,JSON.stringify({correct:state.correct,answered:state.answered,total:state.total}));}catch(_){}}
+  function saveExamLocalState(code,state){try{sessionStorage.setItem(EXAM_LOCAL_KEY+code,JSON.stringify({correct:state.correct,answered:state.answered,total:state.total,resultSubmitted:!!state.resultSubmitted}));}catch(_){}}
   function renderQuizFinish(examScore,subtitle,gameScore=0,resultSubmitted=false){
     if(raceElapsedTimer)clearInterval(raceElapsedTimer);raceElapsedTimer=null;
     const roomCode=String(session?.code||""),startedKey="vexelQuizRaceStartedAt:"+roomCode,finishedKey="vexelQuizRaceFinishedAt:"+roomCode;
@@ -707,6 +707,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(!state.total||state.answered<state.total){$("liveQuizResult").textContent="Data nilai lokal belum lengkap. Muat ulang room agar hasil disinkronkan.";$("liveQuizResult").className="message show error";return;}
     const grade=Math.round(state.correct*100/state.total);button.disabled=true;button.textContent="MENGIRIM NILAI...";
     try{const result=await api("/quiz/submit-result",{method:"POST",auth:true,body:JSON.stringify({code:session.code,examScore:grade})});
+      saveExamLocalState(session.code,{...state,resultSubmitted:true});
       renderQuizFinish(result.examScore,"Nilai telah diverifikasi dan disimpan server",result.gameScore,true);
     }catch(error){button.disabled=false;button.textContent="COBA KIRIM LAGI";$("liveQuizResult").textContent=error.message;$("liveQuizResult").className="message show error";}
   }
@@ -881,13 +882,13 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(room.status==="completed"){
       try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(ROOM_QUESTION_CACHE+session.code);sessionStorage.removeItem(RACE_PROGRESS_CACHE+session.code);}catch(_){}
       const score=data.myScore??0;
-      renderQuizFinish(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/Math.max(1,Number(data.questionCount||0))),"Room telah ditutup setelah seluruh peserta selesai",data.myGameScore??score,!!data.resultSubmitted);
+      renderQuizFinish(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/Math.max(1,Number(data.questionCount||0))),"Room telah ditutup setelah seluruh peserta selesai",data.myGameScore??score,!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
       $("liveQuizQuestions").insertAdjacentHTML("beforeend",(data.questions||[]).map((q,i)=>'<article class="question-card"><h4>SOAL '+(i+1)+' • KUNCI JAWABAN</h4><strong>'+escapeText(q.question)+'</strong><div class="choice-grid">'+q.options.map((o,j)=>'<div class="option" style="'+(Number(q.correct)===j?'border:1px solid #31d49a;background:#123528;color:#b4f4d6;':'')+'">'+String.fromCharCode(65+j)+'. '+escapeText(o)+(Number(q.correct)===j?' ✓ BENAR':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="sub">Pembahasan: '+escapeText(q.explanation)+'</p>':'')+'</article>').join(""));
       return;
     }
     if(data.myCompleted){
       try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(ROOM_QUESTION_CACHE+session.code);sessionStorage.removeItem(RACE_PROGRESS_CACHE+session.code);}catch(_){}
-      renderQuizFinish(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/Math.max(1,Number(data.questionCount||0))),"Pengerjaanmu selesai",data.myGameScore??Number(data.myScore||0),!!data.resultSubmitted);
+      renderQuizFinish(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/Math.max(1,Number(data.questionCount||0))),"Pengerjaanmu selesai",data.myGameScore??Number(data.myScore||0),!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
       $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
       return;
     }
