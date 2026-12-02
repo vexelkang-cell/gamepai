@@ -243,7 +243,7 @@ body.quiz-playing .option.answer-wrong::after{
 </div>
 <script>var lastLiveRoomData = null;</script>
 <script type="module">
-import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controller.js";
+import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
 (() => {
   const API = "https://vexel-games-uploader.vexelkang.workers.dev";
   // Sesi room disimpan per-tab agar dua akun/pemain dapat memakai perangkat yang sama di tab berbeda.
@@ -256,26 +256,8 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   let lastLiveRoomData = window.lastLiveRoomData;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
-  let raceSaveProgressTimer=null,raceSaveProgress=0;
-  function showRaceSaveProgress(){
-    if(raceSaveProgressTimer)return;
-    raceSaveProgress=0;
-    const paint=()=>{$("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #8bdbbd;border-radius:16px;background:linear-gradient(135deg,#effff7,#f0f7ff);color:#174b3b;text-align:center"><div style="font-size:30px">🐌💨</div><strong>Siput sedang mengirim hasil...</strong><div style="height:13px;margin:12px 0 6px;background:#d7e9e2;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+raceSaveProgress+'%;background:linear-gradient(90deg,#48c78e,#72c9f4);border-radius:99px;transition:width .35s"></div></div><strong>'+raceSaveProgress+'%</strong><div style="font-size:12px;margin-top:5px">Tunggu sebentar, hasilmu sedang diamankan server 🏁</div></div>';$("liveQuizResult").className="message show";};
-    paint();
-    raceSaveProgressTimer=setInterval(()=>{raceSaveProgress=Math.min(90,raceSaveProgress+Math.max(1,Math.ceil((90-raceSaveProgress)/12)));paint();},450);
-  }
-  function pauseRaceSaveProgress(){
-    if(raceSaveProgressTimer){clearInterval(raceSaveProgressTimer);raceSaveProgressTimer=null;}
-    $("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #f0d49a;border-radius:16px;background:#fffaf0;color:#76551b;text-align:center"><div style="font-size:28px">🐌📶</div><strong>Menunggu koneksi server...</strong><div style="height:13px;margin:12px 0 6px;background:#eee4cf;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+raceSaveProgress+'%;background:#e8b65d;border-radius:99px"></div></div><strong>'+raceSaveProgress+'%</strong><div style="font-size:12px;margin-top:5px">Jawaban tetap tersimpan di perangkat dan akan dicoba kirim lagi.</div></div>';
-    $("liveQuizResult").className="message show";
-  }
-  function confirmRaceSaveProgress(){
-    if(raceSaveProgressTimer){clearInterval(raceSaveProgressTimer);raceSaveProgressTimer=null;}
-    raceSaveProgress=100;
-    $("liveQuizResult").innerHTML='<div style="padding:14px;border:1px solid #8bdbbd;border-radius:16px;background:#effff7;color:#174b3b;text-align:center"><div style="font-size:34px">🐌🎉</div><strong>100% • Berhasil!</strong><div style="margin-top:5px">Hasilmu sudah diterima dan disimpan server.</div></div>';
-    $("liveQuizResult").className="message show ok";
-  }
-  const siputRace = createSiputRaceController({getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),onSyncStarted:showRaceSaveProgress,onServerConfirmed:confirmRaceSaveProgress,onSyncFailed:pauseRaceSaveProgress});
+  const siputBridge=createSiputRoomBridge({$:id=>$(id),getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,getQuestionInputs:()=>$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),setSubmitting:value=>{liveQuizSubmitting=value;},getQuestionCacheKey:roomQuestionCacheKey});
+  const siputRace=siputBridge.race;
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
   try { localStorage.removeItem(STORE); } catch {}
   function message(el,text,type="error"){el.textContent=text;el.className="message show "+type;}
@@ -303,12 +285,12 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     if(roomTimer)clearInterval(roomTimer);roomTimer=null;
     if(roomHeartbeatTimer)clearInterval(roomHeartbeatTimer);roomHeartbeatTimer=null;
     if(roomRetryTimer)clearInterval(roomRetryTimer);roomRetryTimer=null;
-    siputRace.stopSync();
+    siputBridge.stopSync();
   }
   function isRaceRoom(){
     return window.__vexelQuizCurrentGameMode==="race"||lastLiveRoomData?.room?.gameMode==="race";
   }
-  function scheduleRaceSync(){siputRace.scheduleSync();}
+  function scheduleRaceSync(){siputBridge.scheduleSync();}
   function startRoomWatchers(){
     stopRoomWatchers();
     roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},12000);
@@ -534,21 +516,6 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
   document.addEventListener("fullscreenchange",()=>{
     if(document.fullscreenElement){$("fullscreenGate").classList.remove("show");document.body.classList.add("quiz-playing");}
   });
-  let siputGame=null;
-  const siputGameReady=import("/vexel-quiz/games/siput/game.js").then(({createSiputGame})=>{
-    siputGame=createSiputGame({
-      root:$("raceTrack"),
-      getSession:()=>session,
-      getRaceLocalState:()=>siputRace.state,
-      escapeText
-    });
-    if(lastLiveRoomData?.room?.gameMode==="race")siputGame.render(lastLiveRoomData);
-    return siputGame;
-  }).catch(error=>{console.error("Gagal memuat game Balapan Siput:",error);return null;});
-  function renderSiputGame(data){
-    if(siputGame){siputGame.render(data);return;}
-    siputGameReady.then(game=>{if(game&&lastLiveRoomData===data)game.render(data);});
-  }
   const EXAM_LOCAL_KEY="vexelQuizExamLocal:";
   function getExamLocalState(code,total){
     let state={correct:0,answered:0,resultSubmitted:false};
@@ -798,12 +765,12 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     if(room?.gameMode==="race"&&session?.role==="player"){
       siputRace.getState(String(session.code||""),Number(data.questionCount||0),Number(data.myProgress||0));
     }
-    if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputGame?.hide();siputGameReady.then(game=>game?.hide());return;}
+    if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputBridge.hideGame();return;}
     $("submitLiveAnswers").style.display="none";
     if(session.role==="player")showFullscreenGate();
     if(session.role==="host"){panel.style.display="none";progress.style.display="block";return;}
     progress.style.display="none";panel.style.display="block";
-    renderSiputGame(data);
+    siputBridge.renderGame(data);
     renderAttackArena(data);
     if(liveQuizSubmitting)return;
     if(room.status==="completed"){
@@ -908,11 +875,6 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
       });
     }catch(error){}
   }
-  let siputAnswerHandler=null;
-  const siputAnswerHandlerReady=import("/vexel-quiz/games/siput/game.js").then(({createSiputAnswerHandler})=>{
-    siputAnswerHandler=createSiputAnswerHandler({getSession:()=>session,getRoomData:()=>lastLiveRoomData,getRoomQuestionCacheKey:roomQuestionCacheKey,getRaceLocalState:(code,total,progress)=>siputRace.getState(code,total,progress),saveRaceLocalState:()=>siputRace.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs:()=> $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'), syncAnswers:force=>siputRace.syncAnswers(force),setSubmitting:value=>{liveQuizSubmitting=value;}});
-    return siputAnswerHandler;
-  });
   async function submitLiveQuiz(){
     if(!session||session.role!=="player"||liveQuizSubmitting)return;
     const selected=$("liveQuizQuestions").querySelector('input[name="live-answer-current"]:checked');
@@ -921,8 +883,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=true);
     const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
     if(dataRoomGameMode==="race"){
-      await siputAnswerHandlerReady;
-      await siputAnswerHandler.submit(selected);
+      await siputBridge.submitAnswer(selected);
       return;
     }
     let localExamAnswer=null;
