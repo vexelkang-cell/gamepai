@@ -1267,11 +1267,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
   function initAudio() {
     if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        console.error('[Kerang Ajaib] Browser tidak mendukung Web Audio API.');
+        return;
+      }
+      audioCtx = new AudioContextClass();
     }
     if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
+      audioCtx.resume().catch(error => console.error('[Kerang Ajaib] AudioContext gagal diaktifkan:', error));
     }
+    // Fungsi ini dipanggil saat pengguna mulai menarik cincin (interaksi langsung).
+    preloadMagicAudio();
   }
 
   // Suara klik/gerigi saat tali ditarik keluar
@@ -1312,32 +1319,73 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     osc.stop(audioCtx.currentTime + 0.57);
   }
 
-  // Suara nada khas "sabda" Kerang Ajaib saat menjawab (Memanggil File Aset Suara)
+  // Suara Kerang Ajaib: preload WAV dan putar melalui Web Audio API.
+  // document.baseURI menjaga path benar saat game berada di subfolder hosting.
+  const audioFiles = [
+    'assets/audio/01_mungkin_suatu_hari.wav',
+    'assets/audio/02_tidak_juga.wav',
+    'assets/audio/03_tidak_keduanya.wav',
+    'assets/audio/04_kurasa_tidak.wav',
+    'assets/audio/05_iya.wav',
+    'assets/audio/06_coba_tanya_lagi.wav',
+    'assets/audio/07_tidak_ada.wav'
+  ];
+  const magicAudioBuffers = new Array(audioFiles.length);
+  let magicAudioLoadPromise = null;
+
+  function preloadMagicAudio() {
+    if (!audioCtx) return Promise.resolve([]);
+    if (magicAudioLoadPromise) return magicAudioLoadPromise;
+    magicAudioLoadPromise = Promise.all(audioFiles.map(async (path, index) => {
+      const url = new URL(path, document.baseURI).href;
+      try {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error(`HTTP ${response.status} saat memuat ${url}`);
+        magicAudioBuffers[index] = await audioCtx.decodeAudioData(await response.arrayBuffer());
+        return magicAudioBuffers[index];
+      } catch (error) {
+        console.error('[Kerang Ajaib] Gagal memuat audio:', url, error);
+        return null;
+      }
+    }));
+    return magicAudioLoadPromise;
+  }
+
   function playMagicVoice(text, index) {
     if (!soundEnabled) return;
-
-    const audioFiles = [
-      'assets/audio/01_mungkin_suatu_hari.wav',
-      'assets/audio/02_tidak_juga.wav',
-      'assets/audio/03_tidak_keduanya.wav',
-      'assets/audio/04_kurasa_tidak.wav',
-      'assets/audio/05_iya.wav',
-      'assets/audio/06_coba_tanya_lagi.wav',
-      'assets/audio/07_tidak_ada.wav'
-    ];
-
-    const filePath = audioFiles[index];
-    if (filePath) {
-      const audioEl = new Audio(filePath);
-      audioEl.volume = 1.0;
+    const playDecodedAudio = () => {
+      const buffer = magicAudioBuffers[index];
+      if (!buffer || !audioCtx) return false;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(error => console.error('[Kerang Ajaib] AudioContext gagal aktif:', error));
+      }
+      const source = audioCtx.createBufferSource();
+      const gain = audioCtx.createGain();
+      source.buffer = buffer;
+      source.playbackRate.value = 1.25;
+      gain.gain.value = 1;
+      source.connect(gain);
+      gain.connect(audioCtx.destination);
+      source.start(0);
+      return true;
+    };
+    if (playDecodedAudio()) return;
+    preloadMagicAudio().then(() => {
+      if (soundEnabled && playDecodedAudio()) return;
+      const path = audioFiles[index];
+      if (!path) return speakFemaleAI(text);
+      const audioEl = new Audio(new URL(path, document.baseURI).href);
+      audioEl.preload = 'auto';
+      audioEl.volume = 1;
       audioEl.playbackRate = 1.25;
-      audioEl.play().catch(() => {
-        // Fallback otomatis ke Suara AI Perempuan browser jika file dibuka langsung tanpa ekstrak folder assets/
+      audioEl.play().catch(error => {
+        console.error('[Kerang Ajaib] Pemutaran WAV gagal:', path, error);
         speakFemaleAI(text);
       });
-    } else {
+    }).catch(error => {
+      console.error('[Kerang Ajaib] Proses audio gagal:', error);
       speakFemaleAI(text);
-    }
+    });
   }
 
   // Mesin Suara AI Perempuan Bahasa Indonesia (Cadangan saat mode preview)
