@@ -906,6 +906,11 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
       });
     }catch(error){}
   }
+  let siputAnswerHandler=null;
+  const siputAnswerHandlerReady=import("/vexel-quiz/games/siput/game.js").then(({createSiputAnswerHandler})=>{
+    siputAnswerHandler=createSiputAnswerHandler({getSession:()=>session,getRoomData:()=>lastLiveRoomData,getRoomQuestionCacheKey:roomQuestionCacheKey,getRaceLocalState,saveRaceLocalState,saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs:()=> $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),getSelectedOption:()=>selected, syncAnswers:force=>syncRaceAnswers(force),setSubmitting:value=>{liveQuizSubmitting=value;}});
+    return siputAnswerHandler;
+  });
   async function submitLiveQuiz(){
     if(!session||session.role!=="player"||liveQuizSubmitting)return;
     const selected=$("liveQuizQuestions").querySelector('input[name="live-answer-current"]:checked');
@@ -914,73 +919,7 @@ import { createSiputRaceController } from "/vexel-quiz/games/siput/race-controll
     $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=true);
     const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
     if(dataRoomGameMode==="race"){
-      let localRaceAnswer=null;
-      try{
-        const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
-        const local=getRaceLocalState(String(session.code||""),Number(lastLiveRoomData?.questionCount||0),Number(lastLiveRoomData?.myProgress||0));
-        const q=Array.isArray(cached)?cached[local.progress]:null;
-        if(!q||q.correct===null||q.correct===undefined||!Array.isArray(q.options)||!Number.isInteger(Number(q.correct))||Number(q.correct)<0||Number(q.correct)>=q.options.length)throw new Error("Soal balapan belum siap. Muat ulang room.");
-        const selectedAnswer=Number(selected.value),isCorrect=selectedAnswer===Number(q.correct);
-        localRaceAnswer={isCorrect,index:local.progress,previousCorrectCount:local.correctCount};
-        local.pendingAnswers.push({index:local.progress,answer:selectedAnswer});
-        local.progress=Math.min(Number(lastLiveRoomData?.questionCount||cached.length),local.progress+1);
-        if(isCorrect)local.correctCount++;
-        const total=Number(lastLiveRoomData?.questionCount||cached.length);
-        session.currentAnswer=null;session.currentQuestionIndex=local.progress;
-        // Bunyi benar tetap ceria; jawaban salah memakai bunyi buzzer "teet-tooott".
-        if(isCorrect)playAnswerSound();else playWrongAnswerSound();
-        // Beri umpan balik warna pada tombol yang dipilih sebelum berpindah soal.
-        const chosen=selected.closest(".option");
-        if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
-        $("liveQuizResult").textContent=local.progress>=total
-          ?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server..."
-          :"";
-        $("liveQuizResult").className=local.progress>=total?"message show ok":"message";
-        saveRaceLocalState();
-        saveSession(session);
-        // Rendering lintasan dipindah setelah browser sempat menggambar soal baru.
-        if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));
-        // Tahan warna benar/salah sebentar agar terlihat, lalu soal berikutnya muncul
-        // otomatis tanpa menunggu sinkronisasi server.
-        if(local.progress<total){
-          const next=cached[local.progress];
-          if(next)setTimeout(()=>renderLiveQuestion(next,local.progress,total),280);
-          else $("liveQuizResult").textContent="Soal berikutnya belum tersedia di cache. Memuat ulang paket soal...";
-        }
-        if(local.progress>=total){
-          try{
-            const result=await syncRaceAnswers(true);
-            if(result?.completed!==true)$("liveQuizResult").textContent="Jawaban sudah disiapkan. Menunggu konfirmasi server...";
-          }catch(error){
-            $("liveQuizResult").textContent="Balapan selesai di perangkat. Sinkronisasi menunggu koneksi dan akan dicoba otomatis.";
-            $("liveQuizResult").className="message show error";
-          }
-        }
-      }catch(error){
-        if(!localRaceAnswer&&/Soal balapan belum siap/.test(error.message||"")){
-          try{
-            sessionStorage.removeItem(roomQuestionCacheKey());
-            $("liveQuizResult").textContent="Mengunduh ulang semua soal dan kunci jawaban...";
-            $("liveQuizResult").className="message show";
-            const fresh=await api("/quiz/room?code="+encodeURIComponent(session.code)+"&includeQuestionCache=1",{auth:true});
-            const pack=fresh.cachedQuestions;
-            const expected=Number(fresh.questionCount||0);
-            const complete=Array.isArray(pack)&&expected>0&&pack.length===expected&&pack.every(item=>item&&typeof item.question==="string"&&Array.isArray(item.options)&&item.options.length>=2&&item.correct!==null&&item.correct!==undefined&&Number.isInteger(Number(item.correct))&&Number(item.correct)>=0&&Number(item.correct)<item.options.length);
-            if(!complete)throw new Error("Server belum mengirim paket soal lengkap beserta kunci jawaban. Minta guru periksa paket soal.");
-            sessionStorage.setItem(roomQuestionCacheKey(),JSON.stringify(pack));
-            renderRoom(fresh);
-          }catch(reloadError){
-            $("liveQuizResult").textContent=reloadError.message||"Paket soal gagal diunduh. Periksa koneksi lalu coba lagi.";
-            $("liveQuizResult").className="message show error";
-          }
-          const refreshed=$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]');
-          refreshed.forEach(input=>input.disabled=false);
-        }else{
-          if(!localRaceAnswer)$("liveQuizResult").textContent=error.message;
-          $("liveQuizResult").className="message show error";
-          $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=false);
-        }
-      }finally{liveQuizSubmitting=false;}
+      await siputAnswerHandler.submit(selected);
       return;
     }
     let localExamAnswer=null;
