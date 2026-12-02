@@ -531,7 +531,7 @@ body.quiz-playing .option.answer-wrong::after{
     if(!input||liveQuizSubmitting)return;
     $("liveQuizQuestions").querySelectorAll(".option").forEach(option=>option.classList.remove("selected"));
     input.closest(".option")?.classList.add("selected");
-    playAnswerSound();
+    if(window.__vexelQuizCurrentGameMode!=="race")playAnswerSound();
     session.currentAnswer=Number(input.value);saveSession(session);
     submitLiveQuiz();
   });
@@ -929,6 +929,27 @@ body.quiz-playing .option.answer-wrong::after{
       oscillator.onended=()=>audio.close();
     }catch(error){}
   }
+  function playWrongAnswerSound(){
+    try{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)return;
+      const audio=new AudioContextClass();
+      const now=audio.currentTime;
+      const notes=[{frequency:520,start:0,duration:0.16},{frequency:350,start:0.2,duration:0.34}];
+      notes.forEach(note=>{
+        const oscillator=audio.createOscillator(),gain=audio.createGain();
+        oscillator.type="square";
+        oscillator.frequency.setValueAtTime(note.frequency,now+note.start);
+        gain.gain.setValueAtTime(0.0001,now+note.start);
+        gain.gain.linearRampToValueAtTime(0.075,now+note.start+0.012);
+        gain.gain.setValueAtTime(0.075,now+note.start+note.duration-0.035);
+        gain.gain.linearRampToValueAtTime(0.0001,now+note.start+note.duration);
+        oscillator.connect(gain);gain.connect(audio.destination);
+        oscillator.start(now+note.start);oscillator.stop(now+note.start+note.duration);
+        if(note===notes[notes.length-1])oscillator.onended=()=>audio.close();
+      });
+    }catch(error){}
+  }
   async function submitLiveQuiz(){
     if(!session||session.role!=="player"||liveQuizSubmitting)return;
     const selected=$("liveQuizQuestions").querySelector('input[name="live-answer-current"]:checked');
@@ -950,6 +971,8 @@ body.quiz-playing .option.answer-wrong::after{
         if(isCorrect)local.correctCount++;
         const total=Number(lastLiveRoomData?.questionCount||cached.length);
         session.currentAnswer=null;session.currentQuestionIndex=local.progress;
+        // Bunyi benar tetap ceria; jawaban salah memakai bunyi buzzer "teet-tooott".
+        if(isCorrect)playAnswerSound();else playWrongAnswerSound();
         // Beri umpan balik warna pada tombol yang dipilih sebelum berpindah soal.
         const chosen=selected.closest(".option");
         if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
