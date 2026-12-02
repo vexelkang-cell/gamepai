@@ -1,6 +1,7 @@
 // Runtime mandiri Balapan Siput. Komunikasi room dan jawaban tetap ditangani engine bersama.
-export function createSiputGame({root,getSession,getRaceLocalState,updateElapsedClock,escapeText}){
-  let zoom=1,lastStructureKey="";
+export function createSiputGame({root,getSession,getRaceLocalState,escapeText}){
+  let zoom=1,lastStructureKey="",elapsedTimer=null;
+  const elapsedClock=createSiputElapsedClock({getSession,getNode:()=>root?.querySelector("#raceElapsed"),getTimer:()=>elapsedTimer,setTimer:value=>{elapsedTimer=value;}});
   function animateSnail(runner,targetX,targetY){
     if(!runner)return;
     if(runner._raceFrame)cancelAnimationFrame(runner._raceFrame);
@@ -25,15 +26,16 @@ export function createSiputGame({root,getSession,getRaceLocalState,updateElapsed
     runner._raceFrame=requestAnimationFrame(step);
   }
   function hide(){
+    elapsedClock.stop();
     if(root){root.style.display="none";lastStructureKey="";}
   }
   function render(data){
     const players=(data.players||[]).filter(p=>p.role==="player"),total=Math.max(1,Number(data.questionCount||0));
     if(!root)return;
     if(data.room?.gameMode!=="race"){hide();return;}
+    elapsedClock.update(data.room);
     const structureKey=JSON.stringify([data.room?.status,total,players.map(p=>p.name)]);
     root.style.display="block";
-    updateElapsedClock(data.room);
     const oldView=root.querySelector(".race-viewport"),oldScroll=oldView?oldView.scrollLeft:0;
     if(structureKey!==lastStructureKey){
       lastStructureKey=structureKey;
