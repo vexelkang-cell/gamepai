@@ -209,7 +209,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
 /* MODE SERANG & BERTAHAN — arena mengikuti prototype */
 .attack-stage{display:none;margin:0 0 10px;padding:10px;border:1px solid #40536b;border-radius:16px;background:#284b35;color:#fff;overflow:hidden;box-shadow:0 10px 30px #0005}
 .attack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;margin-bottom:7px;font-size:11px;font-weight:900}
-.attack-head small{color:#d9e8d4;font-size:10px}
+.attack-head small{color:#d9e8d4;font-size:10px}.attack-head-right{display:flex;align-items:flex-end;flex-direction:column;gap:3px;text-align:right}.attack-head-right strong{color:#ffe477;font-size:13px;font-weight:1000;white-space:nowrap;text-shadow:0 1px 5px #0008}
 .attack-board{position:relative;width:100%;height:clamp(250px,42vh,520px);margin:auto;border:1px solid #ffffff55;border-radius:12px;overflow:hidden;background:#78b94f;touch-action:none}
 .attack-canvas{display:block;width:100%;height:100%;touch-action:none}
 .attack-gesture-hint{text-align:center;margin-top:6px;color:#e1f0dc;font-size:9px}
@@ -841,13 +841,15 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(raceElapsedTimer){clearInterval(raceElapsedTimer);raceElapsedTimer=null;}$("raceTrack").style.display="none";box.style.display="block";
     const players=(data.players||[]).filter(p=>p.role==="player"),shields=data.attack?.shields||[],key=players.map(p=>p.id).join("|");
     if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackZoom=1;attackPanX=0;attackPanY=0;
-      box.innerHTML='<div class="attack-head"><span>⚔️ VEXEL QUIZ ARENA</span><small id="attackProgress"></small></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
+      box.innerHTML='<div class="attack-head"><span>⚔️ VEXEL QUIZ ARENA</span><div class="attack-head-right"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
       attachAttackArenaGestures($("attackBoard"));if(typeof ResizeObserver!=="undefined")new ResizeObserver(drawAttackArena).observe($("attackBoard"));
     }
     const progress=Number(data.myProgress||0),total=Math.max(1,Number(data.questionCount||0)),milestone=Math.floor(progress*10/total),choices=data.attack?.myChoices||[],used=choices.some(x=>Number(x.milestone)===milestone),lastPower=Boolean(data.myCompleted&&milestone===10&&!used);
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
+    const myPlayer=players.find(p=>String(p.id)===String(data.viewerPlayerId));
+    $("attackMyScore").textContent="⭐ SKOR "+Math.max(0,Number(myPlayer?.score||0));
     if(events.length){events.forEach(event=>{
       const eventAt=String(event.createdAt||"");
       const isAfter=!lastAttackEventAt||eventAt>lastAttackEventAt||(eventAt===lastAttackEventAt&&String(event.id)>lastAttackEventId);
