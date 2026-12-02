@@ -694,7 +694,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
     $("liveQuizResult").className="message show ok";
   }
-  let lastAttackEventId="",attackZoom=1,attackPanX=0,attackPanY=0,attackState=null,attackAnimation=null,attackAnimationFrame=0;
+  let lastAttackEventId="",lastAttackEventAt="",attackZoom=1,attackPanX=0,attackPanY=0,attackState=null,attackAnimation=null,attackAnimationFrame=0,attackEventQueue=[];
   const ATTACK_SIZE=1400;
   function attackPoints(players){return players.map((p,i)=>{const a=-Math.PI/2+i*Math.PI*2/Math.max(1,players.length);return{x:700+Math.cos(a)*340,y:700+Math.sin(a)*340};});}
   function drawAttackArena(){
@@ -780,7 +780,13 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     if(attackArenaRefreshPromise){attackArenaRefreshQueued=true;return attackArenaRefreshPromise;}
     attackArenaRefreshPromise=(async()=>{
       try{
-        const data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
+        let data;
+        if(lastAttackEventAt){
+          data=await api("/quiz/arena?code="+encodeURIComponent(session.code)+"&eventsOnly=1&since="+encodeURIComponent(lastAttackEventAt)+"&eventId="+encodeURIComponent(lastAttackEventId),{auth:true});
+          if(data.eventsOnly){(data.events||[]).forEach(queueAttackEvent);return;}
+        }else{
+          data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
+        }
         if(data.room?.gameMode==="attack")renderAttackArena(data);
       }catch(error){
         if(/sesi room tidak valid|room tidak ditemukan/i.test(error.message)){saveSession(null);showHome();}
@@ -791,6 +797,23 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       attackArenaRefreshPromise=null;
       if(attackArenaRefreshQueued){attackArenaRefreshQueued=false;scheduleAttackArenaRefresh(100);}
     }
+  }
+  function queueAttackEvent(event){
+    if(!event?.id||event.id===lastAttackEventId)return;
+    lastAttackEventId=event.id;lastAttackEventAt=String(event.createdAt||lastAttackEventAt);
+    attackEventQueue.push(event);
+    if(attackEventQueue.length>40)attackEventQueue=attackEventQueue.slice(-40);
+    if(!attackAnimation&&!attackAnimationFrame)playNextAttackEvent();
+  }
+  function playNextAttackEvent(){
+    const event=attackEventQueue.shift();
+    if(!event||!attackState)return;
+    const players=attackState.players||[],blocked=event.eventType==="blocked";
+    const fromIndex=players.findIndex(p=>p.id===event.actorId),toIndex=players.findIndex(p=>p.id===event.targetId),points=attackPoints(players);
+    attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};
+    $("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';
+    const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
+    attackAnimationFrame=requestAnimationFrame(animate);
   }
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
@@ -805,10 +828,11 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
+    if(events.length&&!lastAttackEventAt){events.forEach(queueAttackEvent);}
+    else if(events.length){events.forEach(event=>{if(event.id!==lastAttackEventId)queueAttackEvent(event);});}
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
     $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
-    if(latest&&latest.id!==lastAttackEventId){lastAttackEventId=latest.id;const blocked=latest.eventType==="blocked";const fromIndex=players.findIndex(p=>p.id===latest.actorId),toIndex=players.findIndex(p=>p.id===latest.targetId),points=attackPoints(players);attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};if(attackAnimationFrame)cancelAnimationFrame(attackAnimationFrame);const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();}};attackAnimationFrame=requestAnimationFrame(animate);$("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(latest.actorName)+" → "+escapeText(latest.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';}
-    else if(!latest)$("attackEventLine").textContent="Pemain berada di arena.";
+    if(!latest&&!attackEventQueue.length)$("attackEventLine").textContent="Pemain berada di arena.";
     drawAttackArena();
   }
   function renderLiveQuiz(data){
