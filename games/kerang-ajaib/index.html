@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="id"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMjA3NjQ5NTk4NTc1NjM3ODU4MSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzY0MGQ3YTUxYWUyZWRiNzBfa2VyYW5nX2FqYWliLmh0bWwtODMxIn0sImV4cCI6MTc5NjIyNTcyMywiaWF0IjoxNzk2MjIyMTIzLCJhbGciOiJSUzI1NiJ9.eYKILs676mk-QhEfzFIf_vy8Ezz4QPIMT7qsnvBLprTkZPtzYymiEyAKsWBYsQ5oSgroZt_lKv-asRfUMzzZfI-krgUudlGO1ddkn6NpH4pg-9zYfQy6u-Po8PbhMxjQUn5l-g91lRGcIUmVg8F7LLxBGm_YqsZAlRiWBN0ufo3yZlURzxPFXXxGyZBRAVC90pNBVet_eFsiu0Ou4AhdPUeC7C7hRtsrOnK_6U8ShV9ymJo_7oesFlTjjEFDRAD6m4wifeBysBUc-KVp044uapQfJL7WL6fKDCsqkEB42ESi50mh33Mc9fCSkxLXydKaf4LQr2wWdJtTcmyx0_mrUw","c_640d7a51ae2edb70_kerang_ajaib.html-831")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kerang Ajaib - Pujaa Kerang Ajaib!</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+    background-color: #8b9467;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Latar Belakang Dasar Laut Bikini Bottom */
+  #bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Header & Input Pertanyaan */
+  .top-ui {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 480px;
+    padding: 18px 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #fff8dc;
+    text-shadow: 2px 2px 0 #3a2d4c, -1px -1px 0 #3a2d4c, 1px -1px 0 #3a2d4c, -1px 1px 0 #3a2d4c;
+    letter-spacing: 1px;
+  }
+
+  .icon-btn {
+    background: #f4e8c1;
+    border: 3px solid #3a2d4c;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 1.15rem;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #3a2d4c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s;
+  }
+
+  .icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #3a2d4c;
+  }
+
+  .zip-btn {
+    background: #ffd166;
+    border: 3px solid #3a2d4c;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: #2b213a;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #3a2d4c;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.1s;
+  }
+
+  .zip-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #3a2d4c;
+  }
+
+  .question-box {
+    width: 100%;
+    background: rgba(255, 252, 235, 0.92);
+    border: 3px solid #3a2d4c;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: #2b213a;
+    outline: none;
+    box-shadow: 0 4px 0 rgba(58, 45, 76, 0.4);
+    touch-action: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .question-box::placeholder {
+    color: #7c7484;
+  }
+
+  /* Area Utama Kerang */
+  .stage {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    max-width: 550px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  /* Gelembung Ucapan (Speech Bubble) */
+  .speech-bubble {
+    position: absolute;
+    top: 10%;
+    background: #ffffff;
+    border: 4px solid #222;
+    border-radius: 28px;
+    padding: 16px 28px;
+    font-size: 1.45rem;
+    font-weight: bold;
+    color: #1f162b;
+    text-align: center;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    transform: scale(0.5) translateY(20px);
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    z-index: 20;
+    max-width: 85%;
+  }
+
+  .speech-bubble.show {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 18px 14px 0;
+    border-style: solid;
+    border-color: #222 transparent transparent transparent;
+  }
+
+  .speech-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 14px 10px 0;
+    border-style: solid;
+    border-color: #ffffff transparent transparent transparent;
+    z-index: 1;
+  }
+
+  /* SVG Kerang Ajaib */
+  #conch-svg {
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
+    overflow: visible;
+  }
+
+  #ring-handle {
+    cursor: grab;
+  }
+
+  #ring-handle:active {
+    cursor: grabbing;
+  }
+
+  /* Animasi Getar saat Kerang Berbicara */
+  @keyframes conchTalk {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-1.5deg) scale(1.015); }
+    40% { transform: rotate(1.5deg) scale(0.99); }
+    60% { transform: rotate(-1deg) scale(1.01); }
+    80% { transform: rotate(1deg) scale(0.995); }
+  }
+
+  .talking {
+    transform-origin: 220px 360px;
+    animation: conchTalk 0.45s ease-in-out 2;
+  }
+
+  /* Petunjuk Bawah */
+  .hint-pill {
+    position: absolute;
+    bottom: 16px;
+    z-index: 15;
+    background: rgba(34, 26, 46, 0.78);
+    color: #fffbe6;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 0.88rem;
+    pointer-events: none;
+    text-align: center;
+    backdrop-filter: blur(2px);
+    transition: opacity 0.3s ease;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Latar Belakang Pasir & Bintik Kartun -->
+  <canvas id="bg-canvas" width="948" height="828"></canvas>
+
+  <!-- UI Atas -->
+  <div class="top-ui">
+    <div class="header-row">
+      <h1>🐚 Kerang Ajaib</h1>
+      <div class="header-actions">
+        
+        <button class="icon-btn" id="sound-btn" title="Suara Aktif/Nonaktif">🔊</button>
+      </div>
+    </div>
+    <input type="text" class="question-box" id="question-input" placeholder="Ketik pertanyaanmu di sini..." autocomplete="off">
+  </div>
+
+  <!-- Panggung Utama -->
+  <div class="stage">
+    <div class="speech-bubble show" id="speech-bubble">Coba tanya lagi.</div>
+
+    <!-- Ilustrasi Vektor Kerang Ajaib & Tangan -->
+    <svg id="conch-svg" viewBox="0 0 500 520" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Pola Jaring Speaker Hitam-Putih di Dalam Kerang -->
+        <pattern id="speaker-mesh" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+          <rect width="10" height="10" fill="#231c2e"></rect>
+          <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e8e2f0" stroke-width="2.4"></path>
+        </pattern>
+
+        <!-- Gradasi Halus Cangkang Ungu -->
+        <linearGradient id="shell-grad" x1="0%" y1="0%" x2="10%" y2="100%">
+          <stop offset="0%" stop-color="#e3a7f5"></stop>
+          <stop offset="65%" stop-color="#cf8ce6"></stop>
+          <stop offset="100%" stop-color="#b76fd1"></stop>
+        </linearGradient>
+
+        <!-- Gradasi Tangan Kuning -->
+        <linearGradient id="hand-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#d4a619"></stop>
+          <stop offset="50%" stop-color="#e6b822"></stop>
+          <stop offset="100%" stop-color="#c49410"></stop>
+        </linearGradient>
+      </defs>
+
+      <!-- Kelompok Cangkang (Bisa ikut bergetar saat ditarik/bicara) -->
+      <g id="conch-assembly" class="talking">
+        
+        <!-- 1. Tangan Penopang di Bagian Bawah -->
+        <g id="hand-group">
+          <path d="M 105 530 
+                   L 158 380 
+                   C 162 365, 175 352, 195 352 
+                   C 225 352, 260 356, 298 355 
+                   C 312 355, 322 365, 315 376 
+                   C 305 388, 275 388, 258 388 
+                   L 202 530 Z" fill="url(#hand-grad)" stroke="#231905" stroke-width="4" stroke-linejoin="round"></path>
+          
+          <!-- Garis-garis Vertikal Khas Tangan Kartun -->
+          <path d="M 135 525 L 182 372" stroke="#9e7608" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="M 162 525 L 208 375" stroke="#9e7608" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="M 186 525 L 235 376" stroke="#9e7608" stroke-width="2.5" stroke-linecap="round"></path>
+          <!-- Lipatan Jari -->
+          <path d="M 192 364 C 215 368, 245 369, 275 368" fill="none" stroke="#231905" stroke-width="2.5" stroke-linecap="round"></path>
+        </g>
+
+        <!-- 2. Bodi Utama Cangkang Kerang Ajaib -->
+        <g id="shell-body">
+          <!-- Siluet Utama Cangkang Keong -->
+          <path d="M 92 294 
+                   C 82 292, 82 282, 96 277 
+                   C 108 273, 114 265, 114 256 
+                   C 114 244, 126 238, 134 235 
+                   C 136 222, 148 214, 158 211 
+                   C 162 196, 176 187, 190 189 
+                   C 198 190, 206 193, 215 190 
+                   C 235 186, 260 188, 285 196 
+                   C 325 208, 365 232, 398 228 
+                   C 418 225, 434 222, 436 229 
+                   C 438 236, 412 246, 398 258 
+                   C 380 275, 368 298, 345 316 
+                   C 315 340, 275 358, 228 360 
+                   C 188 362, 152 346, 124 322 
+                   C 110 310, 100 297, 92 294 Z" fill="url(#shell-grad)" stroke="#884a9e" stroke-width="3.8" stroke-linejoin="round"></path>
+
+          <!-- Garis-garis Lekukan Spiral Cangkang (Kiri) -->
+          <path d="M 124 322 C 122 308, 120 298, 112 291" fill="none" stroke="#884a9e" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M 164 344 C 162 316, 152 286, 134 266" fill="none" stroke="#884a9e" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M 215 356 C 210 315, 190 272, 162 242" fill="none" stroke="#884a9e" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M 272 348 C 264 302, 238 252, 198 218" fill="none" stroke="#884a9e" stroke-width="3" stroke-linecap="round"></path>
+
+          <!-- Kilauan Cahaya Putih di Tiap Tonjolan Spiral -->
+          <ellipse cx="132" cy="254" rx="8" ry="5" transform="rotate(-25 132 254)" fill="#ffffff" opacity="0.9"></ellipse>
+          <ellipse cx="160" cy="227" rx="10" ry="6" transform="rotate(-20 160 227)" fill="#ffffff" opacity="0.9"></ellipse>
+          <ellipse cx="195" cy="204" rx="11" ry="6.5" transform="rotate(-15 195 204)" fill="#ffffff" opacity="0.9"></ellipse>
+          <ellipse cx="236" cy="195" rx="9" ry="4.5" transform="rotate(-5 236 195)" fill="#ffffff" opacity="0.85"></ellipse>
+
+          <!-- Bukaan Cangkang dengan Jaring Speaker -->
+          <path d="M 258 228 
+                   C 295 220, 336 232, 368 254 
+                   C 350 275, 322 288, 294 282 
+                   C 278 278, 266 254, 258 228 Z" fill="url(#speaker-mesh)" stroke="#7b3f91" stroke-width="3.2" stroke-linejoin="round"></path>
+
+          <!-- Bibir Bawah Bukaan Cangkang -->
+          <path d="M 282 284 C 314 294, 348 282, 378 255" fill="none" stroke="#884a9e" stroke-width="3.2" stroke-linecap="round"></path>
+
+          <!-- Lubang Tempat Keluar Tali di Atas Cangkang -->
+          <ellipse cx="262" cy="192" rx="16" ry="7" transform="rotate(6 262 192)" fill="#cf8ce6" stroke="#884a9e" stroke-width="3.2"></ellipse>
+          <ellipse cx="262" cy="192" rx="9" ry="3.5" transform="rotate(6 262 192)" fill="#5c2d6e"></ellipse>
+        </g>
+
+        <!-- 3. Tali & Cincin Penarik (Dinamis via JavaScript) -->
+        <g id="cord-system">
+          <!-- Bayangan Tali Halus -->
+          <path id="cord-shadow" d="" fill="none" stroke="rgba(40, 25, 55, 0.25)" stroke-width="7" stroke-linecap="round"></path>
+          <!-- Tali Utama Krem Kekuningan -->
+          <path id="cord-line" d="" fill="none" stroke="#e6dfb8" stroke-width="6.5" stroke-linecap="round"></path>
+          <!-- Garis Tepian Tali agar Menyatu dengan Gaya Kartun -->
+          <path id="cord-outline" d="" fill="none" stroke="#9e956b" stroke-width="1.5" stroke-linecap="round" opacity="0.5"></path>
+
+          <!-- Cincin Pegangan Oval Putih -->
+          <g id="ring-handle" transform="translate(266.00000000000006, 169) rotate(14)">
+            <!-- Area Sentuh Lebih Luas agar Mudah Ditarik di HP -->
+            <circle cx="0" cy="0" r="46" fill="transparent"></circle>
+            <!-- Pangkal/Simpul Cincin yang Masuk ke Lubang -->
+            <rect x="-5" y="18" width="10" height="9" rx="3" fill="#e6dfb8" stroke="#9e956b" stroke-width="1.8"></rect>
+            <!-- Lingkaran Cincin Putih -->
+            <ellipse cx="0" cy="0" rx="13" ry="20" fill="none" stroke="#ffffff" stroke-width="7.5"></ellipse>
+            <ellipse cx="0" cy="0" rx="16.5" ry="23.5" fill="none" stroke="#9c9382" stroke-width="1.5"></ellipse>
+            <ellipse cx="0" cy="0" rx="9.5" ry="16.5" fill="none" stroke="#9c9382" stroke-width="1.5"></ellipse>
+          </g>
+        </g>
+
+      </g>
+    </svg>
+
+    <div class="hint-pill" id="hint-text" style="opacity: 0.5;">☝️ Tarik cincin putih ke atas lalu lepaskan!</div>
+  </div>
+
+<script>
+  /* =========================================================
+     1. GENERATOR LATAR BELAKANG DASAR LAUT KARTUN
+  ========================================================= */
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+
+  function drawUnderwaterBackground() {
+    const w = bgCanvas.width = window.innerWidth;
+    const h = bgCanvas.height = window.innerHeight;
+
+    // Gradasi dasar hijau zaitun ke pasir pucat
+    const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#6e7a52');
+    grad.addColorStop(0.45, '#8c9668');
+    grad.addColorStop(0.78, '#b5ba95');
+    grad.addColorStop(1, '#c8ccb0');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, w, h);
+
+    // Bukit pasir lembut di latar belakang
+    bgCtx.fillStyle = 'rgba(85, 96, 62, 0.35)';
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, h * 0.32);
+    bgCtx.quadraticCurveTo(w * 0.25, h * 0.18, w * 0.55, h * 0.28);
+    bgCtx.quadraticCurveTo(w * 0.8, h * 0.35, w, h * 0.22);
+    bgCtx.lineTo(w, h);
+    bgCtx.lineTo(0, h);
+    bgCtx.fill();
+
+    bgCtx.fillStyle = 'rgba(165, 173, 130, 0.45)';
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, h * 0.58);
+    bgCtx.quadraticCurveTo(w * 0.35, h * 0.48, w * 0.7, h * 0.62);
+    bgCtx.quadraticCurveTo(w * 0.88, h * 0.68, w, h * 0.55);
+    bgCtx.lineTo(w, h);
+    bgCtx.lineTo(0, h);
+    bgCtx.fill();
+
+    // Bintik-bintik warna-warni tekstur khas SpongeBob
+    const speckColors = ['#3b332b', '#c75b39', '#d9a738', '#4d6b53', '#e8e4c9', '#734b36'];
+    const count = Math.floor((w * h) / 1400);
+    for (let i = 0; i < count; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const r = Math.random() * 2.4 + 0.7;
+      bgCtx.fillStyle = speckColors[Math.floor(Math.random() * speckColors.length)];
+      bgCtx.globalAlpha = Math.random() * 0.55 + 0.25;
+      bgCtx.beginPath();
+      bgCtx.arc(x, y, r, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+    bgCtx.globalAlpha = 1;
+  }
+
+  window.addEventListener('resize', drawUnderwaterBackground);
+  drawUnderwaterBackground();
+
+  /* =========================================================
+     2. WEB AUDIO API (EFEK SUARA TARIK TALI & SUARA KERANG)
+  ========================================================= */
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  const soundBtn = document.getElementById('sound-btn');
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  // Suara klik/gerigi saat tali ditarik keluar
+  function playRatchetTick(pitchFactor) {
+    if (!soundEnabled) return;
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240 + pitchFactor * 220, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.035);
+
+    gain.gain.setValueAtTime(0.13, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.04);
+  }
+
+  // Suara gulungan tali masuk kembali (zip/recoil)
+  function playRecoilSound() {
+    if (!soundEnabled) return;
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(480, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(125, audioCtx.currentTime + 0.55);
+
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.56);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.57);
+  }
+
+  // Suara nada khas "sabda" Kerang Ajaib saat menjawab (Memanggil File Aset Suara)
+  function playMagicVoice(text, index) {
+    if (!soundEnabled) return;
+
+    const audioFiles = [
+      'assets/audio/01_mungkin_suatu_hari.wav',
+      'assets/audio/02_tidak_juga.wav',
+      'assets/audio/03_tidak_keduanya.wav',
+      'assets/audio/04_kurasa_tidak.wav',
+      'assets/audio/05_iya.wav',
+      'assets/audio/06_coba_tanya_lagi.wav',
+      'assets/audio/07_tidak_ada.wav'
+    ];
+
+    const filePath = audioFiles[index];
+    if (filePath) {
+      const audioEl = new Audio(filePath);
+      audioEl.volume = 1.0;
+      audioEl.playbackRate = 1.25;
+      audioEl.play().catch(() => {
+        // Fallback otomatis ke Suara AI Perempuan browser jika file dibuka langsung tanpa ekstrak folder assets/
+        speakFemaleAI(text);
+      });
+    } else {
+      speakFemaleAI(text);
+    }
+  }
+
+  // Mesin Suara AI Perempuan Bahasa Indonesia (Cadangan saat mode preview)
+  function speakFemaleAI(text) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.volume = 1.0;
+      utterance.pitch = 1.24;
+      utterance.rate = 1.15;
+
+      const voices = window.speechSynthesis.getVoices();
+      const idFemale = voices.find(v =>
+        v.lang.toLowerCase().includes('id') &&
+        (v.name.toLowerCase().includes('gadis') ||
+         v.name.toLowerCase().includes('female') ||
+         v.name.toLowerCase().includes('perempuan') ||
+         v.name.toLowerCase().includes('google'))
+      ) || voices.find(v => v.lang.toLowerCase().includes('id'));
+
+      if (idFemale) utterance.voice = idFemale;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  /* =========================================================
+     3. FISIKA TALI REALISTIS (AWAL MEPET DI KERANG -> DITARIK PANJANG -> MASUK LAGI)
+  ========================================================= */
+  const svg = document.getElementById('conch-svg');
+  const ringHandle = document.getElementById('ring-handle');
+  const cordLine = document.getElementById('cord-line');
+  const cordShadow = document.getElementById('cord-shadow');
+  const cordOutline = document.getElementById('cord-outline');
+  const conchAssembly = document.getElementById('conch-assembly');
+  const speechBubble = document.getElementById('speech-bubble');
+  const hintText = document.getElementById('hint-text');
+
+  // 7 Jawaban Kerang Ajaib
+  const answers = [
+    "Mungkin suatu hari.",
+    "Tidak juga.",
+    "Tidak keduanya.",
+    "Kurasa tidak.",
+    "Iya.",
+    "Coba tanya lagi.",
+    "Tidak ada."
+  ];
+  let lastAnswerIndex = -1;
+
+  // Titik lubang keluarnya tali pada bagian atas kerang
+  const anchor = { x: 262, y: 191 };
+
+  // Posisi istirahat awal: cincin mepet tepat di atas lubang cangkang!
+  const restPos = { x: 266, y: 169 };
+
+  // State posisi & kecepatan pegas (Spring Physics)
+  let currentPos = { x: restPos.x, y: restPos.y };
+  let velocity = { x: 0, y: 0 };
+  let isDragging = false;
+  let lastTickDist = 0;
+
+  // Konversi koordinat layar (mouse/touch) ke koordinat viewBox SVG
+  function getSVGPoint(clientX, clientY) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: restPos.x, y: restPos.y };
+    return pt.matrixTransform(ctm.inverse());
+  }
+
+  // Menggambar tali yang keluar dari lubang saat cincin ditarik menjauh
+  function renderCord() {
+    const dx = currentPos.x - anchor.x;
+    const dy = currentPos.y - anchor.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Arah sudut dari lubang cangkang menuju pusat cincin
+    const angle = Math.atan2(dy, dx);
+    // Rotasi cincin agar pangkalnya (di y=+22) selalu menghadap ke lubang cangkang
+    const ringRotDeg = (angle * 180) / Math.PI - 90;
+
+    // Titik pangkal cincin tempat tali terikat (jarak 22 unit dari pusat cincin ke arah lubang)
+    const attachX = currentPos.x - Math.cos(angle) * 22;
+    const attachY = currentPos.y - Math.sin(angle) * 22;
+
+    // Jika cincin masih mepet di lubang (jarak pangkal sangat dekat dengan anchor), sembunyikan jalur tali
+    const cordLength = Math.hypot(attachX - anchor.x, attachY - anchor.y);
+
+    if (cordLength < 2) {
+      cordLine.setAttribute('d', '');
+      cordOutline.setAttribute('d', '');
+      cordShadow.setAttribute('d', '');
+    } else {
+      // Sedikit lengkungan alami pada tali saat memanjang keluar
+      const bend = Math.sin(Math.min(cordLength / 260, 1) * Math.PI) * 14;
+      const midX = (anchor.x + attachX) / 2 + bend * 0.6;
+      const midY = (anchor.y + attachY) / 2;
+
+      const pathD = `M ${anchor.x} ${anchor.y} Q ${midX} ${midY}, ${attachX} ${attachY}`;
+      const shadowD = `M ${anchor.x + 3} ${anchor.y + 3} Q ${midX + 3} ${midY + 3}, ${attachX + 3} ${attachY + 3}`;
+
+      cordLine.setAttribute('d', pathD);
+      cordOutline.setAttribute('d', pathD);
+      cordShadow.setAttribute('d', shadowD);
+    }
+
+    // Saat diam mepet di kerang, beri sedikit sudut miring natural (14 derajat)
+    const displayAngle = (dist < 28 && !isDragging) ? 14 : ringRotDeg;
+
+    ringHandle.setAttribute(
+      'transform',
+      `translate(${currentPos.x}, ${currentPos.y}) rotate(${displayAngle})`
+    );
+  }
+
+  // Loop animasi fisika pegas (60fps)
+  function animate() {
+    if (!isDragging) {
+      // Hukum Hooke (pegas) dengan kekakuan lebih lembut agar tali masuk lebih pelan dan halus
+      const stiffness = 0.065;
+      const damping = 0.80;
+
+      const forceX = (restPos.x - currentPos.x) * stiffness;
+      const forceY = (restPos.y - currentPos.y) * stiffness;
+
+      velocity.x = (velocity.x + forceX) * damping;
+      velocity.y = (velocity.y + forceY) * damping;
+
+      currentPos.x += velocity.x;
+      currentPos.y += velocity.y;
+
+      // Cegah cincin menembus masuk ke dalam bodi cangkang saat memantul balik
+      if (currentPos.y > restPos.y + 2) {
+        currentPos.y = restPos.y + 2;
+        velocity.y *= -0.15;
+      }
+    }
+
+    renderCord();
+    requestAnimationFrame(animate);
+  }
+
+  // Mulai menarik cincin
+  function startDrag(clientX, clientY) {
+    initAudio();
+    isDragging = true;
+    velocity = { x: 0, y: 0 };
+    lastTickDist = 0;
+    speechBubble.classList.remove('show');
+    conchAssembly.classList.remove('talking');
+    updateDrag(clientX, clientY);
+  }
+
+  // Saat cincin ditarik bergerak memanjang keluar
+  function updateDrag(clientX, clientY) {
+    if (!isDragging) return;
+    const pt = getSVGPoint(clientX, clientY);
+
+    // Panjang maksimal tali saat ditarik keluar (bisa ditarik sangat panjang hingga ke atas layar)
+    const maxPullLength = 310;
+    let dx = pt.x - anchor.x;
+    let dy = pt.y - anchor.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > maxPullLength) {
+      dx = (dx / dist) * maxPullLength;
+      dy = (dy / dist) * maxPullLength;
+    }
+
+    // Batasi agar tidak ditarik menembus ke bawah bodi kerang
+    const clampedY = Math.min(anchor.y + dy, restPos.y);
+
+    currentPos.x = anchor.x + dx;
+    currentPos.y = clampedY;
+
+    // Efek getar mikro pada cangkang saat tali ditarik panjang
+    const stretchAmount = Math.max(0, dist - 40);
+    if (stretchAmount > 20) {
+      const shake = Math.min(stretchAmount / 75, 2.8);
+      const rx = (Math.random() - 0.5) * shake;
+      const ry = (Math.random() - 0.5) * shake;
+      conchAssembly.setAttribute('transform', `translate(${rx}, ${ry})`);
+    } else {
+      conchAssembly.removeAttribute('transform');
+    }
+
+    // Bunyi klik mekanik gerigi tiap kelipatan tarikan tali keluar
+    if (Math.abs(dist - lastTickDist) > 26) {
+      playRatchetTick(Math.min(dist / maxPullLength, 1));
+      lastTickDist = dist;
+    }
+  }
+
+  // Saat cincin dilepaskan
+  function endDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    conchAssembly.removeAttribute('transform');
+
+    // Hitung seberapa panjang tali sudah ditarik keluar dari kerang
+    const pullDistance = Math.hypot(currentPos.x - restPos.x, currentPos.y - restPos.y);
+
+    if (pullDistance > 75) {
+      // Berikan dorongan awal yang lebih lembut menuju lubang cangkang
+      velocity.x = (restPos.x - currentPos.x) * 0.11;
+      velocity.y = (restPos.y - currentPos.y) * 0.11;
+
+      playRecoilSound();
+      hintText.style.opacity = '0.5';
+
+      // Tampilkan jawaban menyesuaikan waktu tali masuk ke kerang (~620ms)
+      setTimeout(() => {
+        revealAnswer();
+      }, 620);
+    }
+  }
+
+  // Memilih dan menampilkan jawaban acak
+  function revealAnswer() {
+    let idx;
+    do {
+      idx = Math.floor(Math.random() * answers.length);
+    } while (idx === lastAnswerIndex && answers.length > 1);
+    lastAnswerIndex = idx;
+
+    const chosenAnswer = answers[idx];
+    speechBubble.textContent = chosenAnswer;
+
+    // Picu animasi getar kerang & suara
+    conchAssembly.classList.remove('talking');
+    void conchAssembly.offsetWidth;
+    conchAssembly.classList.add('talking');
+
+    speechBubble.classList.add('show');
+    playMagicVoice(chosenAnswer, idx);
+  }
+
+  // Event Listener Mouse
+  ringHandle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    startDrag(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (isDragging) updateDrag(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isDragging) endDrag();
+  });
+
+  // Event Listener Layar Sentuh (HP / Tablet)
+  ringHandle.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length > 0) {
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (isDragging && e.touches.length > 0) {
+      updateDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    if (isDragging) endDrag();
+  });
+
+  // Mulai render loop
+  animate();
+</script>
+
+<script src="/vexel-leaderboard.js" data-game-id="kerang-ajaib" defer></script></body></html>
