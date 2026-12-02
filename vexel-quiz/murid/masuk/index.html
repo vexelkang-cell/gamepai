@@ -198,6 +198,21 @@ body.quiz-playing .option.selected{
   color:#fff;box-shadow:0 0 0 2px #7eb5ff55,0 2px 0 #0a1221;
 }
 body.quiz-playing .option:has(input:disabled){cursor:default}
+body.quiz-playing .option.answer-correct{
+  border-color:#39f58a!important;background:#087b43!important;color:#fff!important;
+  box-shadow:0 0 0 2px #39f58a66,0 0 22px #20e87999,0 3px 0 #064d2b!important;
+}
+body.quiz-playing .option.answer-wrong{
+  border-color:#ff5265!important;background:#a71932!important;color:#fff!important;
+  box-shadow:0 0 0 2px #ff526566,0 0 22px #ff304f99,0 3px 0 #641021!important;
+  animation:answerWrongShake .42s ease-in-out 2;
+}
+@keyframes answerWrongShake{
+  0%,100%{transform:translateX(0)}
+  15%,45%,75%{transform:translateX(-5px)}
+  30%,60%,90%{transform:translateX(5px)}
+}
+
 #fullscreenGate{position:fixed;inset:0;z-index:2000000;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 20%,#213e71,#080d18 65%);text-align:center}
 #fullscreenGate.show{display:flex}
 .fullscreen-gate-card{width:min(420px,100%);padding:30px 22px;border:1px solid #466da8;border-radius:23px;background:#111e34;box-shadow:0 25px 90px #000b}
@@ -985,17 +1000,21 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
           local.progress=Math.min(Number(lastLiveRoomData?.questionCount||cached.length),local.progress+1);
           if(isCorrect)local.correctCount++;
           saveRaceLocalState();
-          $("liveQuizResult").textContent=isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ Belum tepat. Siput tetap di posisinya.";
-          $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
+          $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
           if(lastLiveRoomData)renderRaceTrack(lastLiveRoomData);
         }
       }catch(_){}
     }
-    if(dataRoomGameMode==="attack"&&localExamAnswer){applyLocalGameAnswer(session.code,localExamAnswer.index,localExamAnswer.isCorrect);}
-    if(!localRaceAnswer){
-      $("liveQuizResult").textContent="Mengirim jawaban...";
-      $("liveQuizResult").className="message show ok";
+    if(localExamAnswer){
+      const chosen=selected.closest(".option");
+      if(chosen){
+        chosen.classList.remove("selected");
+        chosen.classList.add(localExamAnswer.isCorrect?"answer-correct":"answer-wrong");
+      }
+      $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
     }
+    if(dataRoomGameMode==="attack"&&localExamAnswer){applyLocalGameAnswer(session.code,localExamAnswer.index,localExamAnswer.isCorrect);}
+    if(!localRaceAnswer){$("liveQuizResult").textContent="";$("liveQuizResult").className="message";}
     try{
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value),useQuestionCache:true})});
       if(result.saved===true&&localExamAnswer){
@@ -1028,25 +1047,17 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");if(Array.isArray(cached))cachedNext=cached[index]||null;}catch(_){}
         if(cachedNext){
           renderLiveQuestion(cachedNext,index,total);
-          $("liveQuizResult").textContent="Jawaban sudah diverifikasi server. Soal berikutnya dibuka dari cache perangkat.";
-          $("liveQuizResult").className="message";
+          $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
           if(dataRoomGameMode==="attack")await refreshAttackArena();
         }else if(result.nextQuestion){
           renderLiveQuestion(result.nextQuestion,index,total);
-          $("liveQuizResult").textContent="Jawaban tercatat. Soal berikutnya sudah siap.";
-          $("liveQuizResult").className="message";
+          $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
         }else{
           await refreshCurrentRoom();
         }
       }
       if(result.roomCompleted)await refreshCurrentRoom();
-      if(dataRoomGameMode==="attack"){
-        const correct=!!result.isCorrect;
-        $("liveQuizResult").textContent=correct
-          ?"✓ JAWABAN BENAR! Serangan/pertahanan berhasil diproses."
-          :"✕ JAWABAN SALAH. Coba lebih teliti pada soal berikutnya.";
-        $("liveQuizResult").className="message show "+(correct?"ok":"error");
-      }
+      if(dataRoomGameMode==="attack"){$("liveQuizResult").textContent="";$("liveQuizResult").className="message";}
     }catch(e){
       if(dataRoomGameMode==="race"&&localRaceAnswer){
         raceLocalState.progress=localRaceAnswer.index;
