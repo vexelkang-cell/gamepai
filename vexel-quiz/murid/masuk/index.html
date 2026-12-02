@@ -856,8 +856,8 @@ body.quiz-playing .option.answer-wrong::after{
         const key=ROOM_QUESTION_CACHE+session.code;
         const existing=JSON.parse(sessionStorage.getItem(key)||"null");
         const incoming=data.cachedQuestions;
-        const validExisting=Array.isArray(existing)&&existing.length===incoming.length&&existing.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&Number.isInteger(Number(q.correct)));
-        if(!validExisting)sessionStorage.setItem(key,JSON.stringify(incoming));
+        const validIncoming=incoming.length===Number(data.questionCount||incoming.length)&&incoming.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&q.correct!==null&&q.correct!==undefined&&Number.isInteger(Number(q.correct))&&Number(q.correct)>=0&&Number(q.correct)<q.options.length);
+        if(validIncoming)sessionStorage.setItem(key,JSON.stringify(incoming));
       }catch(_){}
     }
     if(room?.gameMode==="race"&&session?.role==="player"){
@@ -963,7 +963,7 @@ body.quiz-playing .option.answer-wrong::after{
         const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
         const local=getRaceLocalState(String(session.code||""),Number(lastLiveRoomData?.questionCount||0),Number(lastLiveRoomData?.myProgress||0));
         const q=Array.isArray(cached)?cached[local.progress]:null;
-        if(!q||!Number.isInteger(Number(q.correct)))throw new Error("Soal balapan belum siap. Muat ulang room.");
+        if(!q||q.correct===null||q.correct===undefined||!Array.isArray(q.options)||!Number.isInteger(Number(q.correct))||Number(q.correct)<0||Number(q.correct)>=q.options.length)throw new Error("Soal balapan belum siap. Muat ulang room.");
         const selectedAnswer=Number(selected.value),isCorrect=selectedAnswer===Number(q.correct);
         localRaceAnswer={isCorrect,index:local.progress,previousCorrectCount:local.correctCount};
         local.pendingAnswers.push({index:local.progress,answer:selectedAnswer});
@@ -1004,16 +1004,21 @@ body.quiz-playing .option.answer-wrong::after{
         if(!localRaceAnswer&&/Soal balapan belum siap/.test(error.message||"")){
           try{
             sessionStorage.removeItem(ROOM_QUESTION_CACHE+session.code);
-            $("liveQuizResult").textContent="Paket soal dan kunci jawaban sedang diunduh ulang...";
+            $("liveQuizResult").textContent="Mengunduh ulang semua soal dan kunci jawaban...";
             $("liveQuizResult").className="message show";
-            await refreshCurrentRoom();
-          }catch(_){}
-          const refreshed=$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]');
-          refreshed.forEach(input=>input.disabled=false);
-          if(!refreshed.length){
-            $("liveQuizResult").textContent="Paket soal belum berhasil dimuat. Periksa koneksi lalu coba lagi.";
+            const fresh=await api("/quiz/room?code="+encodeURIComponent(session.code)+"&includeQuestionCache=1",{auth:true});
+            const pack=fresh.cachedQuestions;
+            const expected=Number(fresh.questionCount||0);
+            const complete=Array.isArray(pack)&&expected>0&&pack.length===expected&&pack.every(item=>item&&typeof item.question==="string"&&Array.isArray(item.options)&&item.options.length>=2&&item.correct!==null&&item.correct!==undefined&&Number.isInteger(Number(item.correct))&&Number(item.correct)>=0&&Number(item.correct)<item.options.length);
+            if(!complete)throw new Error("Server belum mengirim paket soal lengkap beserta kunci jawaban. Minta guru periksa paket soal.");
+            sessionStorage.setItem(ROOM_QUESTION_CACHE+session.code,JSON.stringify(pack));
+            renderRoom(fresh);
+          }catch(reloadError){
+            $("liveQuizResult").textContent=reloadError.message||"Paket soal gagal diunduh. Periksa koneksi lalu coba lagi.";
             $("liveQuizResult").className="message show error";
           }
+          const refreshed=$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]');
+          refreshed.forEach(input=>input.disabled=false);
         }else{
           if(!localRaceAnswer)$("liveQuizResult").textContent=error.message;
           $("liveQuizResult").className="message show error";
