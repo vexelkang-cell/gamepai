@@ -1001,9 +1001,24 @@ body.quiz-playing .option.answer-wrong::after{
           }
         }
       }catch(error){
-        if(!localRaceAnswer)$("liveQuizResult").textContent=error.message;
-        $("liveQuizResult").className="message show error";
-        $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=false);
+        if(!localRaceAnswer&&/Soal balapan belum siap/.test(error.message||"")){
+          try{
+            sessionStorage.removeItem(ROOM_QUESTION_CACHE+session.code);
+            $("liveQuizResult").textContent="Paket soal dan kunci jawaban sedang diunduh ulang...";
+            $("liveQuizResult").className="message show";
+            await refreshCurrentRoom();
+          }catch(_){}
+          const refreshed=$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]');
+          refreshed.forEach(input=>input.disabled=false);
+          if(!refreshed.length){
+            $("liveQuizResult").textContent="Paket soal belum berhasil dimuat. Periksa koneksi lalu coba lagi.";
+            $("liveQuizResult").className="message show error";
+          }
+        }else{
+          if(!localRaceAnswer)$("liveQuizResult").textContent=error.message;
+          $("liveQuizResult").className="message show error";
+          $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=false);
+        }
       }finally{liveQuizSubmitting=false;}
       return;
     }
