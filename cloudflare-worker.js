@@ -1756,6 +1756,60 @@ export default {
           if(Number(saved?.examScore)!==verifiedGrade||!saved?.resultSubmittedAt)return response({error:"Nilai belum berhasil dikonfirmasi server. Silakan coba lagi."},503,origin);
           return response({success:true,examScore:Number(saved.examScore),gameScore:Number(saved.gameScore??0),resultSubmitted:true},200,origin);
         }
+        if (pathname === "/quiz/race-sync" && request.method === "POST") {
+          const body=await request.json().catch(()=>({}));
+          const code=String(body.code||"").replace(/[^0-9]/g,"").slice(0,6);
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+          const answers=Array.isArray(body.answers)?body.answers.slice(0,40):[];
+          if(!code||!token||!answers.length)return response({error:"Data sinkronisasi balapan tidak lengkap."},400,origin);
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
+          if(member.gameMode!=="race")return response({error:"Sinkronisasi ini hanya untuk Balapan Siput."},400,origin);
+          if(member.status!=="started"||member.submittedAt)return response({error:"Balapan sudah selesai untuk akun ini."},409,origin);
+          const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
+          const all=JSON.parse(pack?.questions_json||"[]");
+          if(!all.length)return response({error:"Paket soal tidak ditemukan."},404,origin);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
+          const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
+          const mode=setting?.questionOrder==="random"?"random":"ordered";
+          const order=await quizPlayerOrder(env,code,member.id,all,mode);
+          const countRow=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
+          let progress=Number(countRow?.total||0),expected=progress;
+          const now=new Date().toISOString(),statements=[];
+          for(const item of answers){
+            const index=Number(item?.index),selected=Number(item?.answer);
+            if(!Number.isInteger(index)||!Number.isInteger(selected)||index<0)return response({error:"Format jawaban balapan tidak valid."},400,origin);
+            if(index<progress)continue;
+            if(index!==expected)return response({error:"Urutan jawaban tidak berurutan. Sinkronisasi dibatalkan agar nilai tetap akurat."},409,origin);
+            const originalIndex=order.questionOrder[index],q=all[originalIndex];
+            if(!q||selected<0||selected>=(q.options||[]).length)return response({error:"Pilihan jawaban tidak valid pada soal nomor "+(index+1)+"."},400,origin);
+            const optionOrder=order.optionOrders[originalIndex]||q.options.map((_,i)=>i);
+            const correct=optionOrder[selected]===Number(q.correct)?1:0;
+            statements.push(env.DB.prepare("INSERT INTO quiz_question_answers(id,room_code,player_id,question_index,selected_option,is_correct,submitted_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(room_code,player_id,question_index) DO NOTHING").bind("qa_"+randomString(12),code,member.id,index,selected,correct,now));
+            expected++;
+          }
+          if(statements.length)await env.DB.batch(statements);
+          const savedCount=await env.DB.prepare("SELECT COUNT(*) AS answered,SUM(is_correct) AS correct FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
+          progress=Number(savedCount?.answered||0);
+          let completed=false,score=null,roomCompleted=false;
+          if(progress>=all.length){
+            score=Math.round(Number(savedCount?.correct||0)*100/all.length);
+            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=? AND submitted_at IS NULL").bind(now,score,score,now,member.id).run();
+            const persisted=await env.DB.prepare("SELECT score,submitted_at AS submittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
+            if(!persisted?.submittedAt||Number(persisted.score)!==score)return response({success:false,progress,total:all.length,error:"Jawaban tersimpan, tetapi konfirmasi nilai server belum berhasil. Sinkronisasi akan dicoba kembali."},503,origin);
+            completed=true;
+            const remaining=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_room_players WHERE room_code=? AND role='player' AND submitted_at IS NULL").bind(code).first();
+            if(Number(remaining?.total||0)===0){
+              const finished=await env.DB.prepare("UPDATE quiz_rooms SET status='completed',updated_at=? WHERE code=? AND status='started'").bind(now,code).run();
+              roomCompleted=!!finished.meta?.changes;
+            }
+          }else{
+            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=? WHERE id=?").bind(now,member.id).run();
+          }
+          await notifyQuizRoom(env,code,completed?"player_completed":"answer_submitted");
+          if(roomCompleted)await notifyQuizRoom(env,code,"completed");
+          return response({success:true,saved:true,progress,total:all.length,completed,score,roomCompleted,correctCount:Number(savedCount?.correct||0)},200,origin);
+        }
         if (pathname === "/quiz/answer" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").replace(/[^0-9]/g,"").slice(0,6);
