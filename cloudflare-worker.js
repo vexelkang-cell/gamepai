@@ -1647,6 +1647,9 @@ export default {
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
           const questionOrderMode=setting?.questionOrder==="random"?"random":"ordered";
           room.questionOrder=questionOrderMode;
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
@@ -1659,6 +1662,9 @@ export default {
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
           const myCompleted=viewer.role==="player"&&myProgress>=allQuestions.length;
           const myScore=Number(me?.score||0);
+          const myGameScore=Number(me?.game_score??me?.score??0);
+          const myExamScore=me?.exam_score==null?null:Number(me.exam_score);
+          const resultSubmitted=!!me?.result_submitted_at;
           let questions=[];
           let cachedQuestions=[];
           if(viewer.role==="player"){
@@ -1685,7 +1691,7 @@ export default {
             const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
             attack={shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()};
           }
-          return response({success:true,room,questions,cachedQuestions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
+          return response({success:true,room,questions,cachedQuestions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,myGameScore,myExamScore,resultSubmitted,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
         }
         if (pathname === "/quiz/arena" && request.method === "GET") {
           const url=new URL(request.url);
@@ -1730,10 +1736,36 @@ export default {
           if(!touched.meta?.changes) return response({error:"Sesi peserta tidak valid."},401,origin);
           return response({success:true},200,origin);
         }
+        if (pathname === "/quiz/submit-result" && request.method === "POST") {
+          const body=await request.json().catch(()=>({}));
+          const code=String(body.code||"").replace(/[^0-9]/g,"").slice(0,6);
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.submitted_at AS submittedAt,p.exam_score AS examScore,p.game_score AS gameScore,p.result_submitted_at AS resultSubmittedAt,r.pack_id AS packId FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
+          if(!member.submittedAt)return response({error:"Selesaikan seluruh soal terlebih dahulu."},409,origin);
+          const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
+          const total=JSON.parse(pack?.questions_json||"[]").length;
+          const counts=await env.DB.prepare("SELECT COUNT(*) AS answered,SUM(is_correct) AS correct FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
+          if(Number(counts?.answered||0)!==total||!total)return response({error:"Data jawaban belum lengkap. Nilai belum dapat dikirim."},409,origin);
+          const verifiedGrade=Math.round(Number(counts.correct||0)*100/total);
+          const sentGrade=Number(body.examScore);
+          if(!Number.isInteger(sentGrade)||sentGrade<0||sentGrade>100||sentGrade!==verifiedGrade)return response({error:"Nilai lokal tidak cocok dengan hasil verifikasi server. Muat ulang hasil untuk menyinkronkan nilai."},409,origin);
+          const now=new Date().toISOString();
+          await env.DB.prepare("UPDATE quiz_room_players SET exam_score=?,result_submitted_at=COALESCE(result_submitted_at,?) WHERE id=?").bind(verifiedGrade,now,member.id).run();
+          const saved=await env.DB.prepare("SELECT exam_score AS examScore,game_score AS gameScore,result_submitted_at AS resultSubmittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
+          if(Number(saved?.examScore)!==verifiedGrade||!saved?.resultSubmittedAt)return response({error:"Nilai belum berhasil dikonfirmasi server. Silakan coba lagi."},503,origin);
+          return response({success:true,examScore:Number(saved.examScore),gameScore:Number(saved.gameScore??0),resultSubmitted:true},200,origin);
+        }
         if (pathname === "/quiz/answer" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").replace(/[^0-9]/g,"").slice(0,6);
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN game_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
+          await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
           const member=await env.DB.prepare("SELECT p.id,p.role,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
           if(member.status!=="started"||member.submittedAt)return response({error:"Kuis sudah selesai untuk akun ini."},409,origin);
@@ -1768,7 +1800,9 @@ export default {
               const hits=await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first();
               score=Math.max(0,score-Number(hits?.total||0)*10);
             }
-            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,submitted_at=? WHERE id=?").bind(now,score,now,member.id).run();
+            const hitRows=member.gameMode==="attack"?await env.DB.prepare("SELECT COUNT(*) AS total FROM quiz_attack_events WHERE room_code=? AND target_id=? AND event_type='hit'").bind(code,member.id).first():null;
+            const gameScore=member.gameMode==="attack"?Math.max(0,100-Number(hitRows?.total||0)*10):score;
+            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,submitted_at=? WHERE id=?").bind(now,gameScore,gameScore,now,member.id).run();
             // Baca ulang dari D1: jangan pernah mengirim status selesai sebelum nilai
             // dan submitted_at benar-benar dapat dibaca kembali dari penyimpanan.
             const persisted=await env.DB.prepare("SELECT score,submitted_at AS submittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
