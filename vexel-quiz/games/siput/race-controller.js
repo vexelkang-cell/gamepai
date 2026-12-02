@@ -37,7 +37,7 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
     if(!force&&current.pendingAnswers.length<1)return null;
     syncBusy=true;
     try{
-      onSyncStarted();
+      if(force)onSyncStarted();
       const result=await api("/quiz/race-sync",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answers:current.pendingAnswers.slice(0,40)})});
       current.pendingAnswers=current.pendingAnswers.filter(item=>Number(item.index)>=Number(result.progress||0));
       saveState();
@@ -51,7 +51,7 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
         if(result.roomCompleted)await refreshRoom();
       }
       return result;
-    }catch(error){onSyncFailed();throw error;}
+    }catch(error){if(force)onSyncFailed();throw error;}
     finally{syncBusy=false;}
   }
   function scheduleSync(){
