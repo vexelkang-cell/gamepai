@@ -1078,7 +1078,8 @@ export default {
       try {
 
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_question_bank (id TEXT PRIMARY KEY, title TEXT NOT NULL, questions_json TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
-        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_rooms (code TEXT PRIMARY KEY, room_name TEXT NOT NULL, host_name TEXT NOT NULL, host_token TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, expires_at TEXT NOT NULL, pack_id TEXT, class_level TEXT, subject TEXT, duration_minutes INTEGER, owner_sub TEXT)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_rooms (code TEXT PRIMARY KEY, room_name TEXT NOT NULL, host_name TEXT NOT NULL, host_token TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, expires_at TEXT NOT NULL, pack_id TEXT, class_level TEXT, subject TEXT, duration_minutes INTEGER, owner_sub TEXT, share_token TEXT)").run();
+        try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN share_token TEXT").run(); } catch (_) {}
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_players (id TEXT PRIMARY KEY, room_code TEXT NOT NULL, player_name TEXT NOT NULL, role TEXT NOT NULL, session_token TEXT NOT NULL UNIQUE, joined_at TEXT NOT NULL, last_seen TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_choices (room_code TEXT NOT NULL, player_id TEXT NOT NULL, milestone INTEGER NOT NULL, power_type TEXT NOT NULL, target_id TEXT, created_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id,milestone))").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_state (room_code TEXT NOT NULL, player_id TEXT NOT NULL, shields INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(room_code,player_id))").run();
@@ -1577,13 +1578,13 @@ export default {
           const requestedStart=body.scheduledAt?new Date(body.scheduledAt):new Date(now);
           if(!Number.isFinite(requestedStart.getTime())||requestedStart.getTime()<Date.now()-30000||requestedStart.toISOString()>=expiry) return response({error:"Waktu mulai harus sekarang atau waktu mendatang sebelum pukul 00.00 WIB."},400,origin);
           const startAt=requestedStart.toISOString();
-          let code="",saved=false,hostToken=randomString(24);
+          let code="",saved=false,hostToken=randomString(24),shareToken=randomString(40);
           for(let attempt=0;attempt<6&&!saved;attempt++){
             const codeRandom = new Uint32Array(1);
             crypto.getRandomValues(codeRandom);
             code = String(codeRandom[0] % 1000000).padStart(6,"0");
             try{
-              await env.DB.prepare("INSERT INTO quiz_rooms(code,room_name,host_name,host_token,status,created_at,updated_at,expires_at,pack_id,class_level,subject,duration_minutes,owner_sub,start_at,game_mode,class_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(code,roomName,hostName,hostToken,"waiting",now,now,expiry,packId,classLevel,subject,durationMinutes,ownerSub,startAt,gameMode,classId||null).run();
+              await env.DB.prepare("INSERT INTO quiz_rooms(code,room_name,host_name,host_token,status,created_at,updated_at,expires_at,pack_id,class_level,subject,duration_minutes,owner_sub,start_at,game_mode,class_id,share_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(code,roomName,hostName,hostToken,"waiting",now,now,expiry,packId,classLevel,subject,durationMinutes,ownerSub,startAt,gameMode,classId||null,shareToken).run();
               saved=true;
             }catch(e){ if(attempt===5) throw e; }
           }
@@ -1593,14 +1594,16 @@ export default {
 
           await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(playerId,code,hostName,"host",hostToken,now,now).run();
           await notifyQuizRoom(env, code, "created");
-          return response({success:true,code,token:hostToken,role:"host"},201,origin);
+          return response({success:true,code,token:hostToken,shareToken,role:"host"},201,origin);
         }
         if (pathname === "/quiz/join" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+          const shareToken=String(body.shareToken||"").trim().slice(0,100);
           let playerName=String(body.playerName||"").trim().replace(/[<>]/g,"").replace(/\s+/g," ").slice(0,60);
-          if(!code) return response({error:"Kode room wajib diisi."},400,origin);
-          const room=await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId FROM quiz_rooms WHERE code=?").bind(code).first();
+          if(!code&&!shareToken) return response({error:"Link atau kode room wajib diisi."},400,origin);
+          if(shareToken&&!/^[A-Za-z0-9_-]{32,100}$/.test(shareToken)) return response({error:"Token link permainan tidak valid."},400,origin);
+          const room=shareToken ? await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId FROM quiz_rooms WHERE share_token=?").bind(shareToken).first() : await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room||room.expires_at<=new Date().toISOString()) return response({error:"Room tidak ditemukan atau sudah kedaluwarsa."},404,origin);
           if(room.classId){
             const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
