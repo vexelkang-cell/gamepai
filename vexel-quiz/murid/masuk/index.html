@@ -942,7 +942,7 @@ body.quiz-playing .option.answer-wrong{
       saveSession(session);
       if(dataRoomGameMode==="race"&&localRaceAnswer){
         if(result.isCorrect!==localRaceAnswer.isCorrect)console.warn("VEXEL race local/server answer mismatch");
-        if(result.completed===true&&Number.isFinite(Number(result.score)))renderQuizFinish(Math.round(getExamLocalState(session.code,result.total).correct*100/Math.max(1,result.total)),"Hasil balapan telah diverifikasi server",Number(result.score||0),false);
+        if(result.completed===true&&Number.isFinite(Number(result.score)))renderQuizFinish(Number(result.score||0),"Hasil balapan telah diverifikasi server",0,false);
         else if(Number(result.progress)<Number(result.total)){
           const local=getRaceLocalState(String(session.code||""),Number(result.total||0),Number(result.progress||0));
           let next=null;
