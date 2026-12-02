@@ -759,7 +759,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshAttackArena();}
     catch(error){$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";await refreshAttackArena();}
   }
-  let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null;
+  let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null,attackArenaRefreshQueued=false;
   function scheduleAttackArenaRefresh(delay=260){
     if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
     clearTimeout(attackArenaRefreshTimer);
@@ -767,7 +767,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
   }
   async function refreshAttackArena(){
     if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
-    if(attackArenaRefreshPromise)return attackArenaRefreshPromise;
+    if(attackArenaRefreshPromise){attackArenaRefreshQueued=true;return attackArenaRefreshPromise;}
     attackArenaRefreshPromise=(async()=>{
       try{
         const data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
@@ -777,7 +777,10 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       }
     })();
     try{return await attackArenaRefreshPromise;}
-    finally{attackArenaRefreshPromise=null;}
+    finally{
+      attackArenaRefreshPromise=null;
+      if(attackArenaRefreshQueued){attackArenaRefreshQueued=false;scheduleAttackArenaRefresh(100);}
+    }
   }
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
