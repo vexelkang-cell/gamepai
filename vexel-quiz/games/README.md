@@ -5,19 +5,27 @@ is the single source of truth for game identity and the options shown in the
 teacher's room-creation screen.
 
 Current folders:
-- `siput/` — Balapan Siput (`race`)
-- `serang-bertahan/` — Serang dan Bertahan (`attack`)
-- `pesawat-terbang/` — Pesawat Terbang (`plane`)
+- `siput/` — Balapan Siput (`race`), with its own `game.js` renderer and `style.css`
+- `serang-bertahan/` — Serang dan Bertahan (`attack`); runtime remains in the shared room page
+- `pesawat-terbang/` — Pesawat Terbang (`plane`); runtime remains to be implemented
 
-## Runtime migration
+## Shared room engine
 
-The existing multiplayer room runtime is still hosted in
-`../murid/masuk/index.html`. The game-specific runtime code has not yet been
-moved, because it currently shares room/session/server functions with the
-common room engine. Keep the existing runtime as the source of truth until
-each game's adapter can be extracted and tested without changing gameplay.
+`../murid/masuk/index.html` remains responsible for room/session state,
+authentication, server communication, question delivery, answer checking,
+scoring, and result submission. Game modules must not duplicate these services
+or send their own room/question requests.
 
-Next migration step: extract each game's rendering, styles, and interactions
-into its own `game.js` / `style.css`, while passing room data and shared
-services through a documented adapter interface. Do not duplicate room,
-question, authentication, or server logic inside a game folder.
+## Siput adapter
+
+The shared page dynamically loads `siput/game.js` and passes only the shared
+services it needs: the race container, current session, local race progress,
+elapsed-clock updater, and text escaping helper. The module owns the snail
+track DOM, runner animation, and camera-follow behavior. Its styles live in
+`siput/style.css`.
+
+## Migration safety
+
+Only Balapan Siput has been extracted so far. Serang dan Bertahan is
+intentionally untouched while it is still being stabilized. Move another
+game only after its behavior can be isolated and checked independently.
