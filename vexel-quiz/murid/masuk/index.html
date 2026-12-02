@@ -694,7 +694,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     $("liveQuizResult").textContent="Hasil akhir sudah tersimpan di server. Kamu boleh menunggu peserta lain.";
     $("liveQuizResult").className="message show ok";
   }
-  let lastAttackEventId="",attackZoom=1,attackPanX=0,attackPanY=0,attackState=null;
+  let lastAttackEventId="",attackZoom=1,attackPanX=0,attackPanY=0,attackState=null,attackAnimation=null,attackAnimationFrame=0;
   const ATTACK_SIZE=1400;
   function attackPoints(players){return players.map((p,i)=>{const a=-Math.PI/2+i*Math.PI*2/Math.max(1,players.length);return{x:700+Math.cos(a)*340,y:700+Math.sin(a)*340};});}
   function drawAttackArena(){
@@ -718,6 +718,16 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
       ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
       ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
     });
+    if(attackAnimation){
+      const elapsed=performance.now()-attackAnimation.startedAt,progress=Math.min(1,elapsed/720),from=attackAnimation.from,to=attackAnimation.to;
+      if(from&&to){
+        const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress-Math.sin(progress*Math.PI)*105;
+        ctx.save();ctx.globalAlpha=1-progress*.55;ctx.strokeStyle=attackAnimation.blocked?"#7ce7ff":"#fff06a";ctx.lineWidth=13;ctx.lineCap="round";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(x,y);ctx.stroke();
+        ctx.fillStyle=attackAnimation.blocked?"#8eeaff":"#fff18a";ctx.beginPath();ctx.arc(x,y,13+Math.sin(progress*Math.PI)*9,0,Math.PI*2);ctx.fill();
+        if(progress>.72){const burst=(progress-.72)/.28;for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.globalAlpha=(1-burst)*.9;ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*58,to.y+Math.sin(a)*burst*58,5*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
+        ctx.restore();
+      }
+    }
     ctx.restore();ctx.fillStyle="#ffffffd9";ctx.font="bold 11px system-ui";ctx.textAlign="left";ctx.fillText(Math.round(attackZoom*100)+"%",10,r.height-10);
   }
   function attachAttackArenaGestures(board){
@@ -797,7 +807,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
     $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
-    if(latest&&latest.id!==lastAttackEventId){lastAttackEventId=latest.id;const blocked=latest.eventType==="blocked";$("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(latest.actorName)+" → "+escapeText(latest.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';}
+    if(latest&&latest.id!==lastAttackEventId){lastAttackEventId=latest.id;const blocked=latest.eventType==="blocked";const fromIndex=players.findIndex(p=>p.id===latest.actorId),toIndex=players.findIndex(p=>p.id===latest.targetId),points=attackPoints(players);attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};if(attackAnimationFrame)cancelAnimationFrame(attackAnimationFrame);const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();}};attackAnimationFrame=requestAnimationFrame(animate);$("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(latest.actorName)+" → "+escapeText(latest.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';}
     else if(!latest)$("attackEventLine").textContent="Pemain berada di arena.";
     drawAttackArena();
   }
