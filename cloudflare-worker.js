@@ -1687,6 +1687,30 @@ export default {
           }
           return response({success:true,room,questions,cachedQuestions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
         }
+        if (pathname === "/quiz/arena" && request.method === "GET") {
+          const url=new URL(request.url);
+          const code=String(url.searchParams.get("code")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+          const viewer=await env.DB.prepare("SELECT id,role FROM quiz_room_players WHERE room_code=? AND session_token=?").bind(code,token).first();
+          if(!viewer)return response({error:"Sesi room tidak valid."},401,origin);
+          const room=await env.DB.prepare("SELECT status,COALESCE(game_mode,'competition') AS gameMode,pack_id AS packId FROM quiz_rooms WHERE code=?").bind(code).first();
+          if(!room)return response({error:"Room tidak ditemukan."},404,origin);
+          if(room.gameMode!=="attack")return response({error:"Endpoint arena hanya untuk mode Serang dan Bertahan."},409,origin);
+          const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId||"").first();
+          const questionCount=JSON.parse(pack?.questions_json||"[]").length;
+          const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
+          const players=(rawPeople.results||[]).map(p=>{
+            const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
+            const baseScore=questionCount?Math.round(correctCount*100/questionCount):0;
+            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,baseScore-Number(p.attackPenalty||0))};
+          });
+          const me=players.find(p=>p.id===viewer.id);
+          const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
+          const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all();
+          const choiceRows=await env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all();
+          const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
+          return response({success:true,room:{status:room.status,gameMode:room.gameMode},players,questionCount,myProgress,myCompleted:viewer.role==="player"&&myProgress>=questionCount,myScore:Number(me?.score||0),viewerPlayerId:viewer.id,attack:{shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()}},200,origin);
+        }
         if (pathname === "/quiz/heartbeat" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").toUpperCase().slice(0,6);
