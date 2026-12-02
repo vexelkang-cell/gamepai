@@ -41,6 +41,21 @@ export function createSiputRoomBridge({
     answerHandler=createSiputAnswerHandler({getSession,getRoomData,getRoomQuestionCacheKey:getQuestionCacheKey,getRaceLocalState:(code,total,progress)=>race.getState(code,total,progress),saveRaceLocalState:()=>race.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{const latest=getRoomData();if(latest)requestAnimationFrame(()=>renderTrack(latest));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs,syncAnswers:force=>race.syncAnswers(force),setSubmitting});
     return answerHandler;
   });
+  function prepareRaceQuestion(data){
+    const total=Number(data?.questionCount||0);
+    const fallbackIndex=Number(data?.myProgress||0);
+    const local=race.getState(String(getSession()?.code||""),total,fallbackIndex);
+    let question=data?.questions?.[0]||null;
+    try{
+      const cached=JSON.parse(sessionStorage.getItem(getQuestionCacheKey())||"null");
+      if(Array.isArray(cached)&&cached[local.progress])question=cached[local.progress];
+    }catch(_){}
+    const waitingForSync=local.progress>=total;
+    if(waitingForSync&&local.pendingAnswers.length){
+      setTimeout(()=>race.syncAnswers(true).catch(()=>{}),0);
+    }
+    return Object.freeze({index:local.progress,total,question,waitingForSync});
+  }
   async function submitAnswer(selected){await answerReady;return answerHandler.submit(selected);}
-  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
+  return Object.freeze({gameReady,renderGame,hideGame,submitAnswer,prepareRaceQuestion,stopSync:()=>race.stopSync(),scheduleSync:()=>race.scheduleSync(),syncAnswers:force=>race.syncAnswers(force),resetRace:()=>race.reset(),getRaceState:(code,total,progress)=>race.getState(code,total,progress),raceCacheKey:code=>race.cacheKey(code)});
 }
