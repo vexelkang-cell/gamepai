@@ -92,6 +92,17 @@
     "url": "games/hutan-serigala/index.html"
   },
   {
+    "name": "Kerang Ajaib",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Kerang Ajaib",
+    "image": "games/kerang-ajaib/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/kerang-ajaib/index.html"
+  },
+  {
     "name": "KINGDOM WAR 2D",
     "category": "Lainnya",
     "categories": [
