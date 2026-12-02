@@ -357,7 +357,16 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     try{
       const socket=new WebSocket(wsUrl.toString());roomSocket=socket;
       socket.addEventListener("message",event=>{
-        try{const data=JSON.parse(event.data);if(data.type==="room_update"&&session&&!liveQuizSubmitting)scheduleRoomRefresh();}catch{}
+        try{
+          const data=JSON.parse(event.data);
+          if(data.type!=="room_update"||!session||liveQuizSubmitting)return;
+          const eventName=String(data.event||"");
+          if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed"].includes(eventName)){
+            scheduleAttackArenaRefresh();
+          }else{
+            scheduleRoomRefresh();
+          }
+        }catch{}
       });
       socket.addEventListener("open",()=>{if(roomSocket===socket&&session){refreshCurrentRoom();sendRoomHeartbeat();}});
       socket.addEventListener("close",()=>{if(roomSocket===socket)roomSocket=null;});
@@ -747,8 +756,28 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
     clampPan();
   }
   async function sendAttackPower(powerType,milestone,targetId=""){
-    try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshCurrentRoom();}
-    catch(error){$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";await refreshCurrentRoom();}
+    try{await api("/quiz/power",{method:"POST",auth:true,body:JSON.stringify({code:session.code,powerType,milestone,targetId})});$("liveQuizResult").textContent=powerType==="defend"?"🛡️ Kamu memilih bertahan. Perisai aktif!":"💣 Serangan diluncurkan!";$("liveQuizResult").className="message show ok";await refreshAttackArena();}
+    catch(error){$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";await refreshAttackArena();}
+  }
+  let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null;
+  function scheduleAttackArenaRefresh(delay=260){
+    if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
+    clearTimeout(attackArenaRefreshTimer);
+    attackArenaRefreshTimer=setTimeout(()=>refreshAttackArena(),delay);
+  }
+  async function refreshAttackArena(){
+    if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
+    if(attackArenaRefreshPromise)return attackArenaRefreshPromise;
+    attackArenaRefreshPromise=(async()=>{
+      try{
+        const data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
+        if(data.room?.gameMode==="attack")renderAttackArena(data);
+      }catch(error){
+        if(/sesi room tidak valid|room tidak ditemukan/i.test(error.message)){saveSession(null);showHome();}
+      }
+    })();
+    try{return await attackArenaRefreshPromise;}
+    finally{attackArenaRefreshPromise=null;}
   }
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
@@ -892,7 +921,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         }else await refreshCurrentRoom();
       }else if(result.completed===true && result.success===true && result.saved===true && Number(result.progress)>=Number(result.total) && Number.isFinite(Number(result.score))){
         renderQuizFinish(Number(result.score),"Seluruh soal paket telah tersimpan");
-        if(dataRoomGameMode==="attack")await refreshCurrentRoom();
+        if(dataRoomGameMode==="attack")await refreshAttackArena();
 
       }else{
         const index=Number(result.progress),total=Number(result.total||0);
@@ -902,7 +931,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
           renderLiveQuestion(cachedNext,index,total);
           $("liveQuizResult").textContent="Jawaban sudah diverifikasi server. Soal berikutnya dibuka dari cache perangkat.";
           $("liveQuizResult").className="message";
-          if(dataRoomGameMode==="attack")await refreshCurrentRoom();
+          if(dataRoomGameMode==="attack")await refreshAttackArena();
         }else if(result.nextQuestion){
           renderLiveQuestion(result.nextQuestion,index,total);
           $("liveQuizResult").textContent="Jawaban tercatat. Soal berikutnya sudah siap.";
