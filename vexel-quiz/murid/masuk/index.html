@@ -825,7 +825,7 @@ body.quiz-playing .option.answer-wrong{
     const index=Number(lastLiveRoomData?.myProgress||0),total=Number(lastLiveRoomData?.questionCount||0);
     try{
       const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");
-      if(Array.isArray(cached)&&cached[index]){renderLiveQuestion(cached[index],index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";return true;}
+      if(Array.isArray(cached)&&cached[index]){$("liveQuizQuestions").dataset.questionKey="";renderLiveQuestion(cached[index],index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";return true;}
     }catch(_){}
     return false;
   }
