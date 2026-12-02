@@ -152,7 +152,7 @@ export function createSiputAnswerHandler({
       if(local.progress>=total){
         try{
           const result=await syncAnswers(true);
-          if(result?.completed!==true)setResult("Jawaban sudah disiapkan. Menunggu konfirmasi server...");
+
         }catch(error){
           setResult("Balapan selesai di perangkat. Sinkronisasi menunggu koneksi dan akan dicoba otomatis.","message show error");
         }
