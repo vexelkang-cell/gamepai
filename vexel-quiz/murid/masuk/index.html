@@ -942,15 +942,24 @@ body.quiz-playing .option.answer-wrong{
         local.pendingAnswers.push({index:local.progress,answer:selectedAnswer});
         local.progress=Math.min(Number(lastLiveRoomData?.questionCount||cached.length),local.progress+1);
         if(isCorrect)local.correctCount++;
-        saveRaceLocalState();
-        session.currentAnswer=null;session.currentQuestionIndex=local.progress;saveSession(session);
-        $("liveQuizResult").textContent=isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ Belum tepat. Siput tetap di posisinya.";
-        $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
-        if(lastLiveRoomData)renderRaceTrack(lastLiveRoomData);
         const total=Number(lastLiveRoomData?.questionCount||cached.length);
+        session.currentAnswer=null;session.currentQuestionIndex=local.progress;
+        // Tampilkan soal berikutnya terlebih dahulu; jangan menunggu penyimpanan lokal,
+        // gambar lintasan siput, atau komunikasi server.
+        if(local.progress<total){
+          const next=cached[local.progress];
+          if(next)renderLiveQuestion(next,local.progress,total);
+          else $("liveQuizResult").textContent="Soal berikutnya belum tersedia di cache. Memuat ulang paket soal...";
+        }
+        $("liveQuizResult").textContent=local.progress>=total
+          ?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server..."
+          :(isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ Belum tepat. Siput tetap di posisinya.");
+        $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
+        saveRaceLocalState();
+        saveSession(session);
+        // Rendering lintasan dipindah setelah browser sempat menggambar soal baru.
+        if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));
         if(local.progress>=total){
-          $("liveQuizResult").textContent="🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server...";
-          $("liveQuizResult").className="message";
           try{
             const result=await syncRaceAnswers(true);
             if(result?.completed!==true)$("liveQuizResult").textContent="Jawaban sudah disiapkan. Menunggu konfirmasi server...";
@@ -958,11 +967,6 @@ body.quiz-playing .option.answer-wrong{
             $("liveQuizResult").textContent="Balapan selesai di perangkat. Sinkronisasi menunggu koneksi dan akan dicoba otomatis.";
             $("liveQuizResult").className="message show error";
           }
-        }else{
-          let next=null;
-          try{const questions=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");if(Array.isArray(questions))next=questions[local.progress];}catch(_){}
-          if(next)renderLiveQuestion(next,local.progress,total);
-          else $("liveQuizResult").textContent+=" Soal berikutnya sedang disiapkan...";
         }
       }catch(error){
         if(!localRaceAnswer)$("liveQuizResult").textContent=error.message;
