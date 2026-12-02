@@ -1759,7 +1759,7 @@ export default {
         if (pathname === "/quiz/race-sync" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").replace(/[^0-9]/g,"").slice(0,6);
-          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const answers=Array.isArray(body.answers)?body.answers.slice(0,40):[];
           if(!code||!token||!answers.length)return response({error:"Data sinkronisasi balapan tidak lengkap."},400,origin);
           const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
