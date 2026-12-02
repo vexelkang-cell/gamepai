@@ -1696,6 +1696,12 @@ export default {
           const room=await env.DB.prepare("SELECT status,COALESCE(game_mode,'competition') AS gameMode,pack_id AS packId FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room)return response({error:"Room tidak ditemukan."},404,origin);
           if(room.gameMode!=="attack")return response({error:"Endpoint arena hanya untuk mode Serang dan Bertahan."},409,origin);
+          const since=String(url.searchParams.get("since")||"");
+          const sinceId=String(url.searchParams.get("eventId")||"");
+          if(url.searchParams.get("eventsOnly")==="1"&&since){
+            const rows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? AND (e.created_at>? OR (e.created_at=? AND e.id>?)) ORDER BY e.created_at,e.id LIMIT 40").bind(code,since,since,sinceId).all();
+            return response({success:true,eventsOnly:true,events:rows.results||[]},200,origin);
+          }
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId||"").first();
           const questionCount=JSON.parse(pack?.questions_json||"[]").length;
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
