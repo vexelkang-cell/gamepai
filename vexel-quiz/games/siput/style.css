@@ -75,3 +75,6 @@ body.quiz-playing .race-stage{
 }
 body.quiz-playing .race-sky{border-radius:0}
 body.quiz-playing .race-stage{margin-bottom:12px}
+
+/* Mobile top alignment for the Siput arena */
+@media(max-width:650px){body.quiz-playing .race-stage{margin-top:0!important}}
