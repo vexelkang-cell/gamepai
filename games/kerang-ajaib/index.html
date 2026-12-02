@@ -1600,7 +1600,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       velocity.x = (restPos.x - currentPos.x) * 0.11;
       velocity.y = (restPos.y - currentPos.y) * 0.11;
 
-      playRecoilSound();
+      // Efek bunyi recoil dimatikan; animasi dan fisika tali tetap berjalan.
       hintText.style.opacity = '0.5';
 
       // Tampilkan jawaban menyesuaikan waktu tali masuk ke kerang (~620ms)
