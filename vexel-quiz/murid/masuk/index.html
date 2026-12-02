@@ -289,13 +289,12 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
   function isRaceRoom(){
     return window.__vexelQuizCurrentGameMode==="race"||lastLiveRoomData?.room?.gameMode==="race";
   }
-  function scheduleRaceSync(){siputBridge.scheduleSync();}
   function startRoomWatchers(){
     stopRoomWatchers();
     roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},12000);
     roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},20000);
     roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},7000);
-    if(session?.role==="player")scheduleRaceSync();
+    siputBridge.startSync();
   }
   async function sendRoomHeartbeat(){
     if(!session||busy)return;
@@ -808,7 +807,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
       if(Array.isArray(cached)&&cached[index])q=cached[index];
     }catch(_){}
-    if(room.gameMode==="race"){
+    if(siputBridge.isRaceData(data)){
       const raceQuestion=siputBridge.prepareRaceQuestion(data);
       index=raceQuestion.index;
       q=raceQuestion.question||q;
@@ -872,7 +871,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     liveQuizSubmitting=true;
     $("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]').forEach(input=>input.disabled=true);
     const dataRoomGameMode=window.__vexelQuizCurrentGameMode||"";
-    if(dataRoomGameMode==="race"){
+    if(siputBridge.isRaceData({gameMode:dataRoomGameMode})){
       await siputBridge.submitAnswer(selected);
       return;
     }
