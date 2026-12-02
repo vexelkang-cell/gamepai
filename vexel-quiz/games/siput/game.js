@@ -76,3 +76,38 @@ export function createSiputGame({root,getSession,getRaceLocalState,updateElapsed
   }
   return Object.freeze({render,hide});
 }
+
+
+// Pengelola jam balapan dipisah dari halaman room.
+export function createSiputElapsedClock({getSession,getNode,getTimer,setTimer}){
+  function update(room){
+    const status=String(room?.status||"waiting"),code=String(room?.code||getSession()?.code||"");
+    const key="vexelQuizRaceStartedAt:"+code,display=getNode();
+    if(status==="waiting"){
+      if(getTimer())clearInterval(getTimer());
+      setTimer(null);
+      try{sessionStorage.removeItem(key);sessionStorage.removeItem("vexelQuizRaceFinishedAt:"+code);}catch(_){}
+      if(display)display.textContent="⏱ 00:00";
+      return;
+    }
+    if(!code)return;
+    const finishedKey="vexelQuizRaceFinishedAt:"+code;
+    let finishedAt=0;try{finishedAt=Number(sessionStorage.getItem(finishedKey)||0);}catch(_){}
+    let startedAt=0;try{startedAt=Number(sessionStorage.getItem(key)||0);}catch(_){}
+    if(!startedAt){startedAt=Date.now();try{sessionStorage.setItem(key,String(startedAt));}catch(_){}}
+    const tick=()=>{
+      const elapsed=Math.max(0,Date.now()-startedAt);
+      const minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
+      const node=getNode();if(node)node.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+    };
+    if(finishedAt){
+      const elapsed=Math.max(0,finishedAt-startedAt),minutes=Math.floor(elapsed/60000),seconds=Math.floor((elapsed%60000)/1000);
+      if(display)display.textContent="⏱ "+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+      if(getTimer())clearInterval(getTimer());setTimer(null);return;
+    }
+    tick();
+    if(status==="completed"){if(getTimer())clearInterval(getTimer());setTimer(null);}
+    else if(!getTimer())setTimer(setInterval(tick,1000));
+  }
+  return Object.freeze({update,stop(){if(getTimer())clearInterval(getTimer());setTimer(null);}});
+}
