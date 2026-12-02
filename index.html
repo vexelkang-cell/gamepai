@@ -9,7 +9,7 @@
 <meta name="description" content="KANG VEXEL HUB - Portal game online, edukasi dan hiburan.">
 <script>
 // Link room VEXEL QUIZ: token di root langsung diarahkan ke halaman masuk murid.
-(function(){const token=new URLSearchParams(location.search).get("token");if(token&&/^\\d{6}$/.test(token)){location.replace("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(token));}})();
+(function(){const token=new URLSearchParams(location.search).get("token");if(token&&/^\d{6}$/.test(token)){location.replace("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(token));}})();
 </script>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="shortcut icon" href="./favicon.svg">
