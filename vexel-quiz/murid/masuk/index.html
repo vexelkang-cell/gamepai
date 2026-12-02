@@ -971,7 +971,7 @@ body.quiz-playing .option:has(input:disabled){cursor:default}
         if(session.role==="player"){
           let hasQuestionCache=false;
           try{const cached=JSON.parse(sessionStorage.getItem(ROOM_QUESTION_CACHE+session.code)||"null");hasQuestionCache=Array.isArray(cached)&&cached.length>0;}catch(_){}
-          if(!hasQuestionCache)roomUrl+="&includeQuestionCache=1";
+          roomUrl+=hasQuestionCache?"&hasQuestionCache=1":"&includeQuestionCache=1";
         }
         const data=await api(roomUrl,{auth:true});
         renderRoom(data);clearMessage($("lobbyMessage"));
