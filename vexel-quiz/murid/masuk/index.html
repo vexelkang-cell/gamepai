@@ -903,14 +903,24 @@ body.quiz-playing .option.answer-wrong::after{
       const serverGrade=Number.isFinite(serverCorrect)
         ?Math.round(serverCorrect*100/totalQuestions)
         :Number(data.myScore??0);
-      const grade=data.myExamScore??serverGrade;
+      // Balapan Siput selalu memakai nilai hasil verifikasi server, bukan nilai lokal ujian.
+      const grade=room.gameMode==="race"?serverGrade:(data.myExamScore??serverGrade);
       renderQuizFinish(grade,"Room telah ditutup setelah seluruh peserta selesai",data.myGameScore??serverGrade,!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
       $("liveQuizQuestions").insertAdjacentHTML("beforeend",(data.questions||[]).map((q,i)=>'<article class="question-card"><h4>SOAL '+(i+1)+' • KUNCI JAWABAN</h4><strong>'+escapeText(q.question)+'</strong><div class="choice-grid">'+q.options.map((o,j)=>'<div class="option" style="'+(Number(q.correct)===j?'border:1px solid #31d49a;background:#123528;color:#b4f4d6;':'')+'">'+String.fromCharCode(65+j)+'. '+escapeText(o)+(Number(q.correct)===j?' ✓ BENAR':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="sub">Pembahasan: '+escapeText(q.explanation)+'</p>':'')+'</article>').join(""));
       return;
     }
     if(data.myCompleted){
+      const mine=(data.players||[]).find(p=>String(p.id)===String(data.viewerPlayerId));
+      const serverCorrect=Number(mine?.correctCount);
+      const totalQuestions=Math.max(1,Number(data.questionCount||0));
+      const serverGrade=Number.isFinite(serverCorrect)
+        ?Math.round(serverCorrect*100/totalQuestions)
+        :Number(data.myScore??0);
+      const completedGrade=room.gameMode==="race"
+        ?serverGrade
+        :(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/totalQuestions));
       try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(roomQuestionCacheKey());sessionStorage.removeItem(raceProgressCacheKey(session.code));}catch(_){}
-      renderQuizFinish(data.myExamScore??Math.round(getExamLocalState(session.code,data.questionCount).correct*100/Math.max(1,Number(data.questionCount||0))),"Pengerjaanmu selesai",data.myGameScore??Number(data.myScore||0),!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
+      renderQuizFinish(completedGrade,"Pengerjaanmu selesai",data.myGameScore??Number(data.myScore||0),!!data.resultSubmitted||getExamLocalState(session.code,data.questionCount).resultSubmitted);
       $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
       return;
     }
