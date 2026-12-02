@@ -132,6 +132,12 @@ body.quiz-playing .option.answer-wrong{
   box-shadow:0 0 0 2px #ff526566,0 0 22px #ff304f99,0 3px 0 #641021!important;
   animation:answerWrongShake .42s ease-in-out 2;
 }
+body.quiz-playing .option.answer-correct::after{
+  content:"  ✓ BENAR";margin-left:auto;padding-left:8px;color:#caffdf;font-size:11px;font-weight:1000;white-space:nowrap;
+}
+body.quiz-playing .option.answer-wrong::after{
+  content:"  ✕ SALAH";margin-left:auto;padding-left:8px;color:#ffe0e4;font-size:11px;font-weight:1000;white-space:nowrap;
+}
 @keyframes answerWrongShake{
   0%,100%{transform:translateX(0)}
   15%,45%,75%{transform:translateX(-5px)}
@@ -944,21 +950,24 @@ body.quiz-playing .option.answer-wrong{
         if(isCorrect)local.correctCount++;
         const total=Number(lastLiveRoomData?.questionCount||cached.length);
         session.currentAnswer=null;session.currentQuestionIndex=local.progress;
-        // Tampilkan soal berikutnya terlebih dahulu; jangan menunggu penyimpanan lokal,
-        // gambar lintasan siput, atau komunikasi server.
-        if(local.progress<total){
-          const next=cached[local.progress];
-          if(next)renderLiveQuestion(next,local.progress,total);
-          else $("liveQuizResult").textContent="Soal berikutnya belum tersedia di cache. Memuat ulang paket soal...";
-        }
+        // Beri umpan balik warna pada tombol yang dipilih sebelum berpindah soal.
+        const chosen=selected.closest(".option");
+        if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
         $("liveQuizResult").textContent=local.progress>=total
           ?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server..."
-          :(isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ Belum tepat. Siput tetap di posisinya.");
+          :(isCorrect?"✓ BENAR! Siputmu langsung melaju!":"✕ SALAH! Siput tetap di posisinya.");
         $("liveQuizResult").className="message show "+(isCorrect?"ok":"error");
         saveRaceLocalState();
         saveSession(session);
         // Rendering lintasan dipindah setelah browser sempat menggambar soal baru.
         if(lastLiveRoomData)requestAnimationFrame(()=>renderRaceTrack(lastLiveRoomData));
+        // Tahan warna benar/salah sebentar agar terlihat, lalu soal berikutnya muncul
+        // otomatis tanpa menunggu sinkronisasi server.
+        if(local.progress<total){
+          const next=cached[local.progress];
+          if(next)setTimeout(()=>renderLiveQuestion(next,local.progress,total),280);
+          else $("liveQuizResult").textContent="Soal berikutnya belum tersedia di cache. Memuat ulang paket soal...";
+        }
         if(local.progress>=total){
           try{
             const result=await syncRaceAnswers(true);
