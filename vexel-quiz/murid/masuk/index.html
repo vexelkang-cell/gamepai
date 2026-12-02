@@ -257,7 +257,6 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
   const siputBridge=createSiputRoomBridge({$:id=>$(id),getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,getQuestionInputs:()=>$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),setSubmitting:value=>{liveQuizSubmitting=value;},getQuestionCacheKey:roomQuestionCacheKey});
-  const siputRace=siputBridge.race;
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
   try { localStorage.removeItem(STORE); } catch {}
   function message(el,text,type="error"){el.textContent=text;el.className="message show "+type;}
@@ -752,7 +751,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     const panel=$("liveQuizPanel"),progress=$("liveQuizProgress"),room=data.room;
     lastLiveRoomData=data;
     window.lastLiveRoomData=data;
-    if(session?.role==="player"&&data.viewerPlayerId&&session.playerId!==String(data.viewerPlayerId)){session.playerId=String(data.viewerPlayerId);saveSession(session);siputRace.reset();}
+    if(session?.role==="player"&&data.viewerPlayerId&&session.playerId!==String(data.viewerPlayerId)){session.playerId=String(data.viewerPlayerId);saveSession(session);siputBridge.resetRace();}
     if(session?.role==="player"&&Array.isArray(data.cachedQuestions)&&data.cachedQuestions.length){
       try{
         const key=roomQuestionCacheKey();
@@ -763,7 +762,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       }catch(_){}
     }
     if(room?.gameMode==="race"&&session?.role==="player"){
-      siputRace.getState(String(session.code||""),Number(data.questionCount||0),Number(data.myProgress||0));
+      siputBridge.getRaceState(String(session.code||""),Number(data.questionCount||0),Number(data.myProgress||0));
     }
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputBridge.hideGame();return;}
     $("submitLiveAnswers").style.display="none";
@@ -774,7 +773,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     renderAttackArena(data);
     if(liveQuizSubmitting)return;
     if(room.status==="completed"){
-      try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(roomQuestionCacheKey());sessionStorage.removeItem(siputRace.cacheKey(session.code));}catch(_){}
+      try{sessionStorage.removeItem(LIVE_QUESTION_CACHE+session.code);sessionStorage.removeItem(roomQuestionCacheKey());sessionStorage.removeItem(siputBridge.raceCacheKey(session.code));}catch(_){}
       const mine=(data.players||[]).find(p=>String(p.id)===String(data.viewerPlayerId));
       const serverCorrect=Number(mine?.correctCount);
       const totalQuestions=Math.max(1,Number(data.questionCount||0));
@@ -821,7 +820,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
         $("liveQuizQuestions").innerHTML='<div class="empty">🏁 Menyelesaikan balapan dan menyinkronkan jawaban terakhir...</div>';
         $("liveQuizResult").textContent="Jangan tutup halaman. Jawaban terakhir sedang dikirim ke server.";
         $("liveQuizResult").className="message";
-        if(local.pendingAnswers.length)setTimeout(()=>siputRace.syncAnswers(true).catch(()=>{}),0);
+        if(local.pendingAnswers.length)setTimeout(()=>siputBridge.syncAnswers(true).catch(()=>{}),0);
         return;
       }
       try{
