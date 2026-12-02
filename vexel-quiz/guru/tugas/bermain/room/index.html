@@ -8,7 +8,7 @@
 <script>
 (function(){
  const token=new URLSearchParams(location.search).get("token")||"";
- if(/^\\d{6}$/.test(token)) location.replace("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(token));
+ if(/^[0-9]{6}$/.test(token)) location.replace("/vexel-quiz/murid/masuk/?token="+encodeURIComponent(token));
 })();
 </script>
 <style>
