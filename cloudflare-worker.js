@@ -1930,19 +1930,21 @@ export default {
           const choice=await env.DB.prepare("INSERT INTO quiz_attack_choices(room_code,player_id,milestone,power_type,target_id,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(room_code,player_id,milestone) DO NOTHING").bind(code,member.id,milestone,type,type==="attack"?targetId:null,now).run();
           if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
           await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
+          let attackEventId=null,attackEventType="";
           if(type==="defend"){
             await env.DB.prepare("INSERT INTO quiz_attack_state(room_code,player_id,shields) VALUES(?,?,1) ON CONFLICT(room_code,player_id) DO UPDATE SET shields=shields+1").bind(code,member.id).run();
           }else{
             const consumed=await env.DB.prepare("UPDATE quiz_attack_state SET shields=shields-1 WHERE room_code=? AND player_id=? AND shields>0").bind(code,targetId).run();
             const blocked=!!consumed.meta?.changes;
-            const attackEventId="qe_"+randomString(12);
-            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,blocked?"blocked":"hit",now).run();
+            attackEventId="qe_"+randomString(12);
+            attackEventType=blocked?"blocked":"hit";
+            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,attackEventType,now).run();
             if(!blocked){
               await env.DB.prepare("UPDATE quiz_room_players SET score=MAX(0,COALESCE(game_score,score,0)-10),game_score=MAX(0,COALESCE(game_score,score,0)-10) WHERE id=? AND room_code=?").bind(targetId,code).run();
             }
           }
           await notifyQuizRoom(env,code,"power_action",type==="attack"?{
-            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:blocked?"blocked":"hit",createdAt:now
+            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:attackEventType,createdAt:now
           }:{type:"DEFEND",actorId:member.id,milestone,createdAt:now});
           return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore,eventId:type==="attack"?attackEventId:null},200,origin);
         }
