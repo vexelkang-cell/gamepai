@@ -611,7 +611,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   }
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
-    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";attackState=null;lastAttackEventId="";return;}
+    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";box.dataset.playersKey="";attackState=null;lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;return;}
     $("raceTrack").style.display="none";box.style.display="block";
     const players=(data.players||[]).filter(p=>p.role==="player"),shields=data.attack?.shields||[],key=players.map(p=>p.id).join("|");
     if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackGame.resetView();
