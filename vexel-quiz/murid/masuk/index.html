@@ -308,9 +308,9 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
           const data=JSON.parse(event.data);
           if(data.type!=="room_update"||!session||liveQuizSubmitting)return;
           const eventName=String(data.event||"");
-          if(window.__vexelQuizCurrentGameMode==="attack"&&data.eventData?.type==="ATTACK"){
+          if(window.__vexelQuizCurrentGameMode==="attack"&&data.eventData?.type==="ATTACK"&&attackState){
             const direct=data.eventData;
-            queueAttackEvent({...direct,actorName:attackState?.players?.find(p=>String(p.id)===String(direct.actorId))?.name||"Pemain",targetName:attackState?.players?.find(p=>String(p.id)===String(direct.targetId))?.name||"Pemain",scoreAlreadyApplied:false});
+            queueAttackEvent({...direct,actorName:attackState.players?.find(p=>String(p.id)===String(direct.actorId))?.name||"Pemain",targetName:attackState.players?.find(p=>String(p.id)===String(direct.targetId))?.name||"Pemain",scoreAlreadyApplied:false});
             scheduleAttackArenaRefresh(180,true);
           }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed","assets_ready"].includes(eventName)){
             scheduleAttackArenaRefresh(260,eventName==="power_action");
@@ -571,15 +571,15 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     }catch(error){button.disabled=false;button.textContent="COBA KIRIM LAGI";$("liveQuizResult").textContent=error.message;$("liveQuizResult").className="message show error";}
   }
   let lastAttackEventId="",lastAttackEventAt="",attackState=null,attackAnimation=null,attackAnimationFrame=0,attackEventQueue=[],attackView={zoom:1,panX:0,panY:0};
-  let attackAssets=null,attackAssetsLoading=null,attackAssetsError="",attackAssetsAcknowledged=false;
+  let attackAssets=null,attackAssetsLoading=null,attackAssetsError="",attackAssetsAcknowledged=false,attackAssetsAckRoomCode="";
   function prepareAttackAssets(){
-    if(attackAssets&&attackAssetsAcknowledged)return Promise.resolve(attackAssets);
+    if(attackAssets&&attackAssetsAcknowledged&&attackAssetsAckRoomCode===String(session?.code||""))return Promise.resolve(attackAssets);
     if(attackAssetsLoading)return attackAssetsLoading;
     if(!window.VexelAttackAssets)return Promise.reject(new Error("Modul cache aset tidak tersedia."));
     attackAssetsLoading=window.VexelAttackAssets.ensure().then(async assets=>{
       if(!session?.code||!session?.token)throw new Error("Sesi room belum siap untuk mengonfirmasi cache aset.");
       await api("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code:session.code,assetVersion:window.VexelAttackAssets.cacheName})});
-      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsError="";
+      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsAckRoomCode=String(session.code);attackAssetsError="";
       if(attackState){attackState.canUse=!!attackState.canUseWhenReady;$("attackHit").disabled=!attackState.canUse||attackState.players.length<2;$("attackGuard").disabled=!attackState.canUse;}
       const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat dan dikonfirmasi server.";
       drawAttackArena();scheduleRoomRefresh(180);return assets;
@@ -921,7 +921,13 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       if(roomRefreshQueued){roomRefreshQueued=false;scheduleRoomRefresh(180);}
     }
   }
-  function enterRoom(data){saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();}
+  function enterRoom(data){
+    if(String(session?.code||"")!==String(data.code||"")){
+      lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;attackState=null;
+      if(attackAssetsAckRoomCode!==String(data.code||""))attackAssetsAcknowledged=false;
+    }
+    saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();
+  }
 
   const LETTERS=["A","B","C","D"];
   function questionTemplate(i){return '<div class="question-card" data-question="'+i+'"><h4>SOAL '+(i+1)+'</h4><textarea class="q-text" maxlength="500" placeholder="Tulis pertanyaan..."></textarea><div class="choice-grid">'+LETTERS.map((letter,j)=>'<input class="q-choice" data-choice="'+j+'" type="text" maxlength="180" placeholder="Pilihan '+letter+'">').join('')+'</div><div class="correct-row">Jawaban benar: '+LETTERS.map((letter,j)=>'<label><input type="radio" name="correct-'+i+'" value="'+j+'" '+(j===0?'checked':'')+'> '+letter+'</label>').join('')+'</div></div>';}
