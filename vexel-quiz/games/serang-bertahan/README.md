@@ -24,6 +24,10 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 6. Jangan menghapus fallback/adapter room sebelum pengujian multi-HP selesai.
 7. Uji wajib: join room, pemain terlihat di arena, serang pemain lain, bertahan dengan perisai, skor berkurang/bertambah sesuai aturan, event tampil pada HP lain, dan soal kembali setelah aksi.
 
+## Batas sinkronisasi cache
+
+Cache dan kesiapan aset saat ini diverifikasi secara lokal di setiap HP. Perangkat yang belum selesai memuat aset tidak dapat mengirim aksi; renderer tetap memakai karakter fallback agar event dari pemain lain tidak membuat karakter menghilang. Host menunggu aset di perangkat host sebelum memulai. Penguncian MULAI sampai **semua** HP melaporkan siap belum dapat dijamin tanpa perubahan endpoint/WebSocket pada Worker server; jangan mengklaim semua perangkat siap hanya dari indikator lokal.
+
 ## Status
 
 Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. Visual arena kini memakai ilustrasi kastil-padang rumput (`assets/arena-background.svg`), HUD pemain, daftar pemain/HP, karakter chibi, serta tombol aksi Serang dan Bertahan. Panel soal tetap berada setelah area gameplay. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Aset arena dan empat pose karakter diunduh ke Cache Storage lokal; tombol aksi dan tombol mulai host menunggu aset pada perangkat masing-masing selesai dimuat. Setiap event serangan yang diterima memicu pose lokal, bukan mengirim frame animasi dari server. Belum dinyatakan final: pemeriksaan sintaks selesai, tetapi belum ada uji browser atau uji nyata di beberapa HP.
