@@ -23,4 +23,4 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 
 ## Status
 
-Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. CSS instruksi aksi juga sudah dipindahkan. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Belum dinyatakan final: belum ada uji browser atau uji nyata di beberapa HP.
+Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. Visual arena kini memakai ilustrasi kastil-padang rumput (`assets/arena-background.svg`), HUD pemain, daftar pemain/HP, karakter chibi, serta tombol aksi Serang dan Bertahan. Panel soal tetap berada setelah area gameplay. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Belum dinyatakan final: pemeriksaan sintaks selesai, tetapi belum ada uji browser atau uji nyata di beberapa HP.
