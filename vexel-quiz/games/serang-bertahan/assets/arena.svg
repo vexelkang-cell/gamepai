@@ -9,7 +9,7 @@
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#24452b" flood-opacity=".3"/></filter>
 </defs>
 <rect width="1400" height="788" fill="url(#sky)"/>
-<g fill="#fff" opacity=".9"><ellipse cx="170" cy="105" rx="90" ry="24"/><circle cx="120" cy="98" r="34"/><circle cx="164" cy="78" r="43"/><circle cx="210" cy="99" r="30/><ellipse cx="1190" cy="118" rx="100" ry="25"/><circle cx="1135" cy="108" r="34"/><circle cx="1184" cy="88" r="42"/><circle cx="1230" cy="110" r="31"/></g>
+<g fill="#fff" opacity=".9"><ellipse cx="170" cy="105" rx="90" ry="24"/><circle cx="120" cy="98" r="34"/><circle cx="164" cy="78" r="43"/><circle cx="210" cy="99" r="30"/><ellipse cx="1190" cy="118" rx="100" ry="25"/><circle cx="1135" cy="108" r="34"/><circle cx="1184" cy="88" r="42"/><circle cx="1230" cy="110" r="31"/></g>
 <path d="M0 285Q180 190 350 275T700 260T1050 270T1400 245V460H0Z" fill="#79c6e6"/>
 <g fill="#4a9b57"><circle cx="50" cy="330" r="112"/><circle cx="155" cy="310" r="115"/><circle cx="310" cy="325" r="86"/><circle cx="1100" cy="320" r="90"/><circle cx="1250" cy="320" r="120"/><circle cx="1370" cy="345" r="100"/></g>
 <g filter="url(#shadow)" stroke="#806e5c" stroke-width="9" stroke-linejoin="round">
