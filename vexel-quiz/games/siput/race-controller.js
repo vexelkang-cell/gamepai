@@ -56,7 +56,8 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
   }
   function scheduleSync(){
     if(syncTimer)clearTimeout(syncTimer);
-    const delay=3500+Math.floor(Math.random()*1501);
+    // Kirim antrean jawaban dengan interval tetap 3,5 detik (bukan acak 3,5–5 detik).
+    const delay=3500;
     syncTimer=setTimeout(async()=>{
       syncTimer=null;
       if(getSession()?.role==="player"&&document.visibilityState==="visible"&&isRaceRoom()){
