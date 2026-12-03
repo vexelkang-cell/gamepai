@@ -1,0 +1,10 @@
+{
+  "name": "Basket Ball",
+  "category": "Olahraga",
+  "categories": [
+    "Olahraga"
+  ],
+  "description": "",
+  "image": "games/basket-ball/__vexel/cover.jpg",
+  "emoji": "🎮"
+}
