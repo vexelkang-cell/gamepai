@@ -308,8 +308,13 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
           const data=JSON.parse(event.data);
           if(data.type!=="room_update"||!session||liveQuizSubmitting)return;
           const eventName=String(data.event||"");
-          if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed"].includes(eventName)){
+          if(window.__vexelQuizCurrentGameMode==="attack"&&data.eventData?.type==="ATTACK"){
+            const direct=data.eventData;
+            queueAttackEvent({...direct,actorName:attackState?.players?.find(p=>String(p.id)===String(direct.actorId))?.name||"Pemain",targetName:attackState?.players?.find(p=>String(p.id)===String(direct.targetId))?.name||"Pemain",scoreAlreadyApplied:false});
+            scheduleAttackArenaRefresh(180,true);
+          }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed","assets_ready"].includes(eventName)){
             scheduleAttackArenaRefresh(260,eventName==="power_action");
+            if(eventName==="assets_ready")scheduleRoomRefresh(220);
           }else{
             scheduleRoomRefresh();
           }
@@ -566,19 +571,22 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     }catch(error){button.disabled=false;button.textContent="COBA KIRIM LAGI";$("liveQuizResult").textContent=error.message;$("liveQuizResult").className="message show error";}
   }
   let lastAttackEventId="",lastAttackEventAt="",attackState=null,attackAnimation=null,attackAnimationFrame=0,attackEventQueue=[],attackView={zoom:1,panX:0,panY:0};
-  let attackAssets=null,attackAssetsLoading=null,attackAssetsError="";
+  let attackAssets=null,attackAssetsLoading=null,attackAssetsError="",attackAssetsAcknowledged=false;
   function prepareAttackAssets(){
-    if(attackAssets)return Promise.resolve(attackAssets);
+    if(attackAssets&&attackAssetsAcknowledged)return Promise.resolve(attackAssets);
     if(attackAssetsLoading)return attackAssetsLoading;
     if(!window.VexelAttackAssets)return Promise.reject(new Error("Modul cache aset tidak tersedia."));
-    attackAssetsLoading=window.VexelAttackAssets.ensure().then(assets=>{
-      attackAssets=assets;attackAssetsError="";
+    attackAssetsLoading=window.VexelAttackAssets.ensure().then(async assets=>{
+      if(!session?.code||!session?.token)throw new Error("Sesi room belum siap untuk mengonfirmasi cache aset.");
+      await api("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code:session.code,assetVersion:window.VexelAttackAssets.cacheName})});
+      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsError="";
       if(attackState){attackState.canUse=!!attackState.canUseWhenReady;$("attackHit").disabled=!attackState.canUse||attackState.players.length<2;$("attackGuard").disabled=!attackState.canUse;}
-      const hint=$("attackHint");if(hint)hint.textContent="✓ Aset arena dan animasi tersimpan di HP ini.";
-      drawAttackArena();return assets;
+      const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat dan dikonfirmasi server.";
+      drawAttackArena();scheduleRoomRefresh(180);return assets;
     }).catch(error=>{
-      attackAssetsError=error.message||"Aset game gagal dimuat.";
-      const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Muat ulang room untuk mencoba lagi.";
+      attackAssetsError=error.message||"Aset game gagal dimuat atau konfirmasi server gagal.";
+      attackAssetsAcknowledged=false;
+      const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Coba muat ulang room.";
       throw error;
     }).finally(()=>{attackAssetsLoading=null;});
     return attackAssetsLoading;
@@ -857,7 +865,14 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     $("startedNotice").style.display=started?"block":"none";
     $("startRoom").style.display=session.role==="host"&&!started?"block":"none";
     $("quizEditor").style.display=session.role==="host"&&!started?"block":"none";
-    $("startRoom").disabled=players.length<1;
+    const readinessRows=Array.isArray(data.attack?.assetReady)?data.attack.assetReady:[];
+    const readyPlayerIds=new Set(readinessRows.filter(row=>row.assetVersion==="vexel-attack-assets-v1").map(row=>String(row.playerId)));
+    const attackAssetsAllReady=r.gameMode!=="attack"||(players.length>0&&players.every(player=>readyPlayerIds.has(String(player.id))));
+    $("startRoom").disabled=players.length<1||!attackAssetsAllReady;
+    if(session.role==="host"&&r.gameMode==="attack"){
+      const lobbyHint=$("lobbyMessage");
+      if(lobbyHint){lobbyHint.textContent="Kesiapan aset perangkat: "+readyPlayerIds.size+"/"+players.length+(attackAssetsAllReady?" • semua siap":" • menunggu HP pemain selesai memuat");lobbyHint.className="message show "+(attackAssetsAllReady?"ok":"");}
+    }
     const list=$("playersList");list.innerHTML="";
     players.forEach(p=>{
       const row=document.createElement("div");row.className="player";
@@ -962,7 +977,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   $("startRoom").addEventListener("click",async()=>{
     if(!session||session.role!=="host"||busy)return;busy=true;$("startRoom").disabled=true;
     try{
-      if(window.__vexelQuizCurrentGameMode==="attack"&&!attackAssets){$("startRoom").textContent="MENYIAPKAN ASET...";await prepareAttackAssets();}
+      if(window.__vexelQuizCurrentGameMode==="attack"&&(!attackAssets||!attackAssetsAcknowledged)){$("startRoom").textContent="MENYIAPKAN ASET...";await prepareAttackAssets();}
       await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();await loadRooms();
     }
     catch(e){message($("lobbyMessage"),e.message);}
