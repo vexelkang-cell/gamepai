@@ -301,6 +301,7 @@ export class QuizRoom {
       const message = JSON.stringify({
         type: "room_update",
         event: String(payload.event || "changed"),
+        eventData: payload.eventData && typeof payload.eventData === "object" ? payload.eventData : null,
         at: Date.now()
       });
       let delivered = 0;
@@ -333,7 +334,7 @@ async function advanceQuizRoom() {
   return false;
 }
 
-async function notifyQuizRoom(env, code, event) {
+async function notifyQuizRoom(env, code, event, eventData = null) {
   // Notifikasi realtime bersifat tambahan; kegagalannya tidak boleh membatalkan
   // operasi utama D1 seperti membuat atau memasuki room.
   if (!env.QUIZ_ROOM || !code) return;
@@ -343,7 +344,7 @@ async function notifyQuizRoom(env, code, event) {
     await stub.fetch("https://quiz-room/broadcast", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event })
+      body: JSON.stringify({ event, eventData })
     });
   } catch (error) {
     console.error("Quiz room notification failed:", error);
@@ -1572,6 +1573,7 @@ export default {
           }
           const durationMinutes=null;
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered', allow_late_join INTEGER NOT NULL DEFAULT 1)").run();
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_asset_ready (room_code TEXT NOT NULL, player_id TEXT NOT NULL, asset_version TEXT NOT NULL, ready_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
           try { await env.DB.prepare("ALTER TABLE quiz_room_settings ADD COLUMN allow_late_join INTEGER NOT NULL DEFAULT 1").run(); } catch (_) {}
           const questionOrderMode=String(body.questionOrder||"ordered")==="random"?"random":"ordered";
           const allowLateJoin=body.allowLateJoin===false?0:1;
@@ -1932,13 +1934,32 @@ export default {
           }else{
             const consumed=await env.DB.prepare("UPDATE quiz_attack_state SET shields=shields-1 WHERE room_code=? AND player_id=? AND shields>0").bind(code,targetId).run();
             const blocked=!!consumed.meta?.changes;
-            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind("qe_"+randomString(12),code,member.id,targetId,milestone,blocked?"blocked":"hit",now).run();
+            const attackEventId="qe_"+randomString(12);
+            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,blocked?"blocked":"hit",now).run();
             if(!blocked){
               await env.DB.prepare("UPDATE quiz_room_players SET score=MAX(0,COALESCE(game_score,score,0)-10),game_score=MAX(0,COALESCE(game_score,score,0)-10) WHERE id=? AND room_code=?").bind(targetId,code).run();
             }
           }
-          await notifyQuizRoom(env,code,"power_action");
-          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore},200,origin);
+          await notifyQuizRoom(env,code,"power_action",type==="attack"?{
+            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:blocked?"blocked":"hit",createdAt:now
+          }:{type:"DEFEND",actorId:member.id,milestone,createdAt:now});
+          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore,eventId:type==="attack"?attackEventId:null},200,origin);
+        }
+        if (pathname === "/quiz/attack-assets-ready" && request.method === "POST") {
+          const body=await request.json().catch(()=>({}));
+          const code=String(body.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+          const assetVersion=String(body.assetVersion||"").slice(0,80);
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+          if(!code||assetVersion!=="vexel-attack-assets-v1")return response({error:"Versi aset Serang dan Bertahan tidak valid."},400,origin);
+          const member=await env.DB.prepare("SELECT p.id,p.role,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          if(!member)return response({error:"Sesi room tidak valid."},401,origin);
+          if(member.gameMode!=="attack")return response({error:"Konfirmasi cache hanya untuk mode Serang dan Bertahan."},409,origin);
+          if(!["waiting","started"].includes(member.status))return response({error:"Room sudah selesai; kesiapan aset tidak dapat diperbarui."},409,origin);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_asset_ready (room_code TEXT NOT NULL, player_id TEXT NOT NULL, asset_version TEXT NOT NULL, ready_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
+          const readyAt=new Date().toISOString();
+          await env.DB.prepare("INSERT INTO quiz_attack_asset_ready(room_code,player_id,asset_version,ready_at) VALUES(?,?,?,?) ON CONFLICT(room_code,player_id) DO UPDATE SET asset_version=excluded.asset_version,ready_at=excluded.ready_at").bind(code,member.id,assetVersion,readyAt).run();
+          await notifyQuizRoom(env,code,"assets_ready",{type:"ASSETS_READY",playerId:member.id,assetVersion,readyAt});
+          return response({success:true,ready:true,assetVersion,readyAt},200,origin);
         }
         if (pathname === "/quiz/start" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
@@ -1950,6 +1971,14 @@ export default {
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(host.packId).first();
           const questions=JSON.parse(pack?.questions_json||"[]");
           if(!questions.length)return response({error:"Paket soal kosong."},409,origin);
+          const roomMode=await env.DB.prepare("SELECT game_mode AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
+          if(roomMode?.gameMode==="attack"){
+            const required=await env.DB.prepare("SELECT id FROM quiz_room_players WHERE room_code=?").bind(code).all();
+            const ready=await env.DB.prepare("SELECT player_id AS playerId,asset_version AS assetVersion FROM quiz_attack_asset_ready WHERE room_code=?").bind(code).all().catch(()=>({results:[]}));
+            const readyByPlayer=new Map((ready.results||[]).map(row=>[String(row.playerId),String(row.assetVersion)]));
+            const missing=(required.results||[]).filter(player=>readyByPlayer.get(String(player.id))!=="vexel-attack-assets-v1");
+            if(missing.length)return response({error:"Belum semua perangkat siap memuat aset Serang dan Bertahan ("+((required.results||[]).length-missing.length)+"/"+((required.results||[]).length)+"). Tunggu pemain selesai memuat aset, lalu tekan MULAI lagi.",assetsReady:(required.results||[]).length-missing.length,assetsRequired:(required.results||[]).length},409,origin);
+          }
           const startedIso=new Date().toISOString();
           // Masa aktif room diperpanjang setelah mulai; ini hanya masa simpan room,
           // bukan batas waktu pengerjaan siswa.
