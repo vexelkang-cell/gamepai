@@ -7,7 +7,7 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 - `config.js` — konfigurasi game yang sudah tersedia.
 - `game.js` — mesin arena: menggambar pemain, skor, perisai, animasi serangan, zoom/pan, dan input sentuh. Modul menerima state dan callback melalui dependency injection; tidak mengelola sesi atau endpoint room.
 - `controller.js` — adapter room/API: mengambil data arena dari `/quiz/arena`, mengirim aksi ke `/quiz/power`, mengelola retry/refresh, dan meminta halaman room memulihkan soal.
-- `style.css` — seluruh gaya visual arena.
+- `style.css` — gaya visual arena dan panel instruksi aksi; tidak lagi disimpan di CSS halaman room.
 
 ## Tanggung jawab halaman room
 
@@ -23,4 +23,4 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 
 ## Status
 
-Pemisahan awal selesai: mesin arena, controller API, dan CSS sudah menjadi file terpisah serta dipanggil dari halaman room. Belum dinyatakan final sebelum pengujian nyata di beberapa HP.
+Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. CSS instruksi aksi juga sudah dipindahkan. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Belum dinyatakan final: belum ada uji browser atau uji nyata di beberapa HP.
