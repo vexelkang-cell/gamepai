@@ -22,6 +22,17 @@
     "url": "games/bal-balan/index.html"
   },
   {
+    "name": "Basket Ball",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/basket-ball/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/basket-ball/index.html"
+  },
+  {
     "name": "Block puzzle",
     "category": "Game Score",
     "categories": [
