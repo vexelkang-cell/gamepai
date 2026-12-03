@@ -5,7 +5,7 @@
 (function(global){
   "use strict";
   function createAttackGame(deps){
-    const $=deps.$,getState=deps.getState,getView=deps.getView,setView=deps.setView,onAction=deps.onAction;
+    const $=deps.$,getState=deps.getState,getView=deps.getView,setView=deps.setView,onAction=deps.onAction,getAssets=deps.getAssets||(()=>null);
     const W=1400,H=788;
     function points(players){
       const slots=[{x:430,y:350},{x:700,y:455},{x:1015,y:345},{x:320,y:610},{x:1110,y:610},{x:560,y:250},{x:850,y:250},{x:180,y:455},{x:1220,y:455}];
@@ -19,9 +19,12 @@
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
       const fit=Math.min(r.width/W,r.height/H),sc=fit*view.zoom,ox=(r.width-W*sc)/2+view.panX,oy=(r.height-H*sc)/2+view.panY;
       ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
+      const assets=getAssets(),animation=deps.getAnimation();
+      if(assets?.arena)ctx.drawImage(assets.arena,0,0,W,H);
       const pts=points(state.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
       pts.forEach((p,i)=>{const player=state.players[i],me=String(player.id)===String(state.viewerId),shield=Number((state.shields||[]).find(x=>String(x.playerId)===String(player.id))?.shields||0);
         ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-394,p.x-700)+Math.PI/2);
+        if(!animation||String(animation.actorId)!==String(player.id)){
         // Bayangan, sepatu, jubah dan badan mini-warrior chibi
         ctx.fillStyle="#16351f66";ctx.beginPath();ctx.ellipse(0,27,44,15,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle="#3b2c2b";ctx.beginPath();ctx.roundRect(-19,20,15,19,6);ctx.roundRect(5,20,15,19,6);ctx.fill();ctx.fillStyle="#e8c18d";ctx.fillRect(-19,32,15,5);ctx.fillRect(5,32,15,5);
@@ -36,13 +39,16 @@
         ctx.beginPath();ctx.arc(0,12,12,0,Math.PI*2);ctx.fillStyle="#fff4d2";ctx.fill();ctx.strokeStyle="#d8b96d";ctx.lineWidth=2;ctx.stroke();
         ctx.fillStyle="#24364a";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),0,12);
         if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.shadowColor="#65d8ff";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,4,43,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}ctx.restore();
+        }
         const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
         ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
         ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
       });
-      const animation=deps.getAnimation();
       if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/720),from=animation.from,to=animation.to;if(from&&to){
         const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress-Math.sin(progress*Math.PI)*105;
+        const pose=progress<.22?"ready":progress<.48?"windup":progress<.72?"slash":"recover";
+        const sprite=assets?.[pose];
+        if(sprite){ctx.save();ctx.globalAlpha=1;ctx.drawImage(sprite,from.x-43,from.y-56,86,100);ctx.restore();}
         ctx.save();ctx.globalAlpha=1-progress*.55;ctx.strokeStyle=animation.blocked?"#7ce7ff":"#fff06a";ctx.lineWidth=13;ctx.lineCap="round";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(x,y);ctx.stroke();
         ctx.fillStyle=animation.blocked?"#8eeaff":"#fff18a";ctx.beginPath();ctx.arc(x,y,13+Math.sin(progress*Math.PI)*9,0,Math.PI*2);ctx.fill();
         if(progress>.72){const burst=(progress-.72)/.28;for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.globalAlpha=(1-burst)*.9;ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*58,to.y+Math.sin(a)*burst*58,5*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
