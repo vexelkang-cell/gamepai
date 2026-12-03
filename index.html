@@ -355,9 +355,11 @@ footer{
 
 /* BOTTOM SOCIAL-STYLE NAVIGATION */
 body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
-.vx-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px max(12px,env(safe-area-inset-left)) calc(9px + env(safe-area-inset-bottom));background:rgba(10,15,30,.96);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px);box-shadow:0 -8px 30px #0005}
+.vx-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px max(12px,env(safe-area-inset-left)) calc(9px + env(safe-area-inset-bottom));background:rgba(10,15,30,.96);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px);box-shadow:0 -8px 30px #0005}
 .vx-bottom-nav button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;border:0;border-radius:12px;background:transparent;color:#8f9db9;font-size:10px;font-weight:700;transition:background .2s,color .2s}
 .vx-bottom-nav button .vx-nav-icon{font-size:21px;line-height:1.15}
+.vx-bottom-nav button{white-space:nowrap;font-size:clamp(8px,2.5vw,10px);padding-left:1px;padding-right:1px;}
+.vx-bottom-nav button .vx-nav-icon{font-size:20px;}
 .vx-bottom-nav button.active{color:#fff;background:linear-gradient(135deg,#287df133,#945cff33)}
 .vx-bottom-nav button.active .vx-nav-icon{filter:drop-shadow(0 0 7px #5795ff)}
 @media(min-width:900px){.vx-bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,680px);border:1px solid rgba(255,255,255,.12);border-bottom:0;border-radius:18px 18px 0 0}}
