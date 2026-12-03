@@ -171,7 +171,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
  <div class="players" id="playersList"></div>
 <div id="liveTimer" class="started" style="display:none"></div>
 <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><p id="liveQuizStatus" class="selected-meta"></p><div id="liveQuizProgressList" class="players"></div><div id="liveQuizFinal" class="detail-list"></div></div>
- <div id="startedNotice" class="started">🔒 <b>Room telah dimulai dan dikunci.</b><br>Peserta baru tidak dapat bergabung.</div>
+ <div id="startedNotice" class="started">🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.</div>
  <div id="lobbyMessage" class="lobby-message"></div>
  <div class="lobby-actions"><button class="btn" id="startRoom" type="button">🚀 MULAI KUIS</button><button class="btn secondary" id="leaveRoom" type="button">KELUAR ROOM</button></div>
 </section>
@@ -428,7 +428,9 @@ function renderLobby(data){
  const participants=players.filter(p=>p.role!=="host");
  $("playerCount").textContent="Peserta ("+participants.length+"/40)";
  const started=room.status!=="waiting";
- $("lobbyStatus").textContent=room.status==="completed"?"SELESAI":started?"TERKUNCI":"MENUNGGU";
+ const allowLateJoin=room.allowLateJoin!==false;
+ $("lobbyStatus").textContent=room.status==="completed"?"SELESAI":started?(allowLateJoin?"BERMAIN • TERBUKA":"TERKUNCI"):"MENUNGGU";
+ $("startedNotice").innerHTML=allowLateJoin?"🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.":"🔒 <b>Room telah dimulai dan dikunci.</b><br>Peserta baru tidak dapat bergabung sesuai pilihan guru.";
  startLiveClock(started?room.questionEndsAt:null);
  renderLiveProgress(data);
  $("startedNotice").style.display=started?"block":"none";
