@@ -11,3 +11,34 @@
 .attack-toast.blocked{background:#16364b;color:#bceeff}
 @keyframes attackPop{from{transform:scale(.88);opacity:.3}to{transform:scale(1);opacity:1}}
 .attack-instruction{padding:18px 16px;border:1px solid #5479b8;border-radius:15px;background:radial-gradient(circle at 100% 0,#7655d633,transparent 48%),linear-gradient(145deg,#172b4a,#111a2e);color:#eaf2ff;text-align:left;box-shadow:0 8px 22px #0003}.attack-instruction-title{margin-bottom:14px;color:#9bcaff;font-size:14px;font-weight:950;letter-spacing:1px}.attack-instruction p{margin:12px 0;padding:12px;border-radius:11px;background:#ffffff0a;border:1px solid #ffffff16;font-size:13px;line-height:1.65}.attack-instruction p strong{color:#fff;font-size:12px}.attack-instruction small{display:block;margin-top:13px;color:#aebfda;font-size:11px;line-height:1.6}
+
+/* VISUAL POLISH — arena kastil kartun, panel gameplay tetap di atas soal */
+.attack-stage{
+  border:1px solid #8bc77b;
+  background:linear-gradient(155deg,#315f3d 0%,#1c3829 100%);
+  box-shadow:0 12px 28px #07150c88,inset 0 1px 0 #ffffff20;
+}
+.attack-head{font-size:12px;letter-spacing:.35px;color:#fff8dc}
+.attack-head small{color:#d9f2cf}
+.attack-head-right strong{padding:5px 9px;border:1px solid #fce38a66;border-radius:9px;background:#263e2c;color:#ffe477}
+.attack-board{
+  height:clamp(260px,48vh,470px);
+  border:3px solid #e7d8a9;
+  border-radius:15px;
+  background:linear-gradient(180deg,#7bbd55,#4d8b43);
+  box-shadow:inset 0 0 0 3px #527a3e,inset 0 8px 24px #193b1b55,0 5px 0 #172f20;
+}
+.attack-canvas{border-radius:11px}
+.attack-gesture-hint{color:#e5f6d8;font-size:10px;font-weight:700;letter-spacing:.2px}
+.attack-events{color:#e5f2d9}
+.attack-toast{border:1px solid #ff8e8e66;box-shadow:0 5px 18px #0005}
+.attack-toast.blocked{border-color:#77dcff66}
+@media(max-width:520px){
+  .attack-stage{padding:8px;margin-bottom:8px;border-radius:13px}
+  .attack-head{font-size:10px}
+  .attack-board{height:clamp(245px,43vh,360px);border-width:2px}
+  .attack-gesture-hint{font-size:9px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .attack-board{height:clamp(210px,68vh,360px)}
+}
