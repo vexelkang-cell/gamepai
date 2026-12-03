@@ -38,8 +38,9 @@
         // Nomor pemain di badge dada
         ctx.beginPath();ctx.arc(0,12,12,0,Math.PI*2);ctx.fillStyle="#fff4d2";ctx.fill();ctx.strokeStyle="#d8b96d";ctx.lineWidth=2;ctx.stroke();
         ctx.fillStyle="#24364a";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),0,12);
-        if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.shadowColor="#65d8ff";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,4,43,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}ctx.restore();
+        if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.shadowColor="#65d8ff";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,4,43,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
         }
+        ctx.restore();
         const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
         ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
         ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
