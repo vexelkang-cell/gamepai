@@ -144,6 +144,9 @@ export function createSiputAnswerHandler({
       setResult(local.progress>=total?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server...":"",local.progress>=total?"message show ok":"message");
       saveRaceLocalState();saveSession(session);
       renderTrack(room);
+      // Kirim setiap jawaban segera agar progres siput peserta lain ikut diperbarui realtime.
+      // Jika koneksi gagal, antrean tetap tersimpan dan retry berkala akan mengirimkannya lagi.
+      if(local.progress<total)syncAnswers(false).catch(error=>console.warn("[VEXEL SIPUT] Sinkronisasi progres tertunda; akan dicoba lagi.",error));
       if(local.progress<total){
         const next=cached[local.progress];
         if(next)setTimeout(()=>renderLiveQuestion(next,local.progress,total),280);
