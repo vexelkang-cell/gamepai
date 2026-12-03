@@ -41,10 +41,21 @@
       for(let i=0;i<170;i++){const x=(i*197+83)%SIZE,y=(i*311+47)%SIZE;ctx.strokeStyle="#e2f5a044";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y-10);ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
       const pts=points(state.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
       pts.forEach((p,i)=>{const player=state.players[i],me=String(player.id)===String(state.viewerId),shield=Number((state.shields||[]).find(x=>String(x.playerId)===String(player.id))?.shields||0);
-        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-700,p.x-700)+Math.PI/2);ctx.fillStyle="#16351f55";ctx.beginPath();ctx.ellipse(0,20,37,13,0,0,Math.PI*2);ctx.fill();
-        ctx.beginPath();ctx.roundRect(-19,-5,38,43,13);ctx.fillStyle=cols[i%cols.length];ctx.fill();ctx.strokeStyle=me?"#fff36b":"#fff";ctx.lineWidth=me?5:2;ctx.stroke();
-        ctx.beginPath();ctx.arc(0,-13,17,0,Math.PI*2);ctx.fillStyle="#f5c99d";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#26364b";ctx.beginPath();ctx.arc(0,-17,15,Math.PI,Math.PI*2);ctx.fill();
-        ctx.fillStyle="#fff";ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),0,15);if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,4,34,0,Math.PI*2);ctx.stroke();}ctx.restore();
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-700,p.x-700)+Math.PI/2);
+        // Bayangan, sepatu, jubah dan badan mini-warrior chibi
+        ctx.fillStyle="#16351f66";ctx.beginPath();ctx.ellipse(0,25,42,15,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#2a3442";ctx.beginPath();ctx.roundRect(-20,22,14,17,6);ctx.roundRect(6,22,14,17,6);ctx.fill();
+        ctx.fillStyle=cols[i%cols.length];ctx.beginPath();ctx.moveTo(-23,-4);ctx.quadraticCurveTo(-34,10,-27,28);ctx.lineTo(27,28);ctx.quadraticCurveTo(34,10,23,-4);ctx.closePath();ctx.fill();ctx.strokeStyle=me?"#fff36b":"#fff";ctx.lineWidth=me?5:3;ctx.stroke();
+        ctx.fillStyle="#f5c99d";ctx.beginPath();ctx.arc(0,-14,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();
+        // Helmet with colored crest and expressive eyes
+        ctx.fillStyle="#26364b";ctx.beginPath();ctx.arc(0,-20,22,Math.PI,Math.PI*2);ctx.lineTo(20,-13);ctx.quadraticCurveTo(0,-2,-20,-13);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#ffe477";ctx.beginPath();ctx.moveTo(-5,-39);ctx.lineTo(3,-53);ctx.lineTo(10,-38);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#25364b";ctx.beginPath();ctx.arc(-8,-13,3.5,0,Math.PI*2);ctx.arc(8,-13,3.5,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#8b4d38";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-5,6,0.15,Math.PI-0.15);ctx.stroke();
+        // Nomor pemain di badge dada
+        ctx.beginPath();ctx.arc(0,12,12,0,Math.PI*2);ctx.fillStyle="#fff4d2";ctx.fill();ctx.strokeStyle="#d8b96d";ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle="#24364a";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),0,12);
+        if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.shadowColor="#65d8ff";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,4,43,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}ctx.restore();
         const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
         ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
         ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
