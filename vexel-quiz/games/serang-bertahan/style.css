@@ -1,0 +1,12 @@
+/* Tampilan mandiri arena Serang dan Bertahan */
+.attack-stage{display:none;margin:0 0 10px;padding:10px;border:1px solid #40536b;border-radius:16px;background:#284b35;color:#fff;overflow:hidden;box-shadow:0 10px 30px #0005}
+.attack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;margin-bottom:7px;font-size:11px;font-weight:900}
+.attack-head small{color:#d9e8d4;font-size:10px}.attack-head-right{display:flex;align-items:flex-end;flex-direction:column;gap:3px;text-align:right}.attack-head-right strong{color:#ffe477;font-size:13px;font-weight:1000;white-space:nowrap;text-shadow:0 1px 5px #0008}
+.attack-board{position:relative;width:100%;height:clamp(250px,42vh,520px);margin:auto;border:1px solid #ffffff55;border-radius:12px;overflow:hidden;background:#78b94f;touch-action:none}
+.attack-canvas{display:block;width:100%;height:100%;touch-action:none}
+.attack-gesture-hint{text-align:center;margin-top:6px;color:#e1f0dc;font-size:9px}
+.attack-power-panel{display:none}
+.attack-events{margin-top:8px;color:#c9d8ed;font-size:10px;line-height:1.6;min-height:16px}
+.attack-toast{padding:8px 10px;border-radius:9px;background:#3a1b22;color:#ffd3d3;font-size:11px;font-weight:900;animation:attackPop .45s ease-out}
+.attack-toast.blocked{background:#16364b;color:#bceeff}
+@keyframes attackPop{from{transform:scale(.88);opacity:.3}to{transform:scale(1);opacity:1}}
