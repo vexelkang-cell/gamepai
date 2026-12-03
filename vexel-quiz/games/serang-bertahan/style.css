@@ -42,3 +42,79 @@
 @media(orientation:landscape) and (max-height:520px){
   .attack-board{height:clamp(210px,68vh,360px)}
 }
+
+
+/* === Layout referensi ilustrasi Serang dan Bertahan === */
+.attack-stage{
+  display:none;position:relative;margin:0 0 12px;padding:0;overflow:visible;
+  border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;
+}
+.attack-hud{position:relative;z-index:4;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:0 0 7px}
+.attack-player-count,.attack-clock{display:flex;align-items:center;gap:7px;min-height:42px;padding:5px 11px;border:1px solid #ffffff38;border-radius:18px;background:linear-gradient(180deg,#234b73,#102d4e);box-shadow:0 3px 0 #0b1c32;color:white}
+.attack-player-count>span,.attack-clock>span{font-size:22px}
+.attack-player-count strong,.attack-clock strong{font-size:17px;font-weight:1000;white-space:nowrap}
+.attack-player-count small{font-size:9px;font-weight:900;line-height:1.05}
+.attack-title{justify-self:center;padding:6px 18px;border:3px solid #70401d;border-radius:12px;background:linear-gradient(#f5a640,#a9501e);box-shadow:0 4px 0 #633316;color:#fff4cf;font-size:clamp(14px,2.3vw,26px);font-weight:1000;text-align:center;text-shadow:2px 3px 0 #4a2919;white-space:nowrap}
+.attack-clock button{width:31px;height:31px;border:2px solid #4a9de9;border-radius:50%;background:#1468b9;color:white;font-size:19px;font-weight:900}
+.attack-board{
+  position:relative;width:100%;height:auto;aspect-ratio:1400/788;min-height:245px;margin:0 auto;overflow:hidden;
+  border:2px solid #f2d68a;border-radius:13px;
+  background:#7bc43e url("/vexel-quiz/games/serang-bertahan/assets/arena-background.svg") center center/cover no-repeat;
+  box-shadow:0 5px 0 #5c7d35,0 10px 24px #0005;touch-action:pan-y;
+}
+.attack-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+.attack-roster{position:absolute;z-index:3;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;width:min(150px,24%);pointer-events:none}
+.attack-roster-player{display:flex;align-items:center;gap:5px;min-width:0;padding:4px 7px 4px 4px;border:1px solid #ffffff45;border-radius:24px;background:linear-gradient(90deg,#152e4bfa,#12263adf);box-shadow:0 2px 5px #0005}
+.attack-roster-player.is-me{border:2px solid #ffe36b;background:linear-gradient(90deg,#155d38,#123b2c)}
+.attack-roster-avatar{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#f2d7b6;font-size:19px}
+.attack-roster-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.attack-roster-info b{overflow:hidden;color:white;font-size:10px;font-weight:900;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.attack-hp{height:7px;overflow:hidden;border:1px solid #fff8;border-radius:9px;background:#263c35}
+.attack-hp i{display:block;height:100%;border-radius:9px}
+.attack-actions{position:absolute;z-index:4;right:9px;bottom:9px;display:flex;gap:9px;align-items:flex-end}
+.attack-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:clamp(94px,17vw,158px);height:clamp(90px,17vw,155px);padding:7px 5px;border:4px solid #8a3417;border-radius:25px;background:linear-gradient(150deg,#ff8b38,#ed351b 70%);box-shadow:0 5px 0 #7a2c16,0 8px 14px #0005;color:#fff;text-shadow:0 2px 2px #5a1b13}
+.attack-action b{font-size:clamp(16px,2.3vw,26px);font-weight:1000}
+.attack-action small{font-size:clamp(9px,1.1vw,13px);font-weight:900}
+.attack-action:first-letter{font-size:32px}
+.attack-action-guard{border-color:#1463ae;background:linear-gradient(150deg,#36d6ff,#0874e5 72%);box-shadow:0 5px 0 #07529c,0 8px 14px #0005}
+.attack-action:disabled{filter:grayscale(.55);opacity:.68}
+.attack-status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 2px 0;color:#fff;font-size:11px}
+.attack-status-row strong{color:#ffe47b}
+.attack-status-row small{color:#e7f5da;text-align:right}
+.attack-gesture-hint{margin-top:4px;color:#eaffd7;font-size:9px;font-weight:800;text-shadow:0 1px 2px #234}
+.attack-events{margin-top:4px;min-height:14px;color:#fff;font-size:10px;text-shadow:0 1px 2px #234}
+#liveQuizPanel{overflow:hidden}
+body.quiz-playing #liveQuizPanel{border:2px solid #f4cb39;border-radius:18px;background:linear-gradient(145deg,#183b60,#0d2748);box-shadow:0 5px 0 #8d6d13,0 10px 22px #0005}
+body.quiz-playing #liveQuizQuestions{padding:12px}
+body.quiz-playing #liveQuizQuestions .question-card{padding:14px;border:1px solid #6889bb;border-radius:13px;background:#142f52;color:#fff}
+body.quiz-playing #liveQuizQuestions .question-card h4{color:#ffdf57}
+body.quiz-playing #liveQuizQuestions .question-card strong{color:#fff;font-size:clamp(15px,2.3vw,20px)}
+body.quiz-playing #liveQuizQuestions .choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+body.quiz-playing #liveQuizQuestions .option{min-height:42px;padding:9px;border:1px solid #6b8fbd;border-radius:12px;background:#24476f;color:#fff;font-weight:800}
+body.quiz-playing #liveQuizQuestions .option.selected{border:2px solid #ffdc42;background:#315c88}
+@media(max-width:650px){
+ .attack-hud{gap:4px}
+ .attack-player-count,.attack-clock{min-height:34px;padding:3px 6px;border-radius:13px;gap:4px}
+ .attack-player-count>span,.attack-clock>span{font-size:16px}
+ .attack-player-count strong,.attack-clock strong{font-size:12px}
+ .attack-player-count small{font-size:7px}
+ .attack-title{padding:5px 7px;border-width:2px;font-size:12px;text-shadow:1px 2px 0 #4a2919}
+ .attack-clock button{width:25px;height:25px;font-size:15px}
+ .attack-board{min-height:220px;border-radius:9px}
+ .attack-roster{left:5px;top:5px;width:clamp(92px,26%,132px);gap:3px}
+ .attack-roster-player{gap:3px;padding:3px 4px 3px 3px}
+ .attack-roster-avatar{flex-basis:23px;width:23px;height:23px;font-size:15px}
+ .attack-roster-info b{font-size:8px}
+ .attack-hp{height:5px}
+ .attack-actions{right:5px;bottom:5px;gap:5px}
+ .attack-action{width:clamp(76px,22vw,108px);height:clamp(72px,21vw,102px);border-width:3px;border-radius:17px;padding:4px}
+ .attack-action b{font-size:15px}
+ .attack-action small{font-size:8px}
+ body.quiz-playing #liveQuizQuestions{padding:8px}
+ body.quiz-playing #liveQuizQuestions .choice-grid{gap:5px}
+ body.quiz-playing #liveQuizQuestions .option{min-height:38px;padding:7px;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .attack-board{min-height:190px}
+ .attack-action{width:88px;height:78px}
+}
