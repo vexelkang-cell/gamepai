@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-label="Prajurit chibi biru">
+<defs><linearGradient id="armor" x2="0" y2="1"><stop stop-color="#63c8ff"/><stop offset="1" stop-color="#1761b8"/></linearGradient><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#ffe0b8"/><stop offset="1" stop-color="#d99a68"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-opacity=".28"/></filter></defs>
+<ellipse cx="120" cy="258" rx="62" ry="13" fill="#183b2b" opacity=".28"/>
+<g filter="url(#s)" stroke="#26364c" stroke-width="7" stroke-linejoin="round">
+ <path d="M82 202l-8 42q-2 17 16 17h26l5-48Z" fill="#293d59"/><path d="M128 213l6 48h28q18-2 12-20l-17-42Z" fill="#293d59"/>
+ <path d="M75 245h43v17H76q-14-4-1-17ZM132 246h43q13 12-2 17h-40Z" fill="#f4c77e"/>
+ <path d="M68 139Q42 161 48 224q72 37 144 0 6-63-18-85Z" fill="#d34d45"/>
+ <path d="M78 132Q62 157 66 218q54 30 108 0 4-61-18-86Z" fill="url(#armor)"/>
+ <path d="M83 147l-30 18-8 42 25 7 20-39M157 147l30 18 8 42-25 7-20-39" fill="url(#armor)"/>
+ <path d="M72 65q-3-45 48-48 52 2 48 50l-9 61H81Z" fill="#f2c18f"/>
+ <path d="M65 75Q50 26 93 12q54-22 86 22l-7 45-23-22-20-26-22 27-31 20Z" fill="#2865a8"/>
+ <path d="M60 68l60-46 60 46-9 22-51-29-51 29Z" fill="#4ba9ed"/>
+ <path d="M111 22l9-17 10 17" fill="#ffdc68"/>
+ <path d="M78 83q17-13 33 0M129 83q17-13 33 0" fill="none" stroke="#26364c" stroke-width="6" stroke-linecap="round"/>
+ <ellipse cx="96" cy="94" rx="6" ry="9" fill="#24334b" stroke="none"/><ellipse cx="144" cy="94" rx="6" ry="9" fill="#24334b" stroke="none"/>
+ <path d="M105 116q15 13 30 0" fill="none" stroke="#9c4b42" stroke-width="5" stroke-linecap="round"/>
+ <path d="M87 148l33 17 33-17-8 43h-50Z" fill="#f3d18a"/>
+ <path d="M107 163h26v27h-26z" fill="#fff0c6"/><path d="M120 168l9 8-9 8-9-8Z" fill="#e7a93f"/>
+</g>
+<g stroke="#26364c" stroke-width="6" stroke-linecap="round"><path d="M50 176l-22 27"/><path d="M190 176l20 22"/></g>
+<path d="M206 150l10 44-8 3-16-42Z" fill="#c9e8ff" stroke="#344a62" stroke-width="5"/><path d="M201 147l13-9 12 12-13 10Z" fill="#f4cf67" stroke="#344a62" stroke-width="4"/>
+</svg>
