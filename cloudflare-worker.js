@@ -1950,7 +1950,7 @@ export default {
           const body=await request.json().catch(()=>({}));
           const code=String(body.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
           const assetVersion=String(body.assetVersion||"").slice(0,80);
-          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           if(!code||assetVersion!=="vexel-attack-assets-v1")return response({error:"Versi aset Serang dan Bertahan tidak valid."},400,origin);
           const member=await env.DB.prepare("SELECT p.id,p.role,r.status,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member)return response({error:"Sesi room tidak valid."},401,origin);
@@ -1984,7 +1984,7 @@ export default {
           // Masa aktif room diperpanjang setelah mulai; ini hanya masa simpan room,
           // bukan batas waktu pengerjaan siswa.
           const roomExpiry=new Date(Date.now()+30*24*60*60*1000).toISOString();
-          const result=await env.DB.prepare("UPDATE quiz_rooms SET status='started',started_at=?,ends_at=NULL,question_index=0,question_started_at=?,question_ends_at=NULL,expires_at=?,updated_at=? WHERE code=? AND status='waiting'").bind(startedIso,startedIso,roomExpiry,startedIso,code).run();
+          const result=await env.DB.prepare("UPDATE quiz_rooms SET status='started',started_at=?,ends_at=NULL,question_index=0,question_started_at=?,question_ends_at=NULL,expires_at=?,updated_at=? WHERE code=? AND status='waiting' AND (COALESCE(game_mode,'')<>'attack' OR NOT EXISTS (SELECT 1 FROM quiz_room_players p WHERE p.room_code=quiz_rooms.code AND NOT EXISTS (SELECT 1 FROM quiz_attack_asset_ready a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.asset_version='vexel-attack-assets-v1')))").bind(startedIso,startedIso,roomExpiry,startedIso,code).run();
           if(!result.meta?.changes) return response({error:"Room sudah dimulai atau tidak tersedia."},409,origin);
           await notifyQuizRoom(env,code,"started");
           return response({success:true,status:"started"},200,origin);
