@@ -60,9 +60,9 @@
   position:relative;width:100%;height:auto;aspect-ratio:1400/788;min-height:245px;margin:0 auto;overflow:hidden;
   border:2px solid #f2d68a;border-radius:13px;
   background:#7bc43e url("/vexel-quiz/games/serang-bertahan/assets/arena-background.svg") center center/cover no-repeat;
-  box-shadow:0 5px 0 #5c7d35,0 10px 24px #0005;touch-action:pan-y;
+  box-shadow:0 5px 0 #5c7d35,0 10px 24px #0005;touch-action:none;
 }
-.attack-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+.attack-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .attack-roster{position:absolute;z-index:3;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;width:min(150px,24%);pointer-events:none}
 .attack-roster-player{display:flex;align-items:center;gap:5px;min-width:0;padding:4px 7px 4px 4px;border:1px solid #ffffff45;border-radius:24px;background:linear-gradient(90deg,#152e4bfa,#12263adf);box-shadow:0 2px 5px #0005}
 .attack-roster-player.is-me{border:2px solid #ffe36b;background:linear-gradient(90deg,#155d38,#123b2c)}
