@@ -1,0 +1,3456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BASKETBALL PRO — 3v3 Court</title>
+    <style>
+        :root {
+            --bg-dark: #0b0f19;
+            --panel-bg: rgba(15, 23, 42, 0.92);
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --blue-team: #3b82f6;
+            --red-team: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-glass: rgba(255, 255, 255, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD Top */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 16px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .scoreboard {
+            display: flex;
+            align-items: center;
+            background: rgba(10, 15, 28, 0.94);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 6px 14px;
+            gap: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+        }
+
+        .team-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .team-tag {
+            font-weight: 800;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .tag-player { background: var(--blue-team); color: #fff; }
+        .tag-ai { background: var(--red-team); color: #fff; }
+
+        .score-num {
+            font-size: 1.65rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .poss-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #475569;
+            transition: all 0.2s;
+        }
+
+        .poss-dot.active {
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            transform: scale(1.25);
+        }
+
+        .clock-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 10px;
+            border-left: 1px solid var(--border-glass);
+            border-right: 1px solid var(--border-glass);
+        }
+
+        #timer-display {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fbbf24;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #target-display {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .stamina-container {
+            background: rgba(10, 15, 28, 0.88);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 6px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 115px;
+        }
+
+        .stamina-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stamina-bar-bg {
+            width: 100%;
+            height: 7px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        #stamina-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+            transition: width 0.08s linear;
+        }
+
+        .btn-icon {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-glass);
+            color: #fff;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .btn-icon:active { transform: scale(0.94); }
+
+        /* Callout Banner */
+        #callout {
+            position: absolute;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            background: linear-gradient(135deg, rgba(249,115,22,0.95), rgba(220,38,38,0.95));
+            color: #fff;
+            font-weight: 900;
+            font-size: 1.15rem;
+            letter-spacing: 1.5px;
+            padding: 7px 22px;
+            border-radius: 99px;
+            box-shadow: 0 8px 25px rgba(249, 115, 22, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 12;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        #callout.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* Touch Controls */
+        #touch-controls {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: none;
+            z-index: 15;
+        }
+
+        #joystick-zone {
+            position: absolute;
+            left: 0;
+            top: 56px;
+            bottom: 0;
+            width: 52%;
+            pointer-events: auto;
+        }
+
+        #joystick-base {
+            position: absolute;
+            width: 118px;
+            height: 118px;
+            left: 32px;
+            bottom: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            opacity: 0.45;
+            transition: opacity 0.15s;
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        #joystick-base.active {
+            opacity: 0.95;
+        }
+
+        #joystick-knob {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            left: 33px;
+            top: 33px;
+            border-radius: 50%;
+            background: rgba(248, 250, 252, 0.85);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+            will-change: transform;
+        }
+
+        .action-pad {
+            position: absolute;
+            right: 22px;
+            bottom: 22px;
+            width: 215px;
+            height: 185px;
+            pointer-events: none;
+        }
+
+        .act-btn {
+            position: absolute;
+            pointer-events: auto;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.38);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.76rem;
+            letter-spacing: 0.5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.42);
+            will-change: transform;
+        }
+
+        .act-btn.pressed {
+            transform: scale(0.92);
+            border-color: #fff;
+        }
+
+        #btn-shoot {
+            width: 82px;
+            height: 82px;
+            right: 4px;
+            bottom: 62px;
+            background: rgba(249, 115, 22, 0.85);
+            font-size: 0.88rem;
+        }
+
+        #btn-pass-switch {
+            width: 64px;
+            height: 64px;
+            right: 98px;
+            bottom: 112px;
+            background: rgba(168, 85, 247, 0.82);
+            font-size: 0.74rem;
+        }
+
+        #btn-drive {
+            width: 64px;
+            height: 64px;
+            right: 128px;
+            bottom: 42px;
+            background: rgba(59, 130, 246, 0.82);
+        }
+
+        #btn-defend {
+            width: 66px;
+            height: 66px;
+            right: 54px;
+            bottom: 2px;
+            background: rgba(16, 185, 129, 0.82);
+            font-size: 0.74rem;
+            line-height: 1.1;
+        }
+
+        /* Overlays & Menus */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 30%, rgba(15, 23, 42, 0.72) 0%, rgba(5, 8, 17, 0.94) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .menu-card {
+            position: relative;
+            background: linear-gradient(165deg, rgba(20, 29, 49, 0.95) 0%, rgba(9, 14, 26, 0.97) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 2px solid rgba(251, 146, 60, 0.65);
+            border-radius: 26px;
+            padding: 24px 30px;
+            max-width: 680px;
+            width: 100%;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), 0 0 40px rgba(249, 115, 22, 0.14);
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .menu-card::before {
+            content: '';
+            position: absolute;
+            top: -90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 340px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(249, 115, 22, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .league-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(249, 115, 22, 0.14);
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            color: #fdba74;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 5px 14px;
+            border-radius: 99px;
+            margin-bottom: 10px;
+        }
+
+        .league-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #f97316;
+            box-shadow: 0 0 8px #f97316;
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 2px;
+            line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 30%, #fed7aa 72%, #f97316 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+            margin-bottom: 6px;
+        }
+
+        .game-subtitle {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #94a3b8;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .matchup-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 8px 16px;
+            margin-bottom: 18px;
+        }
+
+        .matchup-side {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+        }
+
+        .jersey-chip {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .vs-pill {
+            font-size: 0.72rem;
+            font-weight: 900;
+            font-style: italic;
+            color: #fb923c;
+            background: rgba(249, 115, 22, 0.16);
+            padding: 2px 9px;
+            border-radius: 6px;
+            border: 1px solid rgba(249, 115, 22, 0.35);
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .setting-group {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.82) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 11px;
+        }
+
+        .setting-group label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            margin-bottom: 9px;
+        }
+
+        .pill-row {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .pill-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(9, 14, 26, 0.85);
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.15s, color 0.15s;
+        }
+
+        .pill-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .pill-btn.active {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            color: #fff;
+            border-color: #fdba74;
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.45);
+        }
+
+        .menu-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #fb923c 0%, #f97316 45%, #dc2626 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 14px 38px;
+            border-radius: 15px;
+            font-size: 1.08rem;
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(249, 115, 22, 0.5);
+            transition: transform 0.14s, box-shadow 0.14s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(249, 115, 22, 0.62);
+        }
+
+        .btn-primary:active { transform: scale(0.96); }
+
+        .btn-secondary {
+            background: rgba(30, 41, 59, 0.85);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 13px 20px;
+            border-radius: 15px;
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .controls-hint-bar {
+            font-size: 0.74rem;
+            color: #94a3b8;
+            background: rgba(9, 14, 26, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            padding: 9px 14px;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+
+        .controls-hint-bar strong {
+            color: #e2e8f0;
+        }
+
+        .menu-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glass);
+            border-radius: 22px;
+            padding: 24px 28px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: clamp(1.8rem, 4.5vw, 2.75rem);
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #ffffff 20%, #fb923c 65%, #f97316 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .game-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .setting-group {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 10px;
+        }
+
+        .setting-group label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .pill-row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .pill-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: rgba(15, 23, 42, 0.7);
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .pill-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+        }
+
+        .menu-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #fff;
+            border: none;
+            padding: 13px 34px;
+            border-radius: 14px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(249, 115, 22, 0.45);
+            transition: transform 0.12s;
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); }
+        .btn-primary:active { transform: scale(0.96); }
+
+        .btn-secondary {
+            background: rgba(30, 41, 59, 0.9);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-secondary:hover { background: rgba(51, 65, 85, 0.9); }
+
+        .controls-hint-bar {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(15, 23, 42, 0.6);
+            padding: 8px 12px;
+            border-radius: 10px;
+            line-height: 1.45;
+        }
+
+        /* Modal How To Play */
+        .guide-list {
+            text-align: left;
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 16px 0 20px;
+        }
+
+        .guide-box {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .guide-box h4 {
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-size: 0.88rem;
+        }
+
+        .guide-box ul {
+            padding-left: 16px;
+            line-height: 1.5;
+        }
+
+        .result-badge {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin: 8px 0;
+        }
+
+        .win-text { color: #4ade80; }
+        .lose-text { color: #f87171; }
+
+        .final-score-box {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 12px 24px;
+            border-radius: 14px;
+            display: inline-block;
+            margin: 10px 0 20px;
+            border: 1px solid var(--border-glass);
+        }
+
+        /* Rotate Warning on Portrait Mobile */
+        #rotate-notice {
+            display: none;
+            position: fixed;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(234, 88, 12, 0.92);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 99px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        @media (orientation: portrait) and (max-width: 768px) {
+            #rotate-notice { display: block; }
+            .settings-grid { grid-template-columns: 1fr; gap: 8px; }
+            .guide-list { grid-template-columns: 1fr; }
+            .menu-card { padding: 16px; }
+            .matchup-banner { padding: 6px 10px; gap: 8px; }
+        }
+
+        @media (max-height: 460px) {
+            .menu-card { padding: 12px 18px; border-radius: 18px; }
+            .league-badge { margin-bottom: 4px; padding: 3px 10px; font-size: 0.65rem; }
+            .game-title { font-size: 1.75rem; margin-bottom: 2px; }
+            .game-subtitle { margin-bottom: 8px; font-size: 0.72rem; }
+            .matchup-banner { display: none; }
+            .settings-grid { margin-bottom: 10px; gap: 8px; }
+            .setting-group { padding: 7px 8px; }
+            .setting-group label { margin-bottom: 5px; font-size: 0.65rem; }
+            .pill-btn { padding: 5px 4px; font-size: 0.7rem; }
+            .menu-actions { margin-bottom: 8px; }
+            .btn-primary { padding: 9px 26px; font-size: 0.92rem; }
+            .btn-secondary { padding: 9px 14px; font-size: 0.78rem; }
+            .controls-hint-bar { padding: 6px 10px; font-size: 0.68rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="scoreboard">
+            <div class="team-box">
+                <span class="poss-dot" id="poss-player"></span>
+                <span class="team-tag tag-player">YOU</span>
+                <span class="score-num" id="score-player">0</span>
+            </div>
+            <div class="clock-box">
+                <span id="timer-display">02:00</span>
+                <span id="target-display">TARGET: 11 PTS</span>
+            </div>
+            <div class="team-box">
+                <span class="score-num" id="score-ai">0</span>
+                <span class="team-tag tag-ai">CPU</span>
+                <span class="poss-dot" id="poss-ai"></span>
+            </div>
+        </div>
+
+        <div class="hud-right">
+            <div class="stamina-container">
+                <div class="stamina-label">
+                    <span>STAMINA</span>
+                    <span id="stamina-pct">100%</span>
+                </div>
+                <div class="stamina-bar-bg">
+                    <div id="stamina-fill"></div>
+                </div>
+            </div>
+            <button class="btn-icon" id="btn-hud-sound" title="Suara">🔊</button>
+            <button class="btn-icon" id="btn-hud-pause" title="Jeda (Esc)">❚❚</button>
+        </div>
+    </div>
+
+    <!-- Callout Notification -->
+    <div id="callout">NICE SHOT!</div>
+
+    <!-- Touch Controls -->
+    <div id="touch-controls">
+        <div id="joystick-zone">
+            <div id="joystick-base">
+                <div id="joystick-knob"></div>
+            </div>
+        </div>
+        <div class="action-pad">
+            <button class="act-btn" id="btn-pass-switch">PASS</button>
+            <button class="act-btn" id="btn-drive">DRIVE</button>
+            <button class="act-btn" id="btn-defend">DEFEND</button>
+            <button class="act-btn" id="btn-shoot">SHOOT</button>
+        </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div class="overlay-screen" id="menu-screen">
+        <div class="menu-card">
+            <div class="league-badge">
+                <span class="league-dot"></span>
+                <span>PRO ARENA 3V3 EDITION</span>
+            </div>
+            <h1 class="game-title">BASKETBALL PRO</h1>
+            <div class="game-subtitle">3v3 Indoor Court Championship</div>
+
+            <div class="matchup-banner">
+                <div class="matchup-side">
+                    <span class="jersey-chip" style="background: #2563eb; box-shadow: 0 0 8px #3b82f6;"></span>
+                    <span>BLUE SQUAD (3)</span>
+                </div>
+                <span class="vs-pill">VS</span>
+                <div class="matchup-side">
+                    <span>RED SQUAD (3)</span>
+                    <span class="jersey-chip" style="background: #dc2626; box-shadow: 0 0 8px #ef4444;"></span>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <div class="setting-group">
+                    <label>⚡ Kesulitan AI</label>
+                    <div class="pill-row" id="opt-difficulty">
+                        <button class="pill-btn" data-val="EASY">EASY</button>
+                        <button class="pill-btn active" data-val="NORMAL">NORMAL</button>
+                        <button class="pill-btn" data-val="HARD">HARD</button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>⏱ Durasi Laga</label>
+                    <div class="pill-row" id="opt-duration">
+                        <button class="pill-btn active" data-val="120">2 MENIT</button>
+                        <button class="pill-btn" data-val="180">3 MENIT</button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>🏆 Target Skor</label>
+                    <div class="pill-row" id="opt-target">
+                        <button class="pill-btn active" data-val="11">11 POIN</button>
+                        <button class="pill-btn" data-val="21">21 POIN</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-actions">
+                <button class="btn-primary" id="btn-play">▶ PLAY MATCH</button>
+                <button class="btn-secondary" id="btn-how">HOW TO PLAY</button>
+                <button class="btn-secondary" id="btn-menu-sound">SOUND: ON</button>
+            </div>
+
+            <div class="controls-hint-bar">
+                <strong>PC:</strong> WASD/Panah (Gerak) • Spasi Tahan/Lepas (Tembak) • Shift (Drive) • R/C (Oper / Ganti Pemain) • Q (Defend) • E (Steal)<br>
+                <strong>HP / Touch:</strong> Joystick fleksibel di kiri + 4 tombol aksi (SHOOT, PASS/SWITCH, DRIVE, DEFEND).
+            </div>
+        </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div class="overlay-screen" id="how-screen" style="display: none;">
+        <div class="menu-card">
+            <h2 class="game-title" style="font-size: 1.7rem;">CARA BERMAIN (3v3)</h2>
+            <div class="guide-list">
+                <div class="guide-box">
+                    <h4>Aturan 3v3 Court</h4>
+                    <ul>
+                        <li><strong>BLUE SQUAD (Anda + 2 Rekan AI)</strong> menyerang ke <strong>Ring Kanan</strong>.</li>
+                        <li><strong>RED SQUAD (3 Lawan AI)</strong> menyerang ke <strong>Ring Kiri</strong>.</li>
+                        <li>Tembakan di dalam busur = <strong>2 Poin</strong>, di luar garis 3-poin = <strong>3 Poin</strong>.</li>
+                        <li>Rekan satu tim akan mencari ruang kosong di sayap untuk menerima operan!</li>
+                        <li>Jika waktu habis dan skor seri, berlaku <strong>Sudden Death</strong>.</li>
+                    </ul>
+                </div>
+                <div class="guide-box">
+                    <h4>Kontrol Tim & Tips</h4>
+                    <ul>
+                        <li><strong>Tembak (Spasi / SHOOT):</strong> Tahan hingga zona hijau lalu lepaskan. Jika rekan AI memegang bola, menekan SHOOT akan memerintahkannya menembak!</li>
+                        <li><strong>Oper & Ganti Pemain (R / Tombol Bawah):</strong> Saat menyerang, mengoper bola ke rekan terbaik. Saat bertahan, berpindah ke bek terdekat dengan bola!</li>
+                        <li><strong>Drive (Shift / DRIVE):</strong> Lari kencang menerobos lawan (lebih berisiko direbut).</li>
+                    </ul>
+                </div>
+            </div>
+            <button class="btn-primary" id="btn-close-how">MENGERTI</button>
+        </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div class="overlay-screen" id="pause-screen" style="display: none;">
+        <div class="menu-card" style="max-width: 440px;">
+            <h2 class="game-title" style="font-size: 1.9rem; margin-bottom: 16px;">GAME PAUSED</h2>
+            <div class="menu-actions" style="flex-direction: column;">
+                <button class="btn-primary" id="btn-resume">RESUME</button>
+                <button class="btn-secondary" id="btn-restart">RESTART MATCH</button>
+                <button class="btn-secondary" id="btn-pause-sound">SOUND: ON</button>
+                <button class="btn-secondary" id="btn-pause-menu">MAIN MENU</button>
+            </div>
+            <div class="controls-hint-bar" style="margin-top: 12px;">
+                WASD/Panah: Gerak | Spasi: Tembak | Shift: Drive | R/C: Oper/Ganti Pemain | Q: Defend | E: Steal
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="overlay-screen" id="gameover-screen" style="display: none;">
+        <div class="menu-card" style="max-width: 460px;">
+            <div class="game-subtitle" style="margin-bottom: 4px;">PERTANDINGAN SELESAI</div>
+            <div class="result-badge win-text" id="result-title">KAMU MENANG!</div>
+            <div class="final-score-box" id="final-score-text">YOU 11 - 8 CPU</div>
+            <div class="menu-actions">
+                <button class="btn-primary" id="btn-rematch">REMATCH</button>
+                <button class="btn-secondary" id="btn-over-menu">MAIN MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rotate-notice">Putar HP ke posisi Landscape untuk pengalaman terbaik</div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    /**
+     * =========================================================================
+     * 1. SOUND ENGINE (WEB AUDIO API SYNTHESIZER)
+     * =========================================================================
+     */
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.enabled = true;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        }
+
+        toggle() {
+            this.enabled = !this.enabled;
+            this.updateUI();
+            if (this.enabled) {
+                this.init();
+                this.playClick();
+            }
+        }
+
+        updateUI() {
+            const label = this.enabled ? 'SOUND: ON' : 'SOUND: OFF';
+            document.getElementById('btn-menu-sound').textContent = label;
+            document.getElementById('btn-pause-sound').textContent = label;
+            document.getElementById('btn-hud-sound').textContent = this.enabled ? '🔊' : '🔇';
+        }
+
+        playClick() {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.065);
+        }
+
+        playDribble(intensity = 1) {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const startFreq = 135 + intensity * 25;
+            osc.frequency.setValueAtTime(startFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+            gain.gain.setValueAtTime(Math.min(0.24, 0.14 * intensity), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        }
+
+        playRim(intensity = 1) {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+            gain.gain.setValueAtTime(Math.min(0.22, 0.15 * intensity), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        }
+
+        playDunk() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Bass thump + metallic rim slam
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(175, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+            gain.gain.setValueAtTime(0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.31);
+        }
+
+        playSwish() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const bufferSize = this.ctx.sampleRate * 0.24;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(2200, now);
+            filter.Q.value = 1.2;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+        }
+
+        playWhistle() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(2750, now);
+            lfo.frequency.setValueAtTime(38, now);
+            lfoGain.gain.setValueAtTime(90, now);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.16, now + 0.03);
+            gain.gain.setValueAtTime(0.16, now + 0.28);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            lfo.start(now);
+            osc.stop(now + 0.37);
+            lfo.stop(now + 0.37);
+        }
+
+        playStealTry() {
+            if (!this.enabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * =========================================================================
+     * 2. KONSTANTA LAPANGAN & SISTEM KOORDINAT 2.5D PERSPEKTIF MIRING
+     * =========================================================================
+     */
+    const COURT = {
+        HALF_W: 700,
+        HALF_H: 375,
+        HOOP_X: 605,
+        BACKBOARD_X: 632,
+        HOOP_Z: 145,
+        RIM_RADIUS: 18,
+        BALL_RADIUS: 11,
+        THREE_PT_RADIUS: 315,
+        KEY_WIDTH: 195,
+        KEY_HALF_H: 95,
+        GRAVITY: 980
+    };
+
+    const camera = {
+        x: 0,
+        y: 0,
+        zoom: 1,
+        width: 1280,
+        height: 720,
+        dpr: 1
+    };
+
+    function worldToScreen(wx, wy, wz = 0) {
+        const depthNorm = (wy + COURT.HALF_H) / (COURT.HALF_H * 2);
+        const perspX = 0.76 + depthNorm * 0.28;
+        const tiltY = 0.62;
+
+        const relX = (wx - camera.x) * perspX;
+        const relY = (wy - camera.y) * tiltY - wz * 0.92;
+
+        const sx = camera.width * 0.5 + relX * camera.zoom;
+        const sy = camera.height * 0.56 + relY * camera.zoom;
+        const scale = (0.82 + depthNorm * 0.24) * camera.zoom;
+
+        return { x: sx, y: sy, scale };
+    }
+
+    /**
+     * =========================================================================
+     * 3. STATE PERTANDINGAN & KONFIGURASI
+     * =========================================================================
+     */
+    const config = {
+        difficulty: 'NORMAL', // EASY, NORMAL, HARD
+        duration: 120,        // detik
+        targetScore: 11
+    };
+
+    const DIFFICULTY_PARAMS = {
+        EASY: {
+            reactionDelay: 0.48,
+            speedMult: 0.84,
+            shotAccuracy: 0.56,
+            defendTightness: 0.65,
+            stealChance: 0.18,
+            decisionInterval: 0.65
+        },
+        NORMAL: {
+            reactionDelay: 0.26,
+            speedMult: 0.97,
+            shotAccuracy: 0.76,
+            defendTightness: 0.88,
+            stealChance: 0.34,
+            decisionInterval: 0.42
+        },
+        HARD: {
+            reactionDelay: 0.12,
+            speedMult: 1.07,
+            shotAccuracy: 0.91,
+            defendTightness: 1.08,
+            stealChance: 0.48,
+            decisionInterval: 0.24
+        }
+    };
+
+    const match = {
+        state: 'MENU', // MENU, INTRO, PLAYING, SCORED_PAUSE, PAUSED, GAMEOVER
+        stateTimer: 0,
+        timeLeft: 120,
+        suddenDeath: false,
+        scorePlayer: 0,
+        scoreAI: 0,
+        nextInboundTo: 'blue', // 'blue' atau 'red'
+        calloutTimer: 0,
+        netShakeLeft: 0,
+        netShakeRight: 0,
+        rimBounceLeft: 0,
+        rimBounceRight: 0,
+        dunkShockwaves: [],
+        particles: []
+    };
+
+    /**
+     * =========================================================================
+     * 4. ENTITAS BOLA & FISIKA PARABOLA 3D
+     * =========================================================================
+     */
+    const ball = {
+        x: 0,
+        y: 0,
+        z: 35,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        owner: null,        // Referensi objek athlete atau null
+        lastOwner: null,
+        isShot: false,      // true jika bola sedang melayang hasil tembakan
+        isDunkShot: false,  // true jika bola dilepas dari aksi slam dunk
+        isPass: false,      // true jika bola sedang dioper antar rekan
+        passTarget: null,   // Referensi athlete penerima operan
+        shotValue: 2,
+        targetHoopX: COURT.HOOP_X,
+        spin: 0,
+        dribblePhase: 0,
+        pickupCooldown: 0,
+        passedRimTop: false
+    };
+
+    function resetBallToOwner(athlete) {
+        ball.owner = athlete;
+        ball.lastOwner = athlete;
+        ball.isShot = false;
+        ball.isDunkShot = false;
+        ball.isPass = false;
+        ball.passTarget = null;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.vz = 0;
+        ball.pickupCooldown = 0.25;
+        ball.passedRimTop = false;
+        ball.x = athlete.x + athlete.facing * 18;
+        ball.y = athlete.y + 8;
+        ball.z = 36;
+        if (athlete.team === 'blue') {
+            controlledPlayer = athlete;
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 5. ENTITAS TIM 3v3 (BLUE SQUAD vs RED SQUAD)
+     * =========================================================================
+     */
+    function createAthlete(id, team, roleIndex, jerseyNumber, jerseyColor, trimColor, targetHoopX) {
+        return {
+            id,
+            team,            // 'blue' atau 'red'
+            roleIndex,       // 0 = Point Guard (tengah), 1 = Wing Atas, 2 = Wing Bawah
+            jerseyNumber,
+            jerseyColor,
+            trimColor,
+            targetHoopX,     // +605 untuk blue, -605 untuk red
+            x: 0,
+            y: 0,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            facing: team === 'blue' ? 1 : -1,
+            hand: 1,
+            stamina: 100,
+            isSprinting: false,
+            isDefending: false,
+            isChargingShot: false,
+            shotCharge: 0,
+            shotSweetSpot: 0.78,
+            isJumping: false,
+            isLayup: false,
+            isDunking: false,
+            dunkBlocked: false,
+            dunkStartX: 0,
+            dunkStartY: 0,
+            dunkTargetX: 0,
+            dunkTargetY: 0,
+            dunkProgress: 0,
+            dunkDuration: 0.44,
+            stealCooldown: 0,
+            stunTimer: 0,
+            celebrateTimer: 0,
+            runCycle: 0,
+            // AI State
+            aiState: 'ATTACK',
+            aiTimer: 0,
+            aiTargetX: 0,
+            aiTargetY: 0,
+            aiDesiredCharge: 0.78
+        };
+    }
+
+    const blueTeam = [
+        createAthlete('blue_0', 'blue', 0, '1', '#2563eb', '#93c5fd', COURT.HOOP_X),
+        createAthlete('blue_1', 'blue', 1, '7', '#1d4ed8', '#bfdbfe', COURT.HOOP_X),
+        createAthlete('blue_2', 'blue', 2, '23', '#1e40af', '#dbeafe', COURT.HOOP_X)
+    ];
+
+    const redTeam = [
+        createAthlete('red_0', 'red', 0, '3', '#dc2626', '#fca5a5', -COURT.HOOP_X),
+        createAthlete('red_1', 'red', 1, '11', '#b91c1c', '#fecaca', -COURT.HOOP_X),
+        createAthlete('red_2', 'red', 2, '34', '#991b1b', '#fee2e2', -COURT.HOOP_X)
+    ];
+
+    const allAthletes = [...blueTeam, ...redTeam];
+    let controlledPlayer = blueTeam[0];
+
+    function getClosestOpponent(athlete) {
+        const opps = athlete.team === 'blue' ? redTeam : blueTeam;
+        let best = opps[0];
+        let minDist = Infinity;
+        for (const o of opps) {
+            const d = Math.hypot(o.x - athlete.x, o.y - athlete.y);
+            if (d < minDist) {
+                minDist = d;
+                best = o;
+            }
+        }
+        return { opponent: best, dist: minDist };
+    }
+
+    function switchControlledPlayer(preferred = null) {
+        if (preferred && preferred.team === 'blue') {
+            controlledPlayer = preferred;
+            return;
+        }
+        // Pilih pemain tim biru yang paling dekat dengan bola (atau pembawa bola)
+        let best = controlledPlayer;
+        let minDist = Infinity;
+        for (const p of blueTeam) {
+            if (p === controlledPlayer && blueTeam.length > 1) continue;
+            const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+            if (d < minDist) {
+                minDist = d;
+                best = p;
+            }
+        }
+        controlledPlayer = best;
+        showCallout(`SWITCH: #${controlledPlayer.jerseyNumber}`);
+    }
+
+    /**
+     * =========================================================================
+     * 6. INPUT MANAGER (KEYBOARD + MULTI-TOUCH POINTER EVENTS)
+     * =========================================================================
+     */
+    const input = {
+        keys: {},
+        joyVec: { x: 0, y: 0 },
+        joyPointerId: null,
+        joyOrigin: { x: 0, y: 0 },
+        touchSprint: false,
+        touchDefend: false,
+        touchShoot: false,
+        shootHeld: false,
+        shootPrevHeld: false
+    };
+
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    // Keyboard Listeners
+    window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+            e.preventDefault();
+        }
+        if (e.code === 'Escape') {
+            if (match.state === 'PLAYING' || match.state === 'INTRO') {
+                pauseGame();
+            } else if (match.state === 'PAUSED') {
+                resumeGame();
+            }
+            return;
+        }
+        if (!input.keys[e.code]) {
+            input.keys[e.code] = true;
+            if (match.state === 'PLAYING') {
+                if (e.code === 'KeyE') {
+                    const { opponent } = getClosestOpponent(controlledPlayer);
+                    triggerSteal(controlledPlayer, opponent);
+                }
+                if (e.code === 'KeyF') triggerSwitchHand(controlledPlayer);
+                if (e.code === 'KeyR' || e.code === 'KeyC') {
+                    if (ball.owner && ball.owner.team === 'blue') {
+                        triggerPass(ball.owner);
+                    } else if (!ball.isPass) {
+                        switchControlledPlayer();
+                    }
+                }
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        input.keys[e.code] = false;
+    });
+
+    // Reset semua input jika tab kehilangan fokus
+    window.addEventListener('blur', () => {
+        input.keys = {};
+        resetAllTouchControls();
+    });
+
+    function resetAllTouchControls() {
+        input.joyVec.x = 0;
+        input.joyVec.y = 0;
+        input.joyPointerId = null;
+        if (joyBase) joyBase.classList.remove('active');
+        if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+
+        input.touchSprint = false;
+        input.touchDefend = false;
+        input.touchShoot = false;
+        document.querySelectorAll('.act-btn').forEach(b => b.classList.remove('pressed'));
+    }
+
+    // Virtual Joystick Fleksibel (Titik pertama disentuh menjadi pusat analog)
+    const joyZone = document.getElementById('joystick-zone');
+    const joyBase = document.getElementById('joystick-base');
+    const joyKnob = document.getElementById('joystick-knob');
+    const MAX_JOY_RADIUS = 46;
+
+    joyZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.init();
+        if (input.joyPointerId !== null) return;
+        input.joyPointerId = e.pointerId;
+        joyZone.setPointerCapture(e.pointerId);
+
+        const zoneRect = joyZone.getBoundingClientRect();
+        const baseHalf = 59; // setengah dari 118px
+        const localX = clamp(e.clientX - zoneRect.left, baseHalf, zoneRect.width - baseHalf);
+        const localY = clamp(e.clientY - zoneRect.top, baseHalf, zoneRect.height - baseHalf);
+
+        joyBase.style.left = `${localX - baseHalf}px`;
+        joyBase.style.top = `${localY - baseHalf}px`;
+        joyBase.style.bottom = 'auto';
+        joyBase.classList.add('active');
+
+        input.joyOrigin.x = zoneRect.left + localX;
+        input.joyOrigin.y = zoneRect.top + localY;
+        updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== input.joyPointerId) return;
+        e.preventDefault();
+        updateJoystick(e.clientX, e.clientY);
+    });
+
+    function releaseJoystick(e) {
+        if (e.pointerId !== input.joyPointerId) return;
+        input.joyPointerId = null;
+        input.joyVec.x = 0;
+        input.joyVec.y = 0;
+        joyBase.classList.remove('active');
+        joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joyZone.addEventListener('pointerup', releaseJoystick);
+    joyZone.addEventListener('pointercancel', releaseJoystick);
+
+    function updateJoystick(cx, cy) {
+        let dx = cx - input.joyOrigin.x;
+        let dy = cy - input.joyOrigin.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > MAX_JOY_RADIUS) {
+            dx = (dx / dist) * MAX_JOY_RADIUS;
+            dy = (dy / dist) * MAX_JOY_RADIUS;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        if (dist < 6) {
+            input.joyVec.x = 0;
+            input.joyVec.y = 0;
+        } else {
+            input.joyVec.x = dx / MAX_JOY_RADIUS;
+            input.joyVec.y = dy / MAX_JOY_RADIUS;
+        }
+    }
+
+    // Helper Binding Tombol Sentuh dengan Pointer Capture
+    function bindTouchButton(btnId, onDown, onUp) {
+        const btn = document.getElementById(btnId);
+        let activeId = null;
+
+        btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            sound.init();
+            if (activeId !== null) return;
+            activeId = e.pointerId;
+            btn.setPointerCapture(e.pointerId);
+            btn.classList.add('pressed');
+            if (onDown) onDown();
+        });
+
+        const endHandler = (e) => {
+            if (e.pointerId !== activeId) return;
+            activeId = null;
+            btn.classList.remove('pressed');
+            if (onUp) onUp();
+        };
+
+        btn.addEventListener('pointerup', endHandler);
+        btn.addEventListener('pointercancel', endHandler);
+    }
+
+    bindTouchButton('btn-shoot',
+        () => { input.touchShoot = true; },
+        () => { input.touchShoot = false; }
+    );
+
+    bindTouchButton('btn-drive',
+        () => {
+            input.touchSprint = true;
+            if (match.state === 'PLAYING' && ball.owner === controlledPlayer) {
+                triggerSwitchHand(controlledPlayer);
+            }
+        },
+        () => { input.touchSprint = false; }
+    );
+
+    bindTouchButton('btn-pass-switch',
+        () => {
+            if (match.state !== 'PLAYING') return;
+            if (ball.owner && ball.owner.team === 'blue') {
+                triggerPass(ball.owner);
+            } else if (!ball.isPass) {
+                switchControlledPlayer();
+            }
+        },
+        null
+    );
+
+    bindTouchButton('btn-defend',
+        () => {
+            input.touchDefend = true;
+            if (match.state !== 'PLAYING') return;
+            if (ball.owner && ball.owner.team === 'red') {
+                const distToCarrier = Math.hypot(ball.owner.x - controlledPlayer.x, ball.owner.y - controlledPlayer.y);
+                if (distToCarrier < 68) {
+                    triggerSteal(controlledPlayer, ball.owner);
+                }
+            }
+        },
+        () => { input.touchDefend = false; }
+    );
+
+    /**
+     * =========================================================================
+     * 7. MEKANIK AKSI: DRIBBLE, PASS, SWITCH HAND, STEAL, SHOOT
+     * =========================================================================
+     */
+    function showCallout(text) {
+        const el = document.getElementById('callout');
+        el.textContent = text;
+        el.classList.add('show');
+        match.calloutTimer = 1.35;
+    }
+
+    function triggerSwitchHand(athlete) {
+        if (ball.owner !== athlete || athlete.isChargingShot || athlete.isJumping) return;
+        athlete.hand *= -1;
+        ball.dribblePhase = 0.2;
+        sound.playDribble(0.8);
+    }
+
+    function triggerPass(passer) {
+        if (ball.owner !== passer || passer.isChargingShot || passer.isJumping || passer.stunTimer > 0) return;
+
+        const mates = (passer.team === 'blue' ? blueTeam : redTeam).filter(m => m !== passer);
+        if (mates.length === 0) return;
+
+        // Pilih rekan paling terbuka & maju ke arah ring lawan
+        let bestMate = mates[0];
+        let bestScore = -Infinity;
+        for (const m of mates) {
+            const { dist: oppDist } = getClosestOpponent(m);
+            const hoopDist = Math.hypot(m.targetHoopX - m.x, m.y);
+            const openness = Math.min(180, oppDist);
+            const score = openness * 1.4 - hoopDist * 0.35 + (Math.random() * 20);
+            if (score > bestScore) {
+                bestScore = score;
+                bestMate = m;
+            }
+        }
+
+        const dirX = bestMate.x >= passer.x ? 1 : -1;
+        passer.facing = dirX;
+
+        ball.owner = null;
+        ball.lastOwner = passer;
+        ball.isShot = false;
+        ball.isPass = true;
+        ball.passTarget = bestMate;
+        ball.pickupCooldown = 0.14;
+
+        ball.x = passer.x + dirX * 16;
+        ball.y = passer.y;
+        ball.z = 54;
+
+        // Prediksi sedikit posisi gerak penerima
+        const targetX = bestMate.x + bestMate.vx * 0.16;
+        const targetY = bestMate.y + bestMate.vy * 0.16;
+        const dist = Math.hypot(targetX - ball.x, targetY - ball.y);
+        const flightTime = clamp(dist / 640, 0.22, 0.58);
+
+        ball.vx = (targetX - ball.x) / flightTime;
+        ball.vy = (targetY - ball.y) / flightTime;
+        ball.vz = (48 - ball.z + 0.5 * COURT.GRAVITY * flightTime * flightTime) / flightTime;
+
+        sound.playDribble(0.9);
+        if (passer.team === 'blue') {
+            controlledPlayer = bestMate;
+        }
+    }
+
+    function triggerSteal(attacker, defender) {
+        if (attacker.stealCooldown > 0 || attacker.stunTimer > 0 || attacker.isJumping) return;
+        attacker.stealCooldown = 0.85;
+        sound.playStealTry();
+
+        // Hanya bisa mencuri jika lawan sedang memegang bola
+        if (ball.owner !== defender || defender.isJumping) {
+            attacker.stunTimer = 0.35;
+            return;
+        }
+
+        const dx = defender.x - attacker.x;
+        const dy = defender.y - attacker.y;
+        const dist = Math.hypot(dx, dy);
+
+        // Jarak realistis untuk menjangkau bola
+        if (dist > 56) {
+            attacker.stunTimer = 0.38;
+            return;
+        }
+
+        const facingCorrect = (dx * attacker.facing) >= -12;
+        const ballSideY = defender.y + defender.hand * 14;
+        const distToBall = Math.hypot(defender.x - attacker.x, ballSideY - attacker.y);
+
+        let baseChance = attacker.team === 'blue' ? 0.42 : DIFFICULTY_PARAMS[config.difficulty].stealChance;
+        if (facingCorrect) baseChance += 0.14;
+        if (distToBall < 36) baseChance += 0.15;
+        if (defender.isSprinting) baseChance += 0.28;
+
+        if (Math.random() < baseChance) {
+            ball.owner = null;
+            ball.isShot = false;
+            ball.isPass = false;
+            ball.passTarget = null;
+            ball.pickupCooldown = 0.18;
+            ball.vx = (attacker.x - defender.x) * 3.2 + (Math.random() - 0.5) * 90;
+            ball.vy = (attacker.y - defender.y) * 3.2 + (Math.random() - 0.5) * 90;
+            ball.vz = 140;
+            defender.stunTimer = 0.55;
+            showCallout(attacker.team === 'blue' ? 'GREAT STEAL!' : 'BALL STOLEN!');
+        } else {
+            attacker.stunTimer = 0.45;
+        }
+    }
+
+    function startChargingShot(athlete) {
+        if (ball.owner !== athlete || athlete.isChargingShot || athlete.isJumping || athlete.isDunking || athlete.stunTimer > 0) return;
+        athlete.isChargingShot = true;
+        athlete.shotCharge = 0;
+
+        athlete.facing = athlete.targetHoopX > athlete.x ? 1 : -1;
+
+        const distToHoop = Math.hypot(athlete.targetHoopX - athlete.x, 0 - athlete.y);
+        const speed = Math.hypot(athlete.vx, athlete.vy);
+        athlete.isLayup = (distToHoop < 165 && (speed > 65 || athlete.isSprinting));
+        athlete.shotSweetSpot = athlete.isLayup ? 0.65 : 0.78;
+    }
+
+    function releaseShot(athlete) {
+        if (!athlete.isChargingShot || ball.owner !== athlete) {
+            athlete.isChargingShot = false;
+            return;
+        }
+
+        athlete.isChargingShot = false;
+        const dirX = athlete.targetHoopX > athlete.x ? 1 : -1;
+        const distFromHoop = Math.hypot(athlete.targetHoopX - athlete.x, athlete.y);
+
+        // Cek penjaga terdekat dari tim lawan
+        const { opponent: defender, dist: defDist } = getClosestOpponent(athlete);
+        const contestFactor = (defDist < 78 && defender.isDefending) ? 0.24 : (defDist < 68 ? 0.14 : 0);
+
+        const timingError = Math.abs(athlete.shotCharge - athlete.shotSweetSpot);
+        const staminaPenalty = athlete.stamina < 25 ? (25 - athlete.stamina) * 0.006 : 0;
+
+        // CEK EPIC SLAM DUNK: Dekat ring lawan (< 165 unit) & punya momentum/stamina cukup
+        if (distFromHoop < 165 && athlete.stamina >= 12) {
+            athlete.isDunking = true;
+            athlete.isJumping = true;
+            athlete.dunkProgress = 0;
+            athlete.dunkDuration = clamp(0.36 + distFromHoop / 720, 0.38, 0.56);
+            athlete.dunkStartX = athlete.x;
+            athlete.dunkStartY = athlete.y;
+            athlete.dunkTargetX = athlete.targetHoopX - dirX * 16;
+            athlete.dunkTargetY = 0;
+            athlete.facing = dirX;
+            athlete.stamina = Math.max(0, athlete.stamina - 10);
+
+            // Peluang gagal dunk jika dihadang bek atau timing terlalu meleset
+            const rimDefenderDist = Math.hypot(defender.x - athlete.targetHoopX, defender.y);
+            const blockPressure = (rimDefenderDist < 85 ? 0.28 : 0) + (defender.isDefending && defDist < 80 ? 0.26 : 0);
+            const failChance = clamp(blockPressure + timingError * 0.55 + staminaPenalty, 0.04, 0.72);
+            athlete.dunkBlocked = Math.random() < failChance;
+
+            if (athlete === controlledPlayer) {
+                showCallout(athlete.dunkBlocked ? 'CONTESTED DRIVE!' : 'SLAM DUNK!');
+            }
+            return;
+        }
+
+        // TEMBAKAN BIASA / JUMP SHOT / LAYUP JARAK MENENGAH
+        athlete.isJumping = true;
+        athlete.vz = athlete.isLayup ? 240 : 275;
+
+        ball.owner = null;
+        ball.lastOwner = athlete;
+        ball.isShot = true;
+        ball.isDunkShot = false;
+        ball.isPass = false;
+        ball.passTarget = null;
+        ball.passedRimTop = false;
+        ball.targetHoopX = athlete.targetHoopX;
+        ball.pickupCooldown = 0.35;
+
+        ball.shotValue = distFromHoop > COURT.THREE_PT_RADIUS ? 3 : 2;
+
+        const movePenalty = athlete.isLayup ? 0.02 : Math.min(0.14, Math.hypot(athlete.vx, athlete.vy) * 0.0005);
+
+        let totalSpread = timingError * 46 + contestFactor * 38 + staminaPenalty * 40 + movePenalty * 35;
+        if (athlete !== controlledPlayer) {
+            const aiAcc = DIFFICULTY_PARAMS[config.difficulty].shotAccuracy;
+            totalSpread *= (1.45 - aiAcc * 0.75);
+        }
+
+        const powerBias = (athlete.shotCharge - athlete.shotSweetSpot) * 42;
+
+        const targetX = athlete.targetHoopX + dirX * powerBias + (Math.random() - 0.5) * totalSpread;
+        const targetY = (Math.random() - 0.5) * (totalSpread * 0.85);
+        const targetZ = COURT.HOOP_Z + 4;
+
+        ball.x = athlete.x + dirX * 12;
+        ball.y = athlete.y;
+        ball.z = 86;
+
+        const horizDist = Math.hypot(targetX - ball.x, targetY - ball.y);
+        const flightTime = athlete.isLayup
+            ? Math.max(0.48, horizDist / 340)
+            : Math.max(0.68, Math.min(1.28, 0.62 + horizDist / 680));
+
+        ball.vx = (targetX - ball.x) / flightTime;
+        ball.vy = (targetY - ball.y) / flightTime;
+        ball.vz = (targetZ - ball.z + 0.5 * COURT.GRAVITY * flightTime * flightTime) / flightTime;
+
+        if (timingError < 0.065 && contestFactor === 0) {
+            showCallout(ball.shotValue === 3 ? 'PERFECT RELEASE!' : 'CLEAN SHOT!');
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 8. KECERDASAN BUATAN (AI 3v3 TEAM — OFFENSE SPACING, PASSING & MATCHUP)
+     * =========================================================================
+     */
+    function updateAllAI(dt) {
+        const diff = DIFFICULTY_PARAMS[config.difficulty];
+
+        for (const a of allAthletes) {
+            // Lewati pemain biru yang sedang dikendalikan langsung oleh user
+            if (a === controlledPlayer) continue;
+
+            a.aiTimer -= dt;
+            const myTeam = a.team === 'blue' ? blueTeam : redTeam;
+            const oppTeam = a.team === 'blue' ? redTeam : blueTeam;
+            const attackDir = a.team === 'blue' ? 1 : -1;
+
+            if (a.aiTimer <= 0) {
+                a.aiTimer = diff.decisionInterval * (0.85 + Math.random() * 0.35);
+
+                if (ball.owner === null) {
+                    // Jika bola sedang dioper ke pemain ini, sambut bola
+                    if (ball.isPass && ball.passTarget === a) {
+                        a.aiState = 'RECEIVE_PASS';
+                    } else {
+                        // Pemain terdekat dengan bola mengejar rebound/bola lepas; lainnya menjaga transisi
+                        let closestToBall = true;
+                        const myBallDist = Math.hypot(ball.x - a.x, ball.y - a.y);
+                        for (const mate of myTeam) {
+                            if (mate !== a && Math.hypot(ball.x - mate.x, ball.y - mate.y) < myBallDist - 25) {
+                                closestToBall = false;
+                                break;
+                            }
+                        }
+                        a.aiState = closestToBall ? 'CHASE_BALL' : 'TRANSITION';
+                    }
+                } else if (ball.owner === a) {
+                    // AI sedang memegang bola
+                    const distToHoop = Math.hypot(a.targetHoopX - a.x, a.y);
+                    const { dist: nearestDefDist } = getClosestOpponent(a);
+
+                    // Cek apakah ada rekan yang jauh lebih terbuka di posisi tembak bagus
+                    let openMate = null;
+                    for (const mate of myTeam) {
+                        if (mate === a) continue;
+                        const { dist: mateDefDist } = getClosestOpponent(mate);
+                        const mateHoopDist = Math.hypot(mate.targetHoopX - mate.x, mate.y);
+                        if (mateDefDist > 115 && mateHoopDist < 330 && nearestDefDist < 85) {
+                            openMate = mate;
+                            break;
+                        }
+                    }
+
+                    if (openMate && Math.random() < 0.65) {
+                        a.aiState = 'PASS_BALL';
+                    } else if (distToHoop < 335 && (nearestDefDist > 68 || distToHoop < 125) && !a.isChargingShot) {
+                        a.aiState = 'SHOOT_NOW';
+                    } else if (nearestDefDist < 85 && distToHoop > 165) {
+                        a.aiState = 'FIND_SPACE';
+                        const laneY = a.roleIndex === 1 ? -220 : (a.roleIndex === 2 ? 220 : (Math.random() > 0.5 ? -160 : 160));
+                        a.aiTargetX = attackDir * (310 + Math.random() * 160);
+                        a.aiTargetY = clamp(laneY + (Math.random() - 0.5) * 60, -COURT.HALF_H + 55, COURT.HALF_H - 55);
+                    } else {
+                        a.aiState = 'ATTACK';
+                        a.aiTargetX = attackDir * (410 + (Math.random() - 0.5) * 110);
+                        a.aiTargetY = (a.roleIndex - 1) * 130 + (Math.random() - 0.5) * 90;
+                    }
+                } else if (ball.owner.team === a.team) {
+                    // Rekan satu tim sedang memegang bola -> Bergerak menyebar (Off-ball Spacing)
+                    a.aiState = 'OFFBALL_SPACE';
+                    const wingSpread = a.roleIndex === 1 ? -235 : (a.roleIndex === 2 ? 235 : 0);
+                    const depthX = a.roleIndex === 0 ? 270 : 445;
+                    a.aiTargetX = attackDir * depthX + (Math.random() - 0.5) * 55;
+                    a.aiTargetY = clamp(wingSpread + (Math.random() - 0.5) * 50, -COURT.HALF_H + 50, COURT.HALF_H - 50);
+                } else {
+                    // Tim lawan memegang bola -> Jaga pemain lawan sesuai matchup roleIndex
+                    a.aiState = 'DEFEND';
+                }
+            }
+
+            // Eksekusi aksi AI per frame
+            let moveX = 0;
+            let moveY = 0;
+            a.isSprinting = false;
+            a.isDefending = false;
+
+            if (a.stunTimer > 0 || a.isDunking) continue;
+
+            if (a.isChargingShot) {
+                a.shotCharge += dt * 1.15;
+                if (a.shotCharge >= a.aiDesiredCharge) {
+                    releaseShot(a);
+                }
+                continue;
+            }
+
+            if (a.aiState === 'PASS_BALL' && ball.owner === a) {
+                triggerPass(a);
+                a.aiState = 'OFFBALL_SPACE';
+                continue;
+            }
+
+            if (a.aiState === 'SHOOT_NOW' && ball.owner === a) {
+                const variance = (1 - diff.shotAccuracy) * 0.24;
+                a.aiDesiredCharge = 0.78 + (Math.random() - 0.5) * variance;
+                startChargingShot(a);
+                continue;
+            }
+
+            if (a.aiState === 'CHASE_BALL' || a.aiState === 'RECEIVE_PASS') {
+                const dx = ball.x - a.x;
+                const dy = ball.y - a.y;
+                const d = Math.hypot(dx, dy);
+                if (d > 8) {
+                    moveX = dx / d;
+                    moveY = dy / d;
+                    a.isSprinting = a.stamina > 25 && a.aiState === 'CHASE_BALL';
+                }
+            } else if (a.aiState === 'TRANSITION') {
+                const homeX = -attackDir * 160;
+                const homeY = (a.roleIndex - 1) * 160;
+                const dx = homeX - a.x;
+                const dy = homeY - a.y;
+                const d = Math.hypot(dx, dy);
+                if (d > 20) {
+                    moveX = dx / d;
+                    moveY = dy / d;
+                }
+            } else if (a.aiState === 'ATTACK' || a.aiState === 'FIND_SPACE' || a.aiState === 'OFFBALL_SPACE') {
+                const dx = a.aiTargetX - a.x;
+                const dy = a.aiTargetY - a.y;
+                const d = Math.hypot(dx, dy);
+                if (d > 16) {
+                    moveX = dx / d;
+                    moveY = dy / d;
+                    if ((a.aiState === 'FIND_SPACE' || a.aiState === 'OFFBALL_SPACE') && d > 140 && a.stamina > 35) {
+                        a.isSprinting = true;
+                    }
+                }
+                if (ball.owner === a) {
+                    const { dist: oppDist } = getClosestOpponent(a);
+                    if (oppDist < 95 && Math.random() < 0.015) {
+                        triggerSwitchHand(a);
+                    }
+                }
+            } else if (a.aiState === 'DEFEND') {
+                // Setiap bek menjaga lawan dengan roleIndex yang sama (1-on-1 matchup)
+                const markTarget = oppTeam[a.roleIndex] || ball.owner;
+                const ownHoopX = -attackDir * COURT.HOOP_X;
+                const guardRatio = (markTarget === ball.owner ? 0.34 : 0.28) * diff.defendTightness;
+
+                const idealX = markTarget.x + (ownHoopX - markTarget.x) * Math.min(0.45, guardRatio);
+                const idealY = markTarget.y * 0.88;
+
+                const dx = idealX - a.x;
+                const dy = idealY - a.y;
+                const d = Math.hypot(dx, dy);
+
+                if (d > 14) {
+                    moveX = dx / d;
+                    moveY = dy / d;
+                }
+
+                const distToMark = Math.hypot(markTarget.x - a.x, markTarget.y - a.y);
+                if (distToMark < 130) {
+                    a.isDefending = true;
+                }
+                if (distToMark > 175 && a.stamina > 30) {
+                    a.isSprinting = true;
+                }
+
+                if (ball.owner === markTarget) {
+                    const stealRate = markTarget.isSprinting ? 0.055 : 0.024;
+                    if (distToMark < 52 && a.stealCooldown <= 0 && Math.random() < stealRate * diff.defendTightness) {
+                        triggerSteal(a, markTarget);
+                    }
+                }
+            }
+
+            const speedMult = a.team === 'red' ? diff.speedMult : 0.98;
+            applyAthleteMovement(a, moveX, moveY, speedMult, dt);
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 9. UPDATE SIMULASI FISIKA PEMAIN, BOLA, TABRAKAN & SKOR
+     * =========================================================================
+     */
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    function applyAthleteMovement(athlete, dirX, dirY, speedFactor, dt) {
+        // Jika sedang dalam animasi terbang Slam Dunk, lewati pergerakan normal
+        if (athlete.isDunking) return;
+
+        // Normalisasi vektor arah
+        const mag = Math.hypot(dirX, dirY);
+        if (mag > 1) {
+            dirX /= mag;
+            dirY /= mag;
+        }
+
+        // Kelola Stamina
+        const moving = mag > 0.1;
+        if (athlete.isSprinting && moving && athlete.stamina > 0 && !athlete.isDefending && !athlete.isChargingShot) {
+            athlete.stamina = Math.max(0, athlete.stamina - 26 * dt);
+        } else {
+            athlete.isSprinting = false;
+            const regenRate = moving ? 11 : 22;
+            athlete.stamina = Math.min(100, athlete.stamina + regenRate * dt);
+        }
+
+        // Kecepatan dasar berdasarkan aksi
+        let maxSpeed = 275 * speedFactor;
+        if (athlete.stamina <= 5) maxSpeed *= 0.72;
+        else if (athlete.isSprinting) maxSpeed *= 1.54; // Lonjakan kecepatan tinggi saat DRIVE
+
+        if (athlete.isDefending) maxSpeed *= 0.78;
+        if (athlete.isChargingShot && !athlete.isLayup) maxSpeed *= 0.35;
+        if (athlete.stunTimer > 0) maxSpeed *= 0.25;
+
+        const targetVx = dirX * maxSpeed;
+        const targetVy = dirY * maxSpeed;
+
+        // Akselerasi & Gesekan (Inertia lebih responsif untuk lari & drive)
+        const accel = athlete.isJumping ? 2.8 : (athlete.isSprinting ? 14.5 : 12.5);
+        athlete.vx += (targetVx - athlete.vx) * Math.min(1, accel * dt);
+        athlete.vy += (targetVy - athlete.vy) * Math.min(1, accel * dt);
+
+        athlete.x += athlete.vx * dt;
+        athlete.y += athlete.vy * dt;
+
+        // Batas lapangan
+        athlete.x = clamp(athlete.x, -COURT.HALF_W + 24, COURT.HALF_W - 24);
+        athlete.y = clamp(athlete.y, -COURT.HALF_H + 24, COURT.HALF_H - 24);
+
+        // Update arah hadap (facing)
+        if (athlete.isDefending) {
+            const target = (ball.owner && ball.owner.team !== athlete.team)
+                ? ball.owner
+                : getClosestOpponent(athlete).opponent;
+            athlete.facing = target.x >= athlete.x ? 1 : -1;
+        } else if (athlete.isChargingShot) {
+            athlete.facing = athlete.targetHoopX >= athlete.x ? 1 : -1;
+        } else if (Math.abs(athlete.vx) > 18) {
+            athlete.facing = athlete.vx > 0 ? 1 : -1;
+        }
+
+        // Siklus animasi lari
+        const currentSpeed = Math.hypot(athlete.vx, athlete.vy);
+        if (currentSpeed > 15 && !athlete.isJumping) {
+            athlete.runCycle += currentSpeed * 0.045 * dt;
+        } else {
+            athlete.runCycle = 0;
+        }
+    }
+
+    function updateAthleteTimers(athlete, dt) {
+        if (athlete.stealCooldown > 0) athlete.stealCooldown = Math.max(0, athlete.stealCooldown - dt);
+        if (athlete.stunTimer > 0) athlete.stunTimer = Math.max(0, athlete.stunTimer - dt);
+        if (athlete.celebrateTimer > 0) athlete.celebrateTimer = Math.max(0, athlete.celebrateTimer - dt);
+
+        // Animasi melayang Slam Dunk menuju ring
+        if (athlete.isDunking) {
+            athlete.dunkProgress += dt / athlete.dunkDuration;
+            const t = clamp(athlete.dunkProgress, 0, 1);
+            // Kurva melayang parabola mencapai puncak tepat di ketinggian ring (HOOP_Z)
+            athlete.x = athlete.dunkStartX + (athlete.dunkTargetX - athlete.dunkStartX) * t;
+            athlete.y = athlete.dunkStartY + (athlete.dunkTargetY - athlete.dunkStartY) * t;
+            athlete.z = Math.sin(t * Math.PI * 0.72) * (COURT.HOOP_Z - 42);
+            athlete.vx = 0;
+            athlete.vy = 0;
+
+            if (t >= 1) {
+                athlete.isDunking = false;
+                athlete.isJumping = true;
+                athlete.vz = -45;
+                completeDunkAttempt(athlete);
+            }
+            return;
+        }
+
+        if (athlete.isJumping || athlete.z > 0) {
+            athlete.z += athlete.vz * dt;
+            athlete.vz -= COURT.GRAVITY * dt;
+            if (athlete.z <= 0) {
+                athlete.z = 0;
+                athlete.vz = 0;
+                athlete.isJumping = false;
+                athlete.isLayup = false;
+            }
+        }
+    }
+
+    function completeDunkAttempt(athlete) {
+        if (ball.owner !== athlete) return;
+        const hoopX = athlete.targetHoopX;
+        const dirX = hoopX > 0 ? 1 : -1;
+
+        ball.owner = null;
+        ball.lastOwner = athlete;
+        ball.isPass = false;
+        ball.passTarget = null;
+        ball.pickupCooldown = 0.35;
+
+        if (!athlete.dunkBlocked) {
+            // DUNK MASUK EPIS!
+            sound.playDunk();
+            ball.x = hoopX;
+            ball.y = 0;
+            ball.z = COURT.HOOP_Z - 4;
+            ball.isShot = false;
+            ball.isDunkShot = true;
+
+            if (hoopX > 0) match.rimBounceRight = 1.0;
+            else match.rimBounceLeft = 1.0;
+
+            match.dunkShockwaves.push({
+                x: hoopX,
+                y: 0,
+                z: COURT.HOOP_Z,
+                life: 0.55
+            });
+
+            handleScore(hoopX, 2, true);
+        } else {
+            // DUNK GAGAL / TERBLOKIR OLEH RING ATAU LAWAN!
+            sound.playRim(1.35);
+            if (hoopX > 0) match.rimBounceRight = 0.75;
+            else match.rimBounceLeft = 0.75;
+
+            ball.x = hoopX - dirX * 14;
+            ball.y = (Math.random() - 0.5) * 18;
+            ball.z = COURT.HOOP_Z + 8;
+            ball.isShot = false;
+            ball.isDunkShot = false;
+            ball.vx = -dirX * (135 + Math.random() * 75);
+            ball.vy = (Math.random() - 0.5) * 190;
+            ball.vz = 210 + Math.random() * 65;
+            athlete.stunTimer = 0.35;
+            showCallout('RIM REJECTED! REBOUND!');
+        }
+    }
+
+    function resolveAllPlayerCollisions() {
+        const minDist = 36;
+        for (let i = 0; i < allAthletes.length; i++) {
+            for (let j = i + 1; j < allAthletes.length; j++) {
+                const a = allAthletes[i];
+                const b = allAthletes[j];
+                if (a.isDunking || b.isDunking) continue;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < minDist && dist > 0.001) {
+                    const overlap = (minDist - dist) * 0.5;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    a.x -= nx * overlap;
+                    a.y -= ny * overlap;
+                    b.x += nx * overlap;
+                    b.y += ny * overlap;
+                }
+            }
+        }
+    }
+
+    function updateBallPhysics(dt) {
+        if (ball.pickupCooldown > 0) {
+            ball.pickupCooldown = Math.max(0, ball.pickupCooldown - dt);
+        }
+
+        // KASUS A: Bola sedang dikuasai salah satu pemain (Dribble / Persiapan Tembak / Dunk)
+        if (ball.owner !== null) {
+            const holder = ball.owner;
+            const speed = Math.hypot(holder.vx, holder.vy);
+            const handOffsetX = holder.facing * 18;
+            const handOffsetY = holder.hand * 13;
+
+            ball.x = holder.x + handOffsetX;
+            ball.y = holder.y + handOffsetY;
+
+            if (holder.isDunking) {
+                // Bola diangkat tinggi di atas kepala saat terbang menuju ring
+                const reachUp = Math.sin(holder.dunkProgress * Math.PI * 0.5);
+                ball.x = holder.x + holder.facing * (12 + reachUp * 8);
+                ball.y = holder.y;
+                ball.z = holder.z + 76 + reachUp * 18;
+                ball.dribblePhase = 0;
+            } else if (holder.isChargingShot || holder.isJumping) {
+                ball.z = holder.z + 74;
+                ball.dribblePhase = 0;
+            } else {
+                const dribbleFreq = 2.8 + (speed / 275) * 1.8;
+                const prevPhase = ball.dribblePhase;
+                ball.dribblePhase = (ball.dribblePhase + dt * dribbleFreq) % 1;
+
+                if (prevPhase < 0.5 && ball.dribblePhase >= 0.5) {
+                    sound.playDribble(0.65 + (speed / 300) * 0.45);
+                }
+
+                const bounceHeight = Math.abs(Math.cos(ball.dribblePhase * Math.PI));
+                ball.z = COURT.BALL_RADIUS + bounceHeight * 36;
+                ball.spin += (speed * 0.04 + 2) * dt;
+            }
+            return;
+        }
+
+        // KASUS B: Bola melayang di udara atau menggelinding bebas
+        const prevX = ball.x;
+        const prevY = ball.y;
+        const prevZ = ball.z;
+
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.z += ball.vz * dt;
+        ball.vz -= COURT.GRAVITY * dt;
+        ball.spin += Math.hypot(ball.vx, ball.vy) * 0.03 * dt;
+
+        // Pantulan dengan lantai
+        if (ball.z <= COURT.BALL_RADIUS) {
+            ball.z = COURT.BALL_RADIUS;
+            if (Math.abs(ball.vz) > 85) {
+                sound.playDribble(Math.min(1.2, Math.abs(ball.vz) / 420));
+                ball.vz = -ball.vz * 0.68;
+                ball.vx *= 0.84;
+                ball.vy *= 0.84;
+            } else {
+                ball.vz = 0;
+                ball.vx *= Math.pow(0.18, dt);
+                ball.vy *= Math.pow(0.18, dt);
+            }
+            if (ball.isShot) {
+                ball.isShot = false;
+            }
+            ball.isPass = false;
+            ball.passTarget = null;
+        }
+
+        // Batas dinding lapangan agar bola tidak hilang keluar layar
+        if (ball.x < -COURT.HALF_W + 14) {
+            ball.x = -COURT.HALF_W + 14;
+            ball.vx = Math.abs(ball.vx) * 0.6;
+        } else if (ball.x > COURT.HALF_W - 14) {
+            ball.x = COURT.HALF_W - 14;
+            ball.vx = -Math.abs(ball.vx) * 0.6;
+        }
+
+        if (ball.y < -COURT.HALF_H + 14) {
+            ball.y = -COURT.HALF_H + 14;
+            ball.vy = Math.abs(ball.vy) * 0.6;
+        } else if (ball.y > COURT.HALF_H - 14) {
+            ball.y = COURT.HALF_H - 14;
+            ball.vy = -Math.abs(ball.vy) * 0.6;
+        }
+
+        // Interaksi dengan Papan Pantul & Ring (Kanan dan Kiri)
+        checkHoopCollision(COURT.HOOP_X, COURT.BACKBOARD_X, prevX, prevY, prevZ);
+        checkHoopCollision(-COURT.HOOP_X, -COURT.BACKBOARD_X, prevX, prevY, prevZ);
+
+        // Pengambilan bola bebas / tangkap operan / rebound oleh pemain mana pun
+        if (ball.pickupCooldown <= 0 && match.state === 'PLAYING' && ball.z < 92) {
+            // Jika sedang operan, beri prioritas tinggi ke passTarget
+            if (ball.isPass && ball.passTarget) {
+                const distTarget = Math.hypot(ball.x - ball.passTarget.x, ball.y - ball.passTarget.y);
+                if (distTarget < 46) {
+                    resetBallToOwner(ball.passTarget);
+                    return;
+                }
+            }
+
+            let picker = null;
+            let bestDist = 38;
+            for (const a of allAthletes) {
+                if (a.stunTimer > 0) continue;
+                const d = Math.hypot(ball.x - a.x, ball.y - a.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    picker = a;
+                }
+            }
+
+            if (picker !== null) {
+                const wasShot = ball.isShot;
+                resetBallToOwner(picker);
+                if (wasShot) {
+                    showCallout(picker.team === 'blue' ? 'TEAM REBOUND!' : 'CPU REBOUND!');
+                }
+            }
+        }
+    }
+
+    function checkHoopCollision(hoopX, boardX, prevX, prevY, prevZ) {
+        // 1. Tabrakan Papan Pantul (Backboard)
+        const inBoardY = Math.abs(ball.y) < 58;
+        const inBoardZ = ball.z > COURT.HOOP_Z - 14 && ball.z < COURT.HOOP_Z + 72;
+
+        if (inBoardY && inBoardZ) {
+            if (hoopX > 0 && prevX <= boardX - 8 && ball.x >= boardX - 8) {
+                ball.x = boardX - 8;
+                ball.vx = -Math.abs(ball.vx) * 0.65;
+                sound.playRim(0.8);
+            } else if (hoopX < 0 && prevX >= boardX + 8 && ball.x <= boardX + 8) {
+                ball.x = boardX + 8;
+                ball.vx = Math.abs(ball.vx) * 0.65;
+                sound.playRim(0.8);
+            }
+        }
+
+        // 2. Deteksi Gol (Bola melewati bidang ring dari atas ke bawah)
+        const distToRimCenter = Math.hypot(ball.x - hoopX, ball.y);
+        if (ball.isShot && ball.vz < 0 && prevZ >= COURT.HOOP_Z && ball.z < COURT.HOOP_Z) {
+            if (distToRimCenter < COURT.RIM_RADIUS - 3) {
+                handleScore(hoopX, ball.shotValue, false);
+                return;
+            }
+        }
+
+        // 3. Pantulan Bibir Ring (Rim)
+        const dz = ball.z - COURT.HOOP_Z;
+        if (Math.abs(dz) < 13 && distToRimCenter >= COURT.RIM_RADIUS - 5 && distToRimCenter <= COURT.RIM_RADIUS + 10) {
+            const nx = (ball.x - hoopX) / (distToRimCenter || 1);
+            const ny = ball.y / (distToRimCenter || 1);
+            ball.x = hoopX + nx * (COURT.RIM_RADIUS + 10);
+            ball.y = ny * (COURT.RIM_RADIUS + 10);
+
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+                ball.vx -= 1.65 * dot * nx;
+                ball.vy -= 1.65 * dot * ny;
+                ball.vz = Math.abs(ball.vz) * 0.55 + 95;
+                sound.playRim(1.0);
+            }
+        }
+    }
+
+    function handleScore(scoredHoopX, points, isDunk = false) {
+        if (!isDunk) sound.playSwish();
+        ball.isShot = false;
+        ball.isPass = false;
+        ball.passTarget = null;
+        ball.vx *= 0.25;
+        ball.vy *= 0.25;
+        ball.vz = isDunk ? -220 : -110;
+
+        // Efek getar jaring & partikel
+        if (scoredHoopX > 0) {
+            match.netShakeRight = isDunk ? 1.5 : 1.0;
+            match.scorePlayer += points;
+            blueTeam.forEach(p => p.celebrateTimer = 1.2);
+            match.nextInboundTo = 'red';
+            showCallout(isDunk ? 'MONSTER SLAM DUNK! +2' : (points === 3 ? 'THREE POINTER! +3' : 'TWO POINTS! +2'));
+        } else {
+            match.netShakeLeft = isDunk ? 1.5 : 1.0;
+            match.scoreAI += points;
+            redTeam.forEach(p => p.celebrateTimer = 1.2);
+            match.nextInboundTo = 'blue';
+            showCallout(isDunk ? 'CPU SLAM DUNK! +2' : (points === 3 ? 'CPU 3-POINTER!' : 'CPU SCORES +2'));
+        }
+
+        spawnScoreParticles(scoredHoopX, 0, COURT.HOOP_Z, isDunk ? 30 : 18);
+        updateHUD();
+
+        if (match.suddenDeath || match.scorePlayer >= config.targetScore || match.scoreAI >= config.targetScore) {
+            endMatch();
+            return;
+        }
+
+        match.state = 'SCORED_PAUSE';
+        match.stateTimer = 1.45;
+    }
+
+    function spawnScoreParticles(wx, wy, wz, count = 18) {
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count;
+            const spd = 60 + Math.random() * 135;
+            match.particles.push({
+                x: wx,
+                y: wy,
+                z: wz,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                vz: 80 + Math.random() * 140,
+                life: 0.65 + Math.random() * 0.35,
+                color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#fbbf24' : '#f97316')
+            });
+        }
+    }
+
+    function updateParticles(dt) {
+        for (let i = match.particles.length - 1; i >= 0; i--) {
+            const p = match.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.z += p.vz * dt;
+            p.vz -= 420 * dt;
+            p.life -= dt;
+            if (p.life <= 0) {
+                match.particles.splice(i, 1);
+            }
+        }
+        for (let i = match.dunkShockwaves.length - 1; i >= 0; i--) {
+            match.dunkShockwaves[i].life -= dt;
+            if (match.dunkShockwaves[i].life <= 0) {
+                match.dunkShockwaves.splice(i, 1);
+            }
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 10. KONTROL ALUR PERTANDINGAN & POSISI INBOUND 3v3
+     * =========================================================================
+     */
+    function setupPositionsForInbound(possessingTeam) {
+        for (const a of allAthletes) {
+            a.vx = 0; a.vy = 0; a.vz = 0;
+            a.z = 0; a.isJumping = false; a.isDunking = false; a.isChargingShot = false;
+            a.shotCharge = 0; a.stunTimer = 0;
+        }
+
+        if (possessingTeam === 'blue') {
+            // Tim Biru menyerang ke kanan
+            blueTeam[0].x = -210; blueTeam[0].y = 0;    blueTeam[0].facing = 1;
+            blueTeam[1].x = -120; blueTeam[1].y = -215; blueTeam[1].facing = 1;
+            blueTeam[2].x = -120; blueTeam[2].y = 215;  blueTeam[2].facing = 1;
+
+            redTeam[0].x = 110;  redTeam[0].y = 0;     redTeam[0].facing = -1;
+            redTeam[1].x = 180;  redTeam[1].y = -185;  redTeam[1].facing = -1;
+            redTeam[2].x = 180;  redTeam[2].y = 185;   redTeam[2].facing = -1;
+
+            controlledPlayer = blueTeam[0];
+            resetBallToOwner(blueTeam[0]);
+        } else {
+            // Tim Merah menyerang ke kiri
+            redTeam[0].x = 210;  redTeam[0].y = 0;     redTeam[0].facing = -1;
+            redTeam[1].x = 120;  redTeam[1].y = -215;  redTeam[1].facing = -1;
+            redTeam[2].x = 120;  redTeam[2].y = 215;   redTeam[2].facing = -1;
+
+            blueTeam[0].x = -110; blueTeam[0].y = 0;    blueTeam[0].facing = 1;
+            blueTeam[1].x = -180; blueTeam[1].y = -185; blueTeam[1].facing = 1;
+            blueTeam[2].x = -180; blueTeam[2].y = 185;  blueTeam[2].facing = 1;
+
+            controlledPlayer = blueTeam[0];
+            resetBallToOwner(redTeam[0]);
+        }
+    }
+
+    function startNewMatch() {
+        sound.init();
+        sound.playWhistle();
+
+        match.scorePlayer = 0;
+        match.scoreAI = 0;
+        match.timeLeft = config.duration;
+        match.suddenDeath = false;
+        match.particles = [];
+        match.dunkShockwaves = [];
+        match.netShakeLeft = 0;
+        match.netShakeRight = 0;
+        match.rimBounceLeft = 0;
+        match.rimBounceRight = 0;
+
+        for (const a of allAthletes) {
+            a.stamina = 100;
+        }
+
+        setupPositionsForInbound('blue');
+        match.state = 'INTRO';
+        match.stateTimer = 1.2;
+
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('gameover-screen').style.display = 'none';
+        document.getElementById('pause-screen').style.display = 'none';
+        document.getElementById('hud').style.display = 'flex';
+        document.getElementById('touch-controls').style.display = isTouchDevice ? 'block' : 'none';
+
+        updateHUD();
+        showCallout('3v3 TIP-OFF!');
+    }
+
+    function pauseGame() {
+        if (match.state !== 'PLAYING' && match.state !== 'INTRO' && match.state !== 'SCORED_PAUSE') return;
+        match.prevState = match.state;
+        match.state = 'PAUSED';
+        resetAllTouchControls();
+        document.getElementById('pause-screen').style.display = 'flex';
+    }
+
+    function resumeGame() {
+        if (match.state !== 'PAUSED') return;
+        match.state = match.prevState || 'PLAYING';
+        document.getElementById('pause-screen').style.display = 'none';
+    }
+
+    function endMatch() {
+        match.state = 'GAMEOVER';
+        sound.playWhistle();
+        resetAllTouchControls();
+
+        const isWin = match.scorePlayer > match.scoreAI;
+        const resTitle = document.getElementById('result-title');
+        resTitle.textContent = isWin ? 'KAMU MENANG!' : 'KAMU KALAH!';
+        resTitle.className = 'result-badge ' + (isWin ? 'win-text' : 'lose-text');
+
+        document.getElementById('final-score-text').textContent = `YOU ${match.scorePlayer} - ${match.scoreAI} CPU`;
+        document.getElementById('gameover-screen').style.display = 'flex';
+        document.getElementById('touch-controls').style.display = 'none';
+    }
+
+    function updateHUD() {
+        document.getElementById('score-player').textContent = match.scorePlayer;
+        document.getElementById('score-ai').textContent = match.scoreAI;
+
+        const mins = Math.floor(Math.max(0, match.timeLeft) / 60);
+        const secs = Math.floor(Math.max(0, match.timeLeft) % 60);
+        const timerEl = document.getElementById('timer-display');
+        const nextTimerText = match.suddenDeath
+            ? 'SUDDEN DEATH'
+            : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const nextTimerColor = (match.suddenDeath || match.timeLeft <= 15) ? '#f87171' : '#fbbf24';
+
+        if (timerEl.textContent !== nextTimerText) timerEl.textContent = nextTimerText;
+        if (timerEl.style.color !== nextTimerColor) timerEl.style.color = nextTimerColor;
+
+        const targetText = `TARGET: ${config.targetScore} PTS`;
+        const targetEl = document.getElementById('target-display');
+        if (targetEl.textContent !== targetText) targetEl.textContent = targetText;
+
+        const blueHasBall = ball.owner && ball.owner.team === 'blue';
+        const redHasBall = ball.owner && ball.owner.team === 'red';
+        document.getElementById('poss-player').classList.toggle('active', !!blueHasBall);
+        document.getElementById('poss-ai').classList.toggle('active', !!redHasBall);
+
+        // Perbarui label tombol kontekstual PASS / SWITCH tanpa menghilangkan tombol DEFEND
+        const passSwitchBtn = document.getElementById('btn-pass-switch');
+        const nextPassLabel = blueHasBall ? 'PASS' : 'SWITCH';
+        if (passSwitchBtn && passSwitchBtn.textContent !== nextPassLabel) {
+            passSwitchBtn.textContent = nextPassLabel;
+        }
+
+        const stamPct = Math.round(controlledPlayer.stamina);
+        const stamEl = document.getElementById('stamina-pct');
+        const nextStamText = `${stamPct}%`;
+        if (stamEl.textContent !== nextStamText) {
+            stamEl.textContent = nextStamText;
+            const fill = document.getElementById('stamina-fill');
+            fill.style.width = nextStamText;
+            fill.style.background = stamPct < 25 ? '#ef4444' : '#22c55e';
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 11. FIXED TIMESTEP SIMULATION STEP
+     * =========================================================================
+     */
+    function stepSimulation(dt) {
+        if (match.calloutTimer > 0) {
+            match.calloutTimer -= dt;
+            if (match.calloutTimer <= 0) {
+                document.getElementById('callout').classList.remove('show');
+            }
+        }
+
+        if (match.netShakeLeft > 0) match.netShakeLeft = Math.max(0, match.netShakeLeft - dt * 2.5);
+        if (match.netShakeRight > 0) match.netShakeRight = Math.max(0, match.netShakeRight - dt * 2.5);
+        if (match.rimBounceLeft > 0) match.rimBounceLeft = Math.max(0, match.rimBounceLeft - dt * 3.2);
+        if (match.rimBounceRight > 0) match.rimBounceRight = Math.max(0, match.rimBounceRight - dt * 3.2);
+        updateParticles(dt);
+
+        if (match.state === 'INTRO') {
+            match.stateTimer -= dt;
+            if (match.stateTimer <= 0) {
+                match.state = 'PLAYING';
+                showCallout('TIP-OFF! PLAY!');
+            }
+            updateCamera(dt);
+            return;
+        }
+
+        if (match.state === 'SCORED_PAUSE') {
+            match.stateTimer -= dt;
+            updateBallPhysics(dt);
+            if (match.stateTimer <= 0) {
+                setupPositionsForInbound(match.nextInboundTo);
+                match.state = 'PLAYING';
+                showCallout(match.nextInboundTo === 'blue' ? 'BLUE BALL' : 'RED BALL');
+            }
+            updateCamera(dt);
+            return;
+        }
+
+        if (match.state !== 'PLAYING') {
+            updateCamera(dt);
+            return;
+        }
+
+        // Timer pertandingan
+        if (!match.suddenDeath) {
+            match.timeLeft -= dt;
+            if (match.timeLeft <= 0) {
+                match.timeLeft = 0;
+                if (match.scorePlayer !== match.scoreAI) {
+                    endMatch();
+                    return;
+                } else {
+                    match.suddenDeath = true;
+                    sound.playWhistle();
+                    showCallout('SUDDEN DEATH! NEXT POINT WINS!');
+                }
+            }
+        }
+
+        // Proses Input Pemain yang Sedang Dikendalikan (Keyboard + Touch)
+        let moveX = input.joyVec.x;
+        let moveY = input.joyVec.y;
+        if (input.keys['KeyA'] || input.keys['ArrowLeft']) moveX -= 1;
+        if (input.keys['KeyD'] || input.keys['ArrowRight']) moveX += 1;
+        if (input.keys['KeyW'] || input.keys['ArrowUp']) moveY -= 1;
+        if (input.keys['KeyS'] || input.keys['ArrowDown']) moveY += 1;
+
+        controlledPlayer.isSprinting = !!(input.keys['ShiftLeft'] || input.keys['ShiftRight'] || input.touchSprint);
+        controlledPlayer.isDefending = !!(input.keys['KeyQ'] || input.touchDefend) && ball.owner !== controlledPlayer;
+
+        // Mekanik Tahan & Lepas Tembakan (bisa juga memerintahkan rekan AI untuk menembak)
+        const shooter = (ball.owner && ball.owner.team === 'blue') ? ball.owner : controlledPlayer;
+        input.shootHeld = !!(input.keys['Space'] || input.touchShoot);
+        if (input.shootHeld && !input.shootPrevHeld) {
+            startChargingShot(shooter);
+        } else if (!input.shootHeld && input.shootPrevHeld) {
+            releaseShot(shooter);
+        }
+        input.shootPrevHeld = input.shootHeld;
+
+        if (shooter.isChargingShot) {
+            shooter.shotCharge += dt * 1.18;
+            if (shooter.shotCharge >= 1.15) {
+                releaseShot(shooter);
+            }
+        }
+
+        applyAthleteMovement(controlledPlayer, moveX, moveY, 1.0, dt);
+        updateAllAI(dt);
+
+        for (const a of allAthletes) {
+            updateAthleteTimers(a, dt);
+        }
+        resolveAllPlayerCollisions();
+        updateBallPhysics(dt);
+
+        updateCamera(dt);
+    }
+
+    function updateCamera(dt) {
+        // Kamera melacak titik tengah berbobot antara bola, pemain aktif, dan lawan terdekat
+        const focusX = ball.x * 0.52 + controlledPlayer.x * 0.34 + 0 * 0.14;
+        const focusY = ball.y * 0.45 + controlledPlayer.y * 0.35;
+
+        const baseZoom = Math.min(camera.width / 1220, camera.height / 550);
+        const targetZoom = baseZoom * 0.96;
+
+        const targetX = clamp(focusX * 0.55, -285, 285);
+        const targetY = clamp(focusY * 0.38, -105, 105);
+
+        camera.x += (targetX - camera.x) * Math.min(1, 6 * dt);
+        camera.y += (targetY - camera.y) * Math.min(1, 6 * dt);
+        camera.zoom += (targetZoom - camera.zoom) * Math.min(1, 5 * dt);
+    }
+
+    /**
+     * =========================================================================
+     * 12. RENDERING CANVAS 2D TAJAM (HD VECTOR PATH CACHE)
+     * =========================================================================
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    // Cache gradien agar tidak dibuat ulang setiap frame
+    let cachedBgGrad = null;
+    let cachedSpotGrad = null;
+
+    function rebuildGradients() {
+        const w = camera.width;
+        const h = camera.height;
+
+        cachedBgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        cachedBgGrad.addColorStop(0, '#070b14');
+        cachedBgGrad.addColorStop(0.38, '#131c31');
+        cachedBgGrad.addColorStop(1, '#090d16');
+
+        cachedSpotGrad = ctx.createRadialGradient(w * 0.5, h * 0.25, 20, w * 0.5, h * 0.45, w * 0.55);
+        cachedSpotGrad.addColorStop(0, 'rgba(255, 244, 214, 0.12)');
+        cachedSpotGrad.addColorStop(1, 'rgba(255, 244, 214, 0)');
+    }
+
+    function handleResize() {
+        const rawDpr = window.devicePixelRatio || 1;
+        // Gunakan DPR hingga 2.0 agar grafis karakter, bola, dan garis lapangan tetap tajam kristal di HP
+        camera.dpr = Math.min(rawDpr, 2.0);
+        camera.width = window.innerWidth;
+        camera.height = window.innerHeight;
+        canvas.width = Math.floor(camera.width * camera.dpr);
+        canvas.height = Math.floor(camera.height * camera.dpr);
+        ctx.setTransform(camera.dpr, 0, 0, camera.dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        rebuildGradients();
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+    handleResize();
+
+    function drawArenaAndCourt() {
+        const w = camera.width;
+        const h = camera.height;
+
+        // 1. Latar Belakang Arena & Tribun
+        ctx.fillStyle = cachedBgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Tribun penonton sederhana (di-batch dalam 1 Path2D agar ringan & tajam)
+        const tl = worldToScreen(-COURT.HALF_W - 60, -COURT.HALF_H - 25, 0);
+        const tr = worldToScreen(COURT.HALF_W + 60, -COURT.HALF_H - 25, 0);
+        const rowH = 22 * camera.zoom;
+        const rowFillH = 24 * camera.zoom;
+        const step = 28 * camera.zoom;
+        const dotR = 4.5 * camera.zoom;
+
+        const audiencePath = new Path2D();
+        for (let row = 4; row >= 0; row--) {
+            const hOffset = row * rowH;
+            const spread = row * 18 * camera.zoom;
+            const xL = tl.x - spread;
+            const xR = tr.x + spread;
+            const yTop = tl.y - hOffset;
+
+            ctx.fillStyle = row % 2 === 0 ? '#162038' : '#1e293b';
+            ctx.fillRect(xL, yTop, xR - xL, rowFillH);
+
+            const dotY = yTop + 8 * camera.zoom;
+            for (let sx = xL + 14; sx < xR - 14; sx += step) {
+                audiencePath.moveTo(sx + dotR, dotY);
+                audiencePath.arc(sx, dotY, dotR, 0, Math.PI * 2);
+            }
+        }
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.fill(audiencePath);
+
+        // Sorotan lampu arena
+        ctx.fillStyle = cachedSpotGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Area Out-of-Bounds / Apron Biru Tua
+        const apronPad = 52;
+        const aTL = worldToScreen(-COURT.HALF_W - apronPad, -COURT.HALF_H - apronPad, 0);
+        const aTR = worldToScreen(COURT.HALF_W + apronPad, -COURT.HALF_H - apronPad, 0);
+        const aBR = worldToScreen(COURT.HALF_W + apronPad, COURT.HALF_H + apronPad, 0);
+        const aBL = worldToScreen(-COURT.HALF_W - apronPad, COURT.HALF_H + apronPad, 0);
+
+        ctx.fillStyle = '#1e3a5f';
+        ctx.beginPath();
+        ctx.moveTo(aTL.x, aTL.y);
+        ctx.lineTo(aTR.x, aTR.y);
+        ctx.lineTo(aBR.x, aBR.y);
+        ctx.lineTo(aBL.x, aBL.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Lantai Kayu Utama (Hardwood Court)
+        const cTL = worldToScreen(-COURT.HALF_W, -COURT.HALF_H, 0);
+        const cTR = worldToScreen(COURT.HALF_W, -COURT.HALF_H, 0);
+        const cBR = worldToScreen(COURT.HALF_W, COURT.HALF_H, 0);
+        const cBL = worldToScreen(-COURT.HALF_W, COURT.HALF_H, 0);
+
+        const woodGrad = ctx.createLinearGradient(0, cTL.y, 0, cBL.y);
+        woodGrad.addColorStop(0, '#c68b47');
+        woodGrad.addColorStop(0.5, '#d99e57');
+        woodGrad.addColorStop(1, '#c0823d');
+
+        ctx.fillStyle = woodGrad;
+        ctx.beginPath();
+        ctx.moveTo(cTL.x, cTL.y);
+        ctx.lineTo(cTR.x, cTR.y);
+        ctx.lineTo(cBR.x, cBR.y);
+        ctx.lineTo(cBL.x, cBL.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pola papan kayu halus (di-batch dalam 1 path)
+        ctx.fillStyle = 'rgba(120, 65, 18, 0.08)';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i += 2) {
+            const wy1 = -COURT.HALF_H + (i * (COURT.HALF_H * 2)) / 16;
+            const wy2 = -COURT.HALF_H + ((i + 1) * (COURT.HALF_H * 2)) / 16;
+            const p1 = worldToScreen(-COURT.HALF_W, wy1, 0);
+            const p2 = worldToScreen(COURT.HALF_W, wy1, 0);
+            const p3 = worldToScreen(COURT.HALF_W, wy2, 0);
+            const p4 = worldToScreen(-COURT.HALF_W, wy2, 0);
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(p3.x, p3.y);
+            ctx.lineTo(p4.x, p4.y);
+            ctx.closePath();
+        }
+        ctx.fill();
+
+        // 4. Garis Lapangan Basket Tajam
+        const lw = Math.max(1.8, 2.5 * camera.zoom);
+
+        drawCourtPolygon([
+            [-COURT.HALF_W, -COURT.KEY_HALF_H],
+            [-COURT.HALF_W + COURT.KEY_WIDTH, -COURT.KEY_HALF_H],
+            [-COURT.HALF_W + COURT.KEY_WIDTH, COURT.KEY_HALF_H],
+            [-COURT.HALF_W, COURT.KEY_HALF_H]
+        ], 'rgba(30, 58, 138, 0.35)', '#ffffff', lw);
+
+        drawCourtPolygon([
+            [COURT.HALF_W - COURT.KEY_WIDTH, -COURT.KEY_HALF_H],
+            [COURT.HALF_W, -COURT.KEY_HALF_H],
+            [COURT.HALF_W, COURT.KEY_HALF_H],
+            [COURT.HALF_W - COURT.KEY_WIDTH, COURT.KEY_HALF_H]
+        ], 'rgba(185, 28, 28, 0.35)', '#ffffff', lw);
+
+        const midTop = worldToScreen(0, -COURT.HALF_H, 0);
+        const midBot = worldToScreen(0, COURT.HALF_H, 0);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(midTop.x, midTop.y);
+        ctx.lineTo(midBot.x, midBot.y);
+        ctx.stroke();
+
+        drawCourtEllipse(0, 0, 88, '#ffffff', lw, 'rgba(255,255,255,0.08)');
+        drawThreePointArc(-COURT.HOOP_X, 1, lw);
+        drawThreePointArc(COURT.HOOP_X, -1, lw);
+        drawCourtEllipse(-COURT.HALF_W + COURT.KEY_WIDTH, 0, COURT.KEY_HALF_H, '#ffffff', lw * 0.85);
+        drawCourtEllipse(COURT.HALF_W - COURT.KEY_WIDTH, 0, COURT.KEY_HALF_H, '#ffffff', lw * 0.85);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = lw * 1.35;
+        ctx.beginPath();
+        ctx.moveTo(cTL.x, cTL.y);
+        ctx.lineTo(cTR.x, cTR.y);
+        ctx.lineTo(cBR.x, cBR.y);
+        ctx.lineTo(cBL.x, cBL.y);
+        ctx.closePath();
+        ctx.stroke();
+    }
+
+    function drawCourtPolygon(pts, fill, stroke, lineWidth) {
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+            const s = worldToScreen(pt[0], pt[1], 0);
+            if (idx === 0) ctx.moveTo(s.x, s.y);
+            else ctx.lineTo(s.x, s.y);
+        });
+        ctx.closePath();
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+        }
+    }
+
+    function drawCourtEllipse(cx, cy, r, stroke, lineWidth, fill = null) {
+        ctx.beginPath();
+        const segs = 36;
+        for (let i = 0; i <= segs; i++) {
+            const ang = (i / segs) * Math.PI * 2;
+            const s = worldToScreen(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 0);
+            if (i === 0) ctx.moveTo(s.x, s.y);
+            else ctx.lineTo(s.x, s.y);
+        }
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+    }
+
+    function drawThreePointArc(hoopX, dir, lineWidth) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        const segs = 32;
+        const startAng = dir === 1 ? -Math.PI * 0.44 : Math.PI * 0.56;
+        const endAng = dir === 1 ? Math.PI * 0.44 : Math.PI * 1.44;
+        for (let i = 0; i <= segs; i++) {
+            const ang = startAng + (i / segs) * (endAng - startAng);
+            const wx = hoopX + Math.cos(ang) * COURT.THREE_PT_RADIUS;
+            const wy = clamp(Math.sin(ang) * COURT.THREE_PT_RADIUS, -COURT.HALF_H + 28, COURT.HALF_H - 28);
+            const s = worldToScreen(wx, wy, 0);
+            if (i === 0) ctx.moveTo(s.x, s.y);
+            else ctx.lineTo(s.x, s.y);
+        }
+        ctx.stroke();
+    }
+
+    function drawHoopSystem(side) {
+        // side: -1 (ring kiri), 1 (ring kanan)
+        const hoopX = side * COURT.HOOP_X;
+        const boardX = side * COURT.BACKBOARD_X;
+        const baseX = side * (COURT.HALF_W + 36);
+        const shake = side === 1 ? match.netShakeRight : match.netShakeLeft;
+        const rimBounce = side === 1 ? match.rimBounceRight : match.rimBounceLeft;
+        const rimDipZ = -Math.sin(rimBounce * Math.PI * 3) * 8 * rimBounce;
+
+        // Tiang penyangga utama dari luar lapangan
+        const baseGround = worldToScreen(baseX, 0, 0);
+        const baseTop = worldToScreen(baseX, 0, COURT.HOOP_Z + 28);
+        const boardMid = worldToScreen(boardX, 0, COURT.HOOP_Z + 28 + rimDipZ * 0.35);
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 9 * camera.zoom;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(baseGround.x, baseGround.y);
+        ctx.lineTo(baseTop.x, baseTop.y);
+        ctx.lineTo(boardMid.x, boardMid.y);
+        ctx.stroke();
+
+        // Papan Pantul (Backboard) kaca akrilik
+        const bTL = worldToScreen(boardX, -56, COURT.HOOP_Z + 68 + rimDipZ * 0.4);
+        const bTR = worldToScreen(boardX, 56, COURT.HOOP_Z + 68 + rimDipZ * 0.4);
+        const bBR = worldToScreen(boardX, 56, COURT.HOOP_Z - 12 + rimDipZ * 0.4);
+        const bBL = worldToScreen(boardX, -56, COURT.HOOP_Z - 12 + rimDipZ * 0.4);
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.34)';
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2.4 * camera.zoom;
+        ctx.beginPath();
+        ctx.moveTo(bTL.x, bTL.y);
+        ctx.lineTo(bTR.x, bTR.y);
+        ctx.lineTo(bBR.x, bBR.y);
+        ctx.lineTo(bBL.x, bBL.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Kotak target merah/putih di papan pantul
+        const sTL = worldToScreen(boardX, -22, COURT.HOOP_Z + 32 + rimDipZ * 0.4);
+        const sTR = worldToScreen(boardX, 22, COURT.HOOP_Z + 32 + rimDipZ * 0.4);
+        const sBR = worldToScreen(boardX, 22, COURT.HOOP_Z + 4 + rimDipZ * 0.4);
+        const sBL = worldToScreen(boardX, -22, COURT.HOOP_Z + 4 + rimDipZ * 0.4);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.8 * camera.zoom;
+        ctx.beginPath();
+        ctx.moveTo(sTL.x, sTL.y);
+        ctx.lineTo(sTR.x, sTR.y);
+        ctx.lineTo(sBR.x, sBR.y);
+        ctx.lineTo(sBL.x, sBL.y);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Jaring Basket (dengan efek goyang saat masuk)
+        const rimCenter = worldToScreen(hoopX, 0, COURT.HOOP_Z + rimDipZ);
+        const rimRx = COURT.RIM_RADIUS * rimCenter.scale;
+        const rimRy = COURT.RIM_RADIUS * 0.56 * rimCenter.scale;
+        const netDepth = 30 * rimCenter.scale;
+        const swayX = Math.sin(shake * Math.PI * 6) * 7 * shake * rimCenter.scale;
+
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 1.4 * rimCenter.scale;
+        ctx.beginPath();
+        const strands = 6;
+        for (let i = 0; i <= strands; i++) {
+            const t = (i / strands) * 2 - 1;
+            const topX = rimCenter.x + t * rimRx;
+            const botX = rimCenter.x + t * (rimRx * 0.62) + swayX;
+            ctx.moveTo(topX, rimCenter.y);
+            ctx.lineTo(botX, rimCenter.y + netDepth);
+        }
+        // Garis silang jaring
+        ctx.moveTo(rimCenter.x - rimRx * 0.85, rimCenter.y + netDepth * 0.45);
+        ctx.lineTo(rimCenter.x + rimRx * 0.85 + swayX * 0.5, rimCenter.y + netDepth * 0.45);
+        ctx.moveTo(rimCenter.x - rimRx * 0.7, rimCenter.y + netDepth * 0.82);
+        ctx.lineTo(rimCenter.x + rimRx * 0.7 + swayX * 0.85, rimCenter.y + netDepth * 0.82);
+        ctx.stroke();
+
+        // Ring Oranye
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3.5 * rimCenter.scale;
+        ctx.beginPath();
+        ctx.ellipse(rimCenter.x, rimCenter.y, rimRx, rimRy, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    function drawAthlete(a) {
+        const ground = worldToScreen(a.x, a.y, 0);
+        const sc = ground.scale;
+
+        // 1. Bayangan lembut di lantai
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, 17 * sc, 7.5 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lingkaran indikator kaki untuk pemain biru yang sedang dikendalikan user
+        if (a === controlledPlayer) {
+            ctx.strokeStyle = a.isDefending ? 'rgba(52, 211, 153, 0.9)' : 'rgba(96, 165, 250, 0.95)';
+            ctx.lineWidth = 2.4 * sc;
+            ctx.beginPath();
+            ctx.ellipse(ground.x, ground.y, 23 * sc, 10 * sc, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (a.team === 'blue') {
+            ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+            ctx.lineWidth = 1.4 * sc;
+            ctx.beginPath();
+            ctx.ellipse(ground.x, ground.y, 19 * sc, 8 * sc, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Hitung animasi prosedural anggota tubuh
+        const hasBall = ball.owner === a && !a.isChargingShot && !a.isJumping;
+        // Ritme menunduk mengikuti pantulan bola saat dribel (lebih rendah saat sprint/drive)
+        const dribblePump = hasBall ? Math.sin(ball.dribblePhase * Math.PI) : 0;
+        const dribbleLean = hasBall ? (a.isSprinting ? 7.5 : 4.2) + dribblePump * 4.5 : 0;
+
+        const crouch = (a.isDefending ? 7 : (a.isChargingShot ? 6 : 0)) + dribbleLean;
+        const stride = Math.sin(a.runCycle) * 11;
+        const forwardLeanX = a.isDunking
+            ? a.facing * 12.0
+            : (hasBall ? a.facing * (a.isSprinting ? 7.5 : 4.0) : (a.isSprinting ? a.facing * 5.0 : 0));
+
+        const hipZ = a.z + 34 - crouch * 0.55;
+        const shoulderZ = a.z + 64 - crouch;
+        const headZ = a.z + 78 - crouch * 1.1;
+
+        const hipPos = worldToScreen(a.x + forwardLeanX * 0.35, a.y, hipZ);
+        const shPos = worldToScreen(a.x + forwardLeanX, a.y, shoulderZ);
+        const hdPos = worldToScreen(a.x + forwardLeanX * 1.25, a.y, headZ);
+
+        // Efek jejak cahaya emas saat terbang melakukan Slam Dunk
+        if (a.isDunking) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = 4 * sc;
+            for (let t = 1; t <= 3; t++) {
+                const trail = worldToScreen(a.x - a.facing * t * 14, a.y, Math.max(0, a.z - t * 10));
+                ctx.beginPath();
+                ctx.moveTo(trail.x - 10 * sc, trail.y);
+                ctx.lineTo(trail.x + 10 * sc, trail.y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 2. Kaki Kiri & Kanan
+        const foot1X = a.x + stride * a.facing + (a.isDefending ? -10 : 0);
+        const foot2X = a.x - stride * a.facing + (a.isDefending ? 10 : 0);
+        const f1 = worldToScreen(foot1X, a.y - 5, a.z);
+        const f2 = worldToScreen(foot2X, a.y + 5, a.z);
+
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 6.5 * sc;
+        ctx.beginPath();
+        ctx.moveTo(hipPos.x - 4 * sc, hipPos.y);
+        ctx.lineTo(f1.x, f1.y);
+        ctx.moveTo(hipPos.x + 4 * sc, hipPos.y);
+        ctx.lineTo(f2.x, f2.y);
+        ctx.stroke();
+
+        // Sepatu basket
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(f1.x + a.facing * 3 * sc, f1.y, 6 * sc, 3.2 * sc, 0, 0, Math.PI * 2);
+        ctx.ellipse(f2.x + a.facing * 3 * sc, f2.y, 6 * sc, 3.2 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Celana & Jersey Atletis + Nomor Punggung
+        ctx.fillStyle = a.jerseyColor;
+        ctx.strokeStyle = a.trimColor;
+        ctx.lineWidth = 1.5 * sc;
+        ctx.beginPath();
+        ctx.roundRect(shPos.x - 11 * sc, shPos.y, 22 * sc, hipPos.y - shPos.y + 8 * sc, 5 * sc);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.max(9, Math.round(10 * sc))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(a.jerseyNumber, shPos.x, (shPos.y + hipPos.y) * 0.5 + 3 * sc);
+
+        // 4. Lengan (Menyesuaikan Dribel, Dunk, Tembak, Defend, Steal)
+        ctx.strokeStyle = '#d99b72'; // Warna kulit atletis
+        ctx.lineWidth = 5.2 * sc;
+
+        if (a.isDunking) {
+            // Satu tangan menjulur tinggi menghujamkan bola ke ring, tangan lain menyeimbangkan di udara
+            const dunkBallPos = worldToScreen(ball.x, ball.y, ball.z);
+            ctx.beginPath();
+            ctx.moveTo(shPos.x + a.facing * 7 * sc, shPos.y + 2 * sc);
+            ctx.lineTo(dunkBallPos.x, dunkBallPos.y);
+            ctx.moveTo(shPos.x - a.facing * 8 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x - a.facing * 22 * sc, shPos.y + 14 * sc);
+            ctx.stroke();
+        } else if (a.isChargingShot || a.isJumping) {
+            const ballPos = worldToScreen(a.x + a.facing * 10, a.y, a.z + 78);
+            ctx.beginPath();
+            ctx.moveTo(shPos.x - 8 * sc, shPos.y + 4 * sc);
+            ctx.lineTo(ballPos.x, ballPos.y);
+            ctx.moveTo(shPos.x + 8 * sc, shPos.y + 4 * sc);
+            ctx.lineTo(ballPos.x, ballPos.y);
+            ctx.stroke();
+        } else if (a.isDefending) {
+            ctx.beginPath();
+            ctx.moveTo(shPos.x - 9 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x - 22 * sc, shPos.y - 4 * sc);
+            ctx.moveTo(shPos.x + 9 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x + 22 * sc, shPos.y - 4 * sc);
+            ctx.stroke();
+        } else if (ball.owner === a) {
+            const bPos = worldToScreen(ball.x, ball.y, ball.z + 6);
+            ctx.beginPath();
+            ctx.moveTo(shPos.x + a.facing * 7 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(bPos.x, bPos.y);
+            ctx.moveTo(shPos.x - a.facing * 7 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x - a.facing * 15 * sc, shPos.y + 16 * sc);
+            ctx.stroke();
+        } else {
+            const reach = a.stealCooldown > 0.55 ? 24 : stride * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(shPos.x + 8 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x + (a.facing * reach) * sc, shPos.y + 14 * sc);
+            ctx.moveTo(shPos.x - 8 * sc, shPos.y + 5 * sc);
+            ctx.lineTo(shPos.x - (stride * 0.7) * sc, shPos.y + 15 * sc);
+            ctx.stroke();
+        }
+
+        // 5. Kepala & Headband
+        ctx.fillStyle = '#d99b72';
+        ctx.beginPath();
+        ctx.arc(hdPos.x, hdPos.y, 9.5 * sc, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(hdPos.x, hdPos.y - 2.5 * sc, 9.2 * sc, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = a.trimColor;
+        ctx.lineWidth = 2.4 * sc;
+        ctx.beginPath();
+        ctx.moveTo(hdPos.x - 8.5 * sc, hdPos.y - 3 * sc);
+        ctx.lineTo(hdPos.x + 8.5 * sc, hdPos.y - 3 * sc);
+        ctx.stroke();
+
+        // Penanda kecil "YOU" di atas kepala pemain yang sedang dikendalikan
+        if (a === controlledPlayer && !a.isChargingShot) {
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = `800 ${Math.max(8, Math.round(9 * sc))}px sans-serif`;
+            ctx.fillText('YOU', hdPos.x, hdPos.y - 16 * sc);
+        }
+
+        // 6. Shot Meter & Garis Prediksi Lintasan saat Tim Biru Membidik
+        if (a.team === 'blue' && a.isChargingShot) {
+            drawShotMeterAndArc(a, hdPos, sc);
+        }
+    }
+
+    function drawShotMeterAndArc(a, hdPos, sc) {
+        // Garis tipis prediksi lintasan tembakan
+        const dirX = a.targetHoopX > a.x ? 1 : -1;
+        const startPos = worldToScreen(a.x + dirX * 12, a.y, 86);
+        const hoopPos = worldToScreen(a.targetHoopX, 0, COURT.HOOP_Z);
+        const midX = (startPos.x + hoopPos.x) * 0.5;
+        const arcPeakY = Math.min(startPos.y, hoopPos.y) - 95 * camera.zoom;
+
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(startPos.x, startPos.y);
+        ctx.quadraticCurveTo(midX, arcPeakY, hoopPos.x, hoopPos.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Bar Tenaga Tembakan Melengkung / Horizontal di Atas Kepala
+        const barW = 64 * sc;
+        const barH = 9 * sc;
+        const bx = hdPos.x - barW * 0.5;
+        const by = hdPos.y - 26 * sc;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect(bx - 2, by - 2, barW + 4, barH + 4, 4);
+        ctx.fill();
+
+        // Zona Hijau (Sweet Spot)
+        const sweetCenter = a.shotSweetSpot / 1.15;
+        const sweetW = barW * 0.16;
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(bx + barW * sweetCenter - sweetW * 0.5, by, sweetW, barH);
+
+        // Pengisian Tenaga Saat Ini
+        const fillRatio = clamp(a.shotCharge / 1.15, 0, 1);
+        const inSweet = Math.abs(a.shotCharge - a.shotSweetSpot) < 0.075;
+        ctx.fillStyle = inSweet ? '#4ade80' : (a.shotCharge > a.shotSweetSpot + 0.08 ? '#ef4444' : '#f97316');
+        ctx.fillRect(bx, by, barW * fillRatio, barH);
+
+        // Garis penanda rilis ideal
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx + barW * sweetCenter - 1, by - 2, 2, barH + 4);
+    }
+
+    function drawBasketball() {
+        const ground = worldToScreen(ball.x, ball.y, 0);
+        const pos = worldToScreen(ball.x, ball.y, ball.z);
+        const r = COURT.BALL_RADIUS * pos.scale;
+
+        // Bayangan bola di lantai (mengecil saat bola terbang tinggi)
+        const shScale = Math.max(0.35, 1 - ball.z / 240);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(ground.x, ground.y, r * 1.1 * shScale, r * 0.52 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bola basket oranye dengan highlight ringan (tanpa createRadialGradient per frame)
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(pos.x - r * 0.25, pos.y - r * 0.25, r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Garis hitam bola basket yang berputar
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(ball.spin);
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = Math.max(1.1, 1.4 * pos.scale);
+
+        ctx.beginPath();
+        ctx.moveTo(-r, 0);
+        ctx.lineTo(r, 0);
+        ctx.moveTo(0, -r);
+        ctx.lineTo(0, r);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.65, -0.8, 0.8);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawParticles() {
+        for (const sw of match.dunkShockwaves) {
+            const s = worldToScreen(sw.x, sw.y, sw.z);
+            const progress = 1 - (sw.life / 0.55);
+            const radius = (18 + progress * 68) * s.scale;
+            ctx.save();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = (4 * (1 - progress)) * s.scale;
+            ctx.globalAlpha = clamp(1 - progress, 0, 1);
+            ctx.beginPath();
+            ctx.ellipse(s.x, s.y, radius, radius * 0.52, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        for (const p of match.particles) {
+            const s = worldToScreen(p.x, p.y, p.z);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = clamp(p.life, 0, 1);
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 4 * s.scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function renderFrame() {
+        drawArenaAndCourt();
+
+        // Depth Sorting (Painter's Algorithm) untuk seluruh 6 pemain, bola, dan ring
+        const renderables = allAthletes.map(a => ({
+            y: a.y,
+            draw: () => drawAthlete(a)
+        }));
+
+        renderables.push({
+            y: ball.y + (ball.z > COURT.HOOP_Z ? 15 : 0),
+            draw: () => drawBasketball()
+        });
+        renderables.push({
+            y: 0,
+            draw: () => { drawHoopSystem(-1); drawHoopSystem(1); }
+        });
+
+        renderables.sort((a, b) => a.y - b.y);
+        for (const item of renderables) {
+            item.draw();
+        }
+
+        drawParticles();
+    }
+
+    /**
+     * =========================================================================
+     * 13. MAIN LOOP DIRECT DELTA TIME SMOOTH (BEBAS STUTTER / MICRO-FREEZE)
+     * =========================================================================
+     */
+    let lastTimestamp = 0;
+    let hudSyncTimer = 0;
+
+    function mainLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        // Delta time langsung yang dikunci antara 1/120s hingga 1/30s agar gerakan selalu sinkron dengan layar
+        const dt = clamp((timestamp - lastTimestamp) / 1000, 0.004, 0.033);
+        lastTimestamp = timestamp;
+
+        if (match.state !== 'PAUSED') {
+            stepSimulation(dt);
+
+            // Sinkronisasi DOM HUD setiap ~120ms agar tidak membebani browser HP
+            hudSyncTimer += dt;
+            if (hudSyncTimer >= 0.12 && match.state === 'PLAYING') {
+                hudSyncTimer = 0;
+                updateHUD();
+            }
+        }
+
+        renderFrame();
+        requestAnimationFrame(mainLoop);
+    }
+
+    /**
+     * =========================================================================
+     * 14. EVENT HANDLER MENU & UI
+     * =========================================================================
+     */
+    function setupOptionGroup(containerId, configKey, isNumber = false) {
+        const group = document.getElementById(containerId);
+        group.querySelectorAll('.pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sound.playClick();
+                group.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                config[configKey] = isNumber ? Number(btn.dataset.val) : btn.dataset.val;
+            });
+        });
+    }
+
+    setupOptionGroup('opt-difficulty', 'difficulty', false);
+    setupOptionGroup('opt-duration', 'duration', true);
+    setupOptionGroup('opt-target', 'targetScore', true);
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+        startNewMatch();
+    });
+
+    document.getElementById('btn-how').addEventListener('click', () => {
+        sound.playClick();
+        document.getElementById('how-screen').style.display = 'flex';
+    });
+
+    document.getElementById('btn-close-how').addEventListener('click', () => {
+        sound.playClick();
+        document.getElementById('how-screen').style.display = 'none';
+    });
+
+    document.getElementById('btn-menu-sound').addEventListener('click', () => sound.toggle());
+    document.getElementById('btn-pause-sound').addEventListener('click', () => sound.toggle());
+    document.getElementById('btn-hud-sound').addEventListener('click', () => sound.toggle());
+
+    document.getElementById('btn-hud-pause').addEventListener('click', () => {
+        sound.playClick();
+        pauseGame();
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', () => {
+        sound.playClick();
+        resumeGame();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+        startNewMatch();
+    });
+
+    document.getElementById('btn-rematch').addEventListener('click', () => {
+        startNewMatch();
+    });
+
+    function returnToMainMenu() {
+        sound.playClick();
+        match.state = 'MENU';
+        resetAllTouchControls();
+        document.getElementById('pause-screen').style.display = 'none';
+        document.getElementById('gameover-screen').style.display = 'none';
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('touch-controls').style.display = 'none';
+        document.getElementById('menu-screen').style.display = 'flex';
+    }
+
+    document.getElementById('btn-pause-menu').addEventListener('click', returnToMainMenu);
+    document.getElementById('btn-over-menu').addEventListener('click', returnToMainMenu);
+
+    // Posisi awal visual 3v3 saat berada di Menu Utama
+    setupPositionsForInbound('blue');
+    requestAnimationFrame(mainLoop);
+})();
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="basket-ball" defer></script></body>
+</html>
