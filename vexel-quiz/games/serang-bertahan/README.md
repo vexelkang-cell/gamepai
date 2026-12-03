@@ -5,7 +5,8 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 ## Struktur modul
 
 - `config.js` — konfigurasi game yang sudah tersedia.
-- `game.js` — mesin arena: menggambar pemain, skor, perisai, animasi serangan, zoom/pan, dan input sentuh. Modul menerima state dan callback melalui dependency injection; tidak mengelola sesi atau endpoint room.
+- `asset-cache.js` — mengunduh aset arena dan pose ke Cache Storage lokal setiap HP sebelum aksi dapat digunakan.
+- `game.js` — mesin arena: menggambar pemain, skor, perisai, animasi serangan, zoom/pan, dan input sentuh. Latar arena serta pose karakter dibaca dari aset lokal; modul tidak mengelola sesi atau endpoint room.
 - `controller.js` — adapter room/API: mengambil data arena dari `/quiz/arena`, mengirim aksi ke `/quiz/power`, mengelola retry/refresh, dan meminta halaman room memulihkan soal.
 - `style.css` — gaya visual arena dan panel instruksi aksi; tidak lagi disimpan di CSS halaman room.
 
@@ -17,10 +18,12 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 
 1. Balapan Siput tidak disentuh dan tetap berada di `vexel-quiz/games/siput/`.
 2. Endpoint dan bentuk payload server `/quiz/arena` serta `/quiz/power` dipertahankan.
-3. Migrasi ini berada di branch `work/migrasi-serang-bertahan`; belum digabung ke branch utama.
-4. Jangan menghapus fallback/adapter room sebelum pengujian multi-HP selesai.
-5. Uji wajib: join room, pemain terlihat di arena, serang pemain lain, bertahan dengan perisai, skor berkurang/bertambah sesuai aturan, event tampil pada HP lain, dan soal kembali setelah aksi.
+3. Aset visual disimpan per perangkat dengan Cache Storage (`vexel-attack-assets-v1`); file gambar tidak dikirim ulang melalui API room.
+4. Aksi serang/bertahan tetap melewati endpoint server yang sudah ada. Server tetap menjadi sumber kebenaran skor, perisai, dan hasil.
+5. Migrasi ini berada di branch `work/migrasi-serang-bertahan`; belum digabung ke branch utama.
+6. Jangan menghapus fallback/adapter room sebelum pengujian multi-HP selesai.
+7. Uji wajib: join room, pemain terlihat di arena, serang pemain lain, bertahan dengan perisai, skor berkurang/bertambah sesuai aturan, event tampil pada HP lain, dan soal kembali setelah aksi.
 
 ## Status
 
-Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. Visual arena kini memakai ilustrasi kastil-padang rumput (`assets/arena-background.svg`), HUD pemain, daftar pemain/HP, karakter chibi, serta tombol aksi Serang dan Bertahan. Panel soal tetap berada setelah area gameplay. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Belum dinyatakan final: pemeriksaan sintaks selesai, tetapi belum ada uji browser atau uji nyata di beberapa HP.
+Pemisahan awal selesai: mesin arena (`game.js`), controller API (`controller.js`), dan CSS game (`style.css`) dipanggil terpisah dari halaman room. Visual arena kini memakai ilustrasi kastil-padang rumput (`assets/arena-background.svg`), HUD pemain, daftar pemain/HP, karakter chibi, serta tombol aksi Serang dan Bertahan. Panel soal tetap berada setelah area gameplay. Saat arena keluar dari mode attack, cache daftar pemain dan animasi/event sementara direset agar arena dapat dibangun ulang saat dibuka kembali. Aset arena dan empat pose karakter diunduh ke Cache Storage lokal; tombol aksi dan tombol mulai host menunggu aset pada perangkat masing-masing selesai dimuat. Setiap event serangan yang diterima memicu pose lokal, bukan mengirim frame animasi dari server. Belum dinyatakan final: pemeriksaan sintaks selesai, tetapi belum ada uji browser atau uji nyata di beberapa HP.
