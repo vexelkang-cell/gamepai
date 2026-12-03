@@ -1123,6 +1123,8 @@ export default {
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN question_index INTEGER NOT NULL DEFAULT 0").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN question_started_at TEXT").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN question_ends_at TEXT").run(); } catch (_) {}
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered', allow_late_join INTEGER NOT NULL DEFAULT 1)").run();
+        try { await env.DB.prepare("ALTER TABLE quiz_room_settings ADD COLUMN allow_late_join INTEGER NOT NULL DEFAULT 1").run(); } catch (_) {}
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_question_answers (id TEXT PRIMARY KEY,room_code TEXT NOT NULL,player_id TEXT NOT NULL,question_index INTEGER NOT NULL,selected_option INTEGER NOT NULL,is_correct INTEGER NOT NULL,submitted_at TEXT NOT NULL,UNIQUE(room_code,player_id,question_index))").run();
         await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_quiz_answers_room_question ON quiz_question_answers(room_code,question_index)").run();
 
@@ -1569,8 +1571,10 @@ export default {
             if(!ownedClass)return response({error:"Kelas tidak ditemukan atau bukan milik akun guru ini."},403,origin);
           }
           const durationMinutes=null;
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered', allow_late_join INTEGER NOT NULL DEFAULT 1)").run();
+          try { await env.DB.prepare("ALTER TABLE quiz_room_settings ADD COLUMN allow_late_join INTEGER NOT NULL DEFAULT 1").run(); } catch (_) {}
           const questionOrderMode=String(body.questionOrder||"ordered")==="random"?"random":"ordered";
+          const allowLateJoin=body.allowLateJoin===false?0:1;
           const allowedGameModes=["race","attack","plane"];
           const gameMode=allowedGameModes.includes(String(body.gameMode||""))?String(body.gameMode):"race";
           const pack=await env.DB.prepare("SELECT id FROM quiz_question_bank WHERE id=?").bind(packId).first();
@@ -1594,7 +1598,7 @@ export default {
             }catch(e){ if(attempt===19) throw e; }
           }
           if(!saved) return response({error:"Token link unik belum berhasil dibuat. Coba lagi."},503,origin);
-          await env.DB.prepare("INSERT INTO quiz_room_settings(room_code,question_order) VALUES(?,?)").bind(code,questionOrderMode).run();
+          await env.DB.prepare("INSERT INTO quiz_room_settings(room_code,question_order,allow_late_join) VALUES(?,?,?)").bind(code,questionOrderMode,allowLateJoin).run();
           const playerId="qp_"+randomString(12);
 
           await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) VALUES(?,?,?,?,?,?,?)").bind(playerId,code,hostName,"host",hostToken,now,now).run();
@@ -1620,14 +1624,16 @@ export default {
           }else if(playerName.length<3){
             return response({error:"Nama lengkap (minimal 3 karakter) wajib diisi."},400,origin);
           }
-          if(room.status!=="waiting") return response({error:"Room sudah dimulai dan dikunci. Peserta terlambat tidak bisa bergabung."},409,origin);
+          const joinSetting=await env.DB.prepare("SELECT allow_late_join AS allowLateJoin FROM quiz_room_settings WHERE room_code=?").bind(room.code).first();
+          const allowLateJoin=Number(joinSetting?.allowLateJoin??1)===1;
+          if(room.status!=="waiting"&&!(room.status==="started"&&allowLateJoin)) return response({error:"Room sudah dimulai dan dikunci oleh guru. Peserta baru tidak bisa bergabung."},409,origin);
           if(room.startAt&&room.startAt>new Date().toISOString()) return response({error:"Tugas belum dimulai. Silakan bergabung sesuai jadwal yang ditentukan guru."},409,origin);
           // Gunakan kode room hasil resolusi token atau kode manual untuk seluruh proses berikutnya.
           const roomCode=String(room.code||"");
           const duplicate=await env.DB.prepare("SELECT id FROM quiz_room_players WHERE room_code=? AND lower(player_name)=lower(?)").bind(roomCode,playerName).first();
           if(duplicate) return response({error:"Nama tersebut sudah digunakan di room ini."},409,origin);
           const token=randomString(24),now=new Date().toISOString();
-          const inserted=await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) SELECT ?,?,?, 'player',?,?,? WHERE (SELECT COUNT(*) FROM quiz_room_players WHERE room_code=?)<41 AND (SELECT status FROM quiz_rooms WHERE code=?)='waiting'").bind("qp_"+randomString(12),roomCode,playerName,token,now,now,roomCode,roomCode).run();
+          const inserted=await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) SELECT ?,?,?, 'player',?,?,? WHERE (SELECT COUNT(*) FROM quiz_room_players WHERE room_code=?)<41 AND ((SELECT status FROM quiz_rooms WHERE code=?)='waiting' OR ((SELECT status FROM quiz_rooms WHERE code=?)='started' AND ?=1))").bind("qp_"+randomString(12),roomCode,playerName,token,now,now,roomCode,roomCode,roomCode,allowLateJoin?1:0).run();
           if(!inserted.meta?.changes) return response({error:"Room sudah penuh atau baru saja dimulai."},409,origin);
           await env.DB.prepare("UPDATE quiz_rooms SET updated_at=? WHERE code=?").bind(now,roomCode).run();
           await notifyQuizRoom(env, roomCode, "joined");
@@ -1644,9 +1650,10 @@ export default {
           const allQuestions=JSON.parse(pack?.questions_json||"[]");
           // quiz_room_settings dibuat saat room dibuat; hindari DDL pada setiap refresh room.
            
-          const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
+          const setting=await env.DB.prepare("SELECT question_order AS questionOrder,allow_late_join AS allowLateJoin FROM quiz_room_settings WHERE room_code=?").bind(code).first();
           const questionOrderMode=setting?.questionOrder==="random"?"random":"ordered";
           room.questionOrder=questionOrderMode;
+          room.allowLateJoin=Number(setting?.allowLateJoin??1)===1;
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.joined_at AS joinedAt,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const people=(rawPeople.results||[]).map(p=>{
             const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
