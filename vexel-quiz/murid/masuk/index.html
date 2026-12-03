@@ -209,7 +209,7 @@ body.quiz-playing .option.answer-wrong::after{
 </section>
 <div class="heading"><div><div class="eyebrow">REAL-TIME ROOM DIRECTORY</div><h2>🌐 Room Aktif</h2></div><button class="btn secondary" id="refreshRooms" type="button">↻ Segarkan</button></div>
 <section class="card"><div class="room-search"><input id="roomSearch" type="search" maxlength="60" placeholder="🔎 Cari nama room, kode, atau host..." autocomplete="off" aria-label="Cari room"><button class="btn secondary" id="clearRoomSearch" type="button">HAPUS</button></div><div class="search-count" id="roomSearchCount">Menampilkan semua room aktif</div><div id="roomList" class="room-list"><div class="empty">Memuat daftar room...</div></div></section>
-<div class="note">Room hanya menerima peserta saat status menunggu. Setelah host menekan <b>Mulai</b>, room terkunci dan peserta terlambat tidak bisa masuk.</div>
+<div class="note">Guru dapat mengatur apakah room tetap terbuka untuk peserta baru setelah permainan dimulai atau dikunci.</div>
 </div>
 
 <section id="lobbyPanel" class="card">
@@ -234,7 +234,7 @@ body.quiz-playing .option.answer-wrong::after{
  <div id="quizPreview" style="display:none;margin-top:14px"></div><div id="editorMessage" class="message"></div>
 </div>
 
-<div id="startedNotice" class="started">🔒 <b>Room telah dimulai dan dikunci.</b><br>Peserta baru tidak dapat bergabung. Tahap berikutnya akan menampilkan soal kuis serentak di halaman ini.</div>
+<div id="startedNotice" class="started">🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.</div>
 <div id="lobbyMessage" class="message"></div>
 <div class="lobby-actions"><button class="btn" id="startRoom" type="button">🚀 MULAI KUIS</button><button class="btn secondary" id="leaveRoom" type="button">KELUAR ROOM</button></div>
 </section>
@@ -918,7 +918,9 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     $("lobbyTitle").textContent=r.roomName;
     $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+Math.max(0,players.length-1)+"/40)";
     const started=r.status!=="waiting";
-    $("lobbyStatus").textContent=r.status==="completed"?"SELESAI":started?"TERKUNCI":"MENUNGGU";
+    const allowLateJoin=r.allowLateJoin!==false;
+    $("lobbyStatus").textContent=r.status==="completed"?"SELESAI":started?(allowLateJoin?"BERMAIN • TERBUKA":"TERKUNCI"):"MENUNGGU";
+    $("startedNotice").innerHTML=allowLateJoin?"🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.":"🔒 <b>Room telah dimulai dan dikunci.</b><br>Peserta baru tidak dapat bergabung sesuai pilihan guru.";
     startLiveClock(started?r.questionEndsAt:null);
     renderLiveQuiz(data);
     $("startedNotice").style.display=started?"block":"none";
