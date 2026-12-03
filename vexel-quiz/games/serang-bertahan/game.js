@@ -15,11 +15,30 @@
       if(canvas.width!==Math.round(r.width*dpr)||canvas.height!==Math.round(r.height*dpr)){canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);}
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);ctx.fillStyle="#28543b";ctx.fillRect(0,0,r.width,r.height);
       const fit=Math.min(r.width/SIZE,r.height/SIZE),sc=fit*view.zoom,ox=(r.width-SIZE*sc)/2+view.panX,oy=(r.height-SIZE*sc)/2+view.panY;
-      ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);ctx.fillStyle="#78b94f";ctx.fillRect(0,0,SIZE,SIZE);
-      for(let y=0;y<SIZE;y+=70)for(let x=0;x<SIZE;x+=70){ctx.fillStyle=((x/70+y/70)%2)?"#ffffff08":"#16451b08";ctx.fillRect(x,y,70,70);}
-      for(let i=0;i<190;i++){let x=(i*197+83)%SIZE,y=(i*311+47)%SIZE;ctx.strokeStyle="#e2f5a02c";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y-10);ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
-      ctx.strokeStyle="#f4f3d7";ctx.lineWidth=12;ctx.strokeRect(35,35,1330,1330);ctx.setLineDash([15,14]);ctx.lineWidth=4;ctx.strokeStyle="#eff7dc99";ctx.beginPath();ctx.arc(700,700,405,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      ctx.beginPath();ctx.arc(700,700,125,0,Math.PI*2);ctx.fillStyle="#a9d96a55";ctx.fill();ctx.strokeStyle="#f3f6d4aa";ctx.lineWidth=4;ctx.stroke();
+      ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
+      // Arena kastil kartun: lapangan rumput, jalur batu, pagar, menara dan panji.
+      const rounded=(x,y,w,h,rad,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,rad);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}};
+      const banner=(x,y,color)=>{ctx.fillStyle="#f5e8bc";ctx.fillRect(x,y,8,95);ctx.beginPath();ctx.moveTo(x+8,y+8);ctx.lineTo(x+76,y+8);ctx.lineTo(x+58,y+48);ctx.lineTo(x+8,y+48);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="#fff5d2";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#fff4d0";ctx.beginPath();ctx.arc(x+36,y+27,10,0,Math.PI*2);ctx.fill();};
+      ctx.fillStyle="#6caa49";ctx.fillRect(0,0,SIZE,SIZE);
+      // Petak rumput dan cahaya hangat
+      for(let y=0;y<SIZE;y+=70)for(let x=0;x<SIZE;x+=70){ctx.fillStyle=((x/70+y/70)%2)?"#ffffff0a":"#285b2608";ctx.fillRect(x,y,70,70);}
+      ctx.fillStyle="#b8df7955";ctx.beginPath();ctx.ellipse(700,700,540,450,0,0,Math.PI*2);ctx.fill();
+      // Jalur batu silang menghubungkan area arena
+      ctx.fillStyle="#cdbb8b";ctx.beginPath();ctx.moveTo(610,0);ctx.lineTo(790,0);ctx.lineTo(790,1400);ctx.lineTo(610,1400);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(0,610);ctx.lineTo(1400,610);ctx.lineTo(1400,790);ctx.lineTo(0,790);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#a99770";ctx.lineWidth=4;for(let k=0;k<1400;k+=60){ctx.beginPath();ctx.moveTo(610,k);ctx.lineTo(790,k);ctx.stroke();ctx.beginPath();ctx.moveTo(k,610);ctx.lineTo(k,790);ctx.stroke();}
+      // Benteng tepi arena dan menara sudut
+      rounded(70,70,1260,1260,35,"#bca77a","#f3e5bd");rounded(95,95,1210,1210,25,"#6caa49","#5b8145");
+      const tower=(x,y)=>{rounded(x,y,155,155,22,"#d8c69a","#f6e8c5");rounded(x+22,y+22,111,111,12,"#8c7654","#e9d8ad");ctx.fillStyle="#e8d5a4";for(let n=0;n<5;n++){ctx.fillRect(x+14+n*27,y-9,18,35);ctx.fillRect(x+14+n*27,y+129,18,35);}ctx.fillStyle="#5a4937";ctx.beginPath();ctx.arc(x+78,y+79,27,Math.PI,0);ctx.rect(x+51,y+79,54,37);ctx.fill();};
+      tower(115,115);tower(1130,115);tower(115,1130);tower(1130,1130);
+      banner(280,120,"#e75c50");banner(1040,120,"#4389f5");banner(280,1180,"#4389f5");banner(1040,1180,"#e75c50");
+      // Semak dan bunga kecil dekoratif
+      for(let i=0;i<46;i++){const x=(i*283+145)%1120+140,y=(i*397+210)%1120+140;ctx.fillStyle=i%2?"#3e853b":"#4e963f";ctx.beginPath();ctx.arc(x,y,22+(i%4)*4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#8fcf62";ctx.beginPath();ctx.arc(x-7,y-8,9,0,Math.PI*2);ctx.fill();if(i%5===0){ctx.fillStyle="#f6d56c";ctx.beginPath();ctx.arc(x+8,y-12,5,0,Math.PI*2);ctx.fill();}}
+      // Ring pertempuran dengan pusat arena bercahaya
+      ctx.strokeStyle="#f8f1ce";ctx.lineWidth=13;ctx.strokeRect(35,35,1330,1330);ctx.setLineDash([15,14]);ctx.lineWidth=4;ctx.strokeStyle="#eff7dcaa";ctx.beginPath();ctx.arc(700,700,405,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(700,700,145,0,Math.PI*2);ctx.fillStyle="#d7ef9a66";ctx.fill();ctx.strokeStyle="#f3f6d4cc";ctx.lineWidth=5;ctx.stroke();
+      // Rumput dekoratif ringan di area lapangan
+      for(let i=0;i<170;i++){const x=(i*197+83)%SIZE,y=(i*311+47)%SIZE;ctx.strokeStyle="#e2f5a044";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y-10);ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
       const pts=points(state.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
       pts.forEach((p,i)=>{const player=state.players[i],me=String(player.id)===String(state.viewerId),shield=Number((state.shields||[]).find(x=>String(x.playerId)===String(player.id))?.shields||0);
         ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-700,p.x-700)+Math.PI/2);ctx.fillStyle="#16351f55";ctx.beginPath();ctx.ellipse(0,20,37,13,0,0,Math.PI*2);ctx.fill();
