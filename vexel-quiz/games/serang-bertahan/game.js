@@ -24,7 +24,7 @@
       const pts=points(state.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
       pts.forEach((p,i)=>{const player=state.players[i],me=String(player.id)===String(state.viewerId),shield=Number((state.shields||[]).find(x=>String(x.playerId)===String(player.id))?.shields||0);
         ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-394,p.x-700)+Math.PI/2);
-        if(!animation||String(animation.actorId)!==String(player.id)){
+        if(!animation||String(animation.actorId)!==String(player.id)||!assets){
         // Bayangan, sepatu, jubah dan badan mini-warrior chibi
         ctx.fillStyle="#16351f66";ctx.beginPath();ctx.ellipse(0,27,44,15,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle="#3b2c2b";ctx.beginPath();ctx.roundRect(-19,20,15,19,6);ctx.roundRect(5,20,15,19,6);ctx.fill();ctx.fillStyle="#e8c18d";ctx.fillRect(-19,32,15,5);ctx.fillRect(5,32,15,5);
