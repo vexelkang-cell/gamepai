@@ -748,7 +748,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
         const key=roomQuestionCacheKey();
         const existing=JSON.parse(sessionStorage.getItem(key)||"null");
         const incoming=data.cachedQuestions;
-        const validIncoming=incoming.length===Number(data.questionCount||incoming.length)&&incoming.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2);
+        const validIncoming=incoming.length===Number(data.questionCount||incoming.length)&&incoming.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&(window.__vexelQuizCurrentGameMode==="attack"||(q.correct!==null&&q.correct!==undefined&&Number.isInteger(Number(q.correct))&&Number(q.correct)>=0&&Number(q.correct)<q.options.length)));
         if(validIncoming){
           const safeIncoming=window.__vexelQuizCurrentGameMode==="attack"
             ?incoming.map(q=>({index:Number(q.index),question:q.question,options:q.options}))
