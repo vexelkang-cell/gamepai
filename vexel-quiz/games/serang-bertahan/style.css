@@ -142,3 +142,12 @@ body.quiz-playing #liveQuizQuestions .option.selected{border:2px solid #ffdc42;b
 .attack-actions-mount .attack-action-guard:active:not(:disabled){box-shadow:0 2px 0 #07529c,0 5px 10px #0004}
 .attack-actions-mount .attack-action:focus-visible{outline:4px solid #ffe36b;outline-offset:3px}
 @media(max-width:650px){.attack-actions-mount{width:calc(100% - 16px);margin:12px auto 14px!important}.attack-actions-mount .attack-actions{gap:12px}.attack-actions-mount .attack-action{height:clamp(92px,27vw,124px)!important;min-height:92px!important;border-radius:19px!important;padding:10px 5px!important}.attack-actions-mount .attack-action b{font-size:clamp(17px,5vw,22px)!important}.attack-actions-mount .attack-action small{font-size:10px!important}}
+
+
+/* HUD nyawa pribadi: menggantikan daftar avatar dan HP seluruh pemain */
+.attack-own-hp{position:absolute;z-index:3;left:8px;top:8px;width:clamp(120px,34%,175px);padding:8px 10px;border:1px solid #ffffff70;border-radius:12px;background:linear-gradient(145deg,#142d43ee,#0b1b2eea);box-shadow:0 3px 8px #0005;color:#fff;pointer-events:none}
+.attack-own-hp-label{display:block;margin-bottom:5px;font-size:10px;font-weight:1000;letter-spacing:.5px;text-shadow:0 1px 2px #000}
+.attack-own-hp-track{height:9px;overflow:hidden;border:1px solid #ffffff80;border-radius:99px;background:#263c35;box-shadow:inset 0 1px 2px #0005}
+.attack-own-hp-track i{display:block;width:100%;height:100%;border-radius:99px;background:#39e879;transition:width .2s ease,background .2s ease}
+.attack-own-hp b{display:block;margin-top:4px;text-align:right;font-size:10px;font-weight:1000;text-shadow:0 1px 2px #000}
+@media(max-width:650px){.attack-own-hp{left:5px;top:5px;width:clamp(112px,38%,145px);padding:6px 8px;border-radius:10px}.attack-own-hp-label{font-size:9px}.attack-own-hp-track{height:7px}.attack-own-hp b{font-size:9px}}
