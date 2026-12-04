@@ -355,7 +355,7 @@ body{
 <section id="lobbyPanel" class="card">
 <div class="lobby-head"><div><div class="eyebrow">WAITING ROOM</div><h2 id="lobbyTitle" style="margin:6px 0 2px">Ruang Tunggu</h2></div><span style="display:flex;align-items:center"><span class="presence-indicator loading" id="selfPresence" title="Mencari ikon Anda di lobby" aria-label="Mencari ikon Anda di lobby"></span><span class="status" id="lobbyStatus">MENUNGGU</span></span></div>
 <div class="code-box"><div><div class="eyebrow">KODE ROOM</div><strong id="roomCodeText">------</strong></div><button class="btn secondary" id="copyCode" type="button">SALIN</button></div>
-<div class="heading"><div><div class="eyebrow">PEMAIN DI DALAM ROOM</div><h2 id="playerCount">Peserta (1/6)</h2></div></div>
+<div class="heading"><div><div class="eyebrow">PEMAIN DI DALAM ROOM</div><h2 id="playerCount">Peserta (1/40)</h2></div></div>
 <div id="playersList" class="players"></div>
 <div class="attack-asset-progress" id="attackAssetProgress" hidden><div class="attack-asset-progress-label" id="attackAssetProgressLabel">Menyiapkan aset permainan: 0%</div><div class="attack-asset-progress-track"><span id="attackAssetProgressFill"></span></div><small>Progres dihitung di HP ini, tidak dikirim ke server.</small></div>
 <div id="liveTimer" class="started" style="display:none"></div>
@@ -380,7 +380,7 @@ body{
 <div class="lobby-actions"><button class="btn" id="startRoom" type="button">🚀 MULAI KUIS</button><button class="btn secondary" id="leaveRoom" type="button">KELUAR ROOM</button></div>
 </section>
 <div id="fullscreenGate" role="dialog" aria-modal="true" aria-labelledby="fullscreenGateTitle"><div class="fullscreen-gate-card"><div class="fullscreen-gate-icon">🏁</div><h2 id="fullscreenGateTitle">Kuis Siap Dimulai!</h2><p>Guru sudah memulai permainan. Ketuk tombol di bawah agar VEXEL QUIZ tampil memenuhi layar HP.</p><button class="btn" id="activateFullscreen" type="button">⛶ AKTIFKAN LAYAR PENUH</button><p class="fullscreen-gate-note">Jika browser tidak mendukung fullscreen, permainan tetap tampil dalam mode fokus.</p></div></div>
-<div class="foot">VEXEL QUIZ • Maksimal 6 orang dalam satu room</div>
+<div class="foot">VEXEL QUIZ • Maksimal 40 orang dalam satu room</div>
 </div>
 <script>var lastLiveRoomData = null;</script>
 <script src="/vexel-quiz/games/serang-bertahan/asset-cache.js"></script>
