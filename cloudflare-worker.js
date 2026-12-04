@@ -502,7 +502,7 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const pathname = new URL(request.url).pathname;
-    const allowed = origin === ALLOWED_ORIGIN;
+    const allowed = origin === ALLOWED_ORIGIN || /^https:\/\/[a-z0-9-]+\.vexelgamepai\.pages\.dev$/i.test(origin);
     // Endpoint baca Bank Soal bersifat publik: izinkan juga akses langsung tanpa header Origin.
     const directBankRead = !origin && request.method === "GET" && pathname === "/quiz/bank";
     if (request.method === "OPTIONS") {
@@ -510,7 +510,7 @@ export default {
       return new Response(null, {
         status: 204,
         headers: {
-          "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+          "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Access-Control-Max-Age": "86400",
