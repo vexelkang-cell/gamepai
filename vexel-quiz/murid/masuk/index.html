@@ -291,13 +291,16 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   }
   function startRoomWatchers(){
     stopRoomWatchers();
-    roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},12000);
-    roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},20000);
-    roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},7000);
+    roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},20000);
+    roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},30000);
+    roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},10000);
     siputBridge.startSync();
   }
+  let lastRoomActivityAt=0;
   async function sendRoomHeartbeat(){
     if(!session||busy)return;
+    // Jawaban yang baru diterima server juga memperbarui last_seen; heartbeat tidak perlu dikirim dua kali.
+    if(lastRoomActivityAt&&Date.now()-lastRoomActivityAt<25000)return;
     try{await api("/quiz/heartbeat",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});}
     catch(e){if(/sesi peserta tidak valid|room tidak ditemukan/i.test(e.message)){saveSession(null);showHome();}}
   }
@@ -879,6 +882,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     let localExamAnswer=null;
     try{
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value),useQuestionCache:true})});
+      if(result.saved===true)lastRoomActivityAt=Date.now();
       if(result.saved===true&&typeof result.isCorrect==="boolean"){
         localExamAnswer={index:currentAnswerIndex,isCorrect:result.isCorrect};
         const chosen=selected.closest(".option");
