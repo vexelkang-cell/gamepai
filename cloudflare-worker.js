@@ -1709,30 +1709,37 @@ export default {
           const room=await env.DB.prepare("SELECT status,COALESCE(game_mode,'competition') AS gameMode,pack_id AS packId FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room)return response({error:"Room tidak ditemukan."},404,origin);
           if(room.gameMode!=="attack")return response({error:"Endpoint arena hanya untuk mode Serang dan Bertahan."},409,origin);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
+          await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) SELECT room_code,id,500,NULL FROM quiz_room_players WHERE room_code=? AND role='player' ON CONFLICT(room_code,player_id) DO NOTHING").bind(code).run();
+          const nowIso=new Date().toISOString();
+          await env.DB.prepare("UPDATE quiz_attack_health SET hp=500,ko_until=NULL WHERE room_code=? AND ko_until IS NOT NULL AND ko_until<=?").bind(code,nowIso).run();
           const since=String(url.searchParams.get("since")||"");
           const sinceId=String(url.searchParams.get("eventId")||"");
           if(url.searchParams.get("eventsOnly")==="1"&&since){
-            const [rows,shields,choices]=await Promise.all([
+            const [rows,shields,choices,health]=await Promise.all([
               env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? AND (e.created_at>? OR (e.created_at=? AND e.id>?)) ORDER BY e.created_at,e.id LIMIT 40").bind(code,since,since,sinceId).all(),
               env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all(),
-              env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all()
+              env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all(),
+              env.DB.prepare("SELECT player_id AS playerId,hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(code).all()
             ]);
-            return response({success:true,eventsOnly:true,events:rows.results||[],shields:shields.results||[],myChoices:choices.results||[]},200,origin);
+            return response({success:true,eventsOnly:true,events:rows.results||[],shields:shields.results||[],myChoices:choices.results||[],health:health.results||[]},200,origin);
           }
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId||"").first();
           const questionCount=JSON.parse(pack?.questions_json||"[]").length;
+          const healthRows=await env.DB.prepare("SELECT player_id AS playerId,hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(code).all();
+          const healthByPlayer=new Map((healthRows.results||[]).map(row=>[String(row.playerId),row]));
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const players=(rawPeople.results||[]).map(p=>{
-            const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0);
+            const answeredCount=Number(p.answeredCount||0),correctCount=Number(p.correctCount||0),health=healthByPlayer.get(String(p.id));
             const baseScore=questionCount?Math.round(correctCount*100/questionCount):0;
-            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,score:Math.max(0,Number(p.gameScore??p.score??0))};
+            return {...p,answeredCount,completed:p.role==="player"&&answeredCount>=questionCount,hp:Number(health?.hp??500),koUntil:health?.koUntil||null,score:Math.max(0,Number(p.gameScore??p.score??0))};
           });
           const me=players.find(p=>p.id===viewer.id);
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
           const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all();
           const choiceRows=await env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all();
           const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
-          return response({success:true,room:{status:room.status,gameMode:room.gameMode},players,questionCount,myProgress,myCompleted:viewer.role==="player"&&myProgress>=questionCount,myScore:Number(me?.score||0),viewerPlayerId:viewer.id,attack:{shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()}},200,origin);
+          return response({success:true,room:{status:room.status,gameMode:room.gameMode},players,questionCount,myProgress,myCompleted:viewer.role==="player"&&myProgress>=questionCount,myScore:Number(me?.score||0),viewerPlayerId:viewer.id,attack:{shields:shieldRows.results||[],health:healthRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()}},200,origin);
         }
         if (pathname === "/quiz/heartbeat" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
@@ -1910,6 +1917,8 @@ export default {
           if(member.gameMode!=="attack")return response({error:"Kekuatan ini hanya tersedia pada mode Serang & Bertahan."},409,origin);
           if(member.status!=="started"&&!(member.status==="completed"&&member.submittedAt))return response({error:"Permainan belum dimulai atau sudah selesai."},409,origin);
           if(type!=="attack"&&type!=="defend")return response({error:"Pilih Serang atau Bertahan."},400,origin);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
+          await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) SELECT room_code,id,500,NULL FROM quiz_room_players WHERE room_code=? AND role='player' ON CONFLICT(room_code,player_id) DO NOTHING").bind(code).run();
           const pack=await env.DB.prepare("SELECT r.pack_id AS packId FROM quiz_rooms r WHERE r.code=?").bind(code).first();
           const packData=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(pack?.packId||"").first();
           const questions=JSON.parse(packData?.questions_json||"[]");
@@ -1927,26 +1936,38 @@ export default {
           const submittedGameScore=Number(body.gameScore);
           if(!Number.isSafeInteger(submittedGameScore)||submittedGameScore<0||submittedGameScore>1000000)return response({error:"Score permainan tidak valid."},400,origin);
           const now=new Date().toISOString();
+          if(type==="attack"){
+            await env.DB.prepare("UPDATE quiz_attack_health SET hp=500,ko_until=NULL WHERE room_code=? AND player_id=? AND ko_until IS NOT NULL AND ko_until<=?").bind(code,targetId,now).run();
+            const targetHealth=await env.DB.prepare("SELECT hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
+            if(targetHealth?.koUntil&&targetHealth.koUntil>now)return response({error:"Pemain tersebut sedang KO. Pilih pemain lain."},409,origin);
+          }
           const choice=await env.DB.prepare("INSERT INTO quiz_attack_choices(room_code,player_id,milestone,power_type,target_id,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(room_code,player_id,milestone) DO NOTHING").bind(code,member.id,milestone,type,type==="attack"?targetId:null,now).run();
           if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
           await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
-          let attackEventId=null,attackEventType="";
+          let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
           if(type==="defend"){
             await env.DB.prepare("INSERT INTO quiz_attack_state(room_code,player_id,shields) VALUES(?,?,1) ON CONFLICT(room_code,player_id) DO UPDATE SET shields=shields+1").bind(code,member.id).run();
           }else{
             const consumed=await env.DB.prepare("UPDATE quiz_attack_state SET shields=shields-1 WHERE room_code=? AND player_id=? AND shields>0").bind(code,targetId).run();
             const blocked=!!consumed.meta?.changes;
             attackEventId="qe_"+randomString(12);
-            attackEventType=blocked?"blocked":"hit";
-            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,attackEventType,now).run();
-            if(!blocked){
-              await env.DB.prepare("UPDATE quiz_room_players SET score=MAX(0,COALESCE(game_score,score,0)-10),game_score=MAX(0,COALESCE(game_score,score,0)-10) WHERE id=? AND room_code=?").bind(targetId,code).run();
+            if(blocked){
+              attackEventType="blocked";
+              const current=await env.DB.prepare("SELECT hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
+              targetHp=Number(current?.hp??500);targetKoUntil=current?.koUntil||null;
+            }else{
+              const current=await env.DB.prepare("SELECT hp FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
+              targetHp=Math.max(0,Number(current?.hp??500)-20);
+              targetKoUntil=targetHp===0?new Date(Date.now()+3500).toISOString():null;
+              attackEventType=targetHp===0?"ko":"hit";
+              await env.DB.prepare("UPDATE quiz_attack_health SET hp=?,ko_until=? WHERE room_code=? AND player_id=?").bind(targetHp,targetKoUntil,code,targetId).run();
             }
+            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,attackEventType,now).run();
           }
           await notifyQuizRoom(env,code,"power_action",type==="attack"?{
-            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:attackEventType,createdAt:now
+            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:attackEventType,targetHp,targetKoUntil,damage:20,createdAt:now
           }:{type:"DEFEND",actorId:member.id,milestone,createdAt:now});
-          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore,eventId:type==="attack"?attackEventId:null},200,origin);
+          return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore,eventId:type==="attack"?attackEventId:null,targetHp,targetKoUntil},200,origin);
         }
         if (pathname === "/quiz/attack-assets-ready" && request.method === "POST") {
           const body=await request.json().catch(()=>({}));
