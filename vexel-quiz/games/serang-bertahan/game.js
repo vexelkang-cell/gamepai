@@ -83,11 +83,14 @@
       if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/3000),from=animation.from,to=animation.to;if(from&&to){
         const controlX=(from.x+to.x)/2+(to.y-from.y)*.16,controlY=(from.y+to.y)/2-190;
         const pointAt=t=>({x:(1-t)*(1-t)*from.x+2*(1-t)*t*controlX+t*t*to.x,y:(1-t)*(1-t)*from.y+2*(1-t)*t*controlY+t*t*to.y});
+        // Bom pantulan tetap memperlihatkan perjalanan awal ke perisai,
+        // lalu berbalik pada lintasan yang sama menuju penyerang.
+        const flightProgress=animation.reflected?(progress<.42?progress/.42:1-(progress-.42)/.58):progress;
         const pose=progress<.22?"ready":progress<.48?"windup":progress<.72?"slash":"recover";
         const sprite=assets?.[pose];
         if(sprite&&elapsed<3000){ctx.save();ctx.globalAlpha=1;ctx.drawImage(sprite,from.x-43,from.y-56,86,100);ctx.restore();}
         if(elapsed<3000){
-          const tip=pointAt(progress);
+          const tip=pointAt(Math.max(0,Math.min(1,flightProgress)));
           ctx.save();
           ctx.globalAlpha=1;ctx.fillStyle=animation.reflected?"#8eeaff":"#fff18a";
           ctx.beginPath();ctx.arc(tip.x,tip.y,30+Math.sin(progress*Math.PI)*14,0,Math.PI*2);ctx.fill();
