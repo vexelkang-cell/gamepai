@@ -78,6 +78,7 @@ function renderGame(snapshot) {
         const result = await roomService.submitAnswer(session, index);
         showStatus("Jawaban diterima server. Progres: " + result.progress + "/" + result.total);
         if (result.completed) showStatus("Semua soal selesai. Nilai akhir: " + result.score);
+        answerBusy = false;
         await refreshRoom();
       } catch (error) {
         showStatus(error.message || "Jawaban gagal dikirim.", true);
@@ -131,8 +132,11 @@ async function refreshRoom() {
   try {
     const snapshot = await roomService.getSnapshot(session);
     adapter.onRoomUpdate(snapshot);
-    if (snapshot.room.status === "started") adapter.onStart({ status: snapshot.room.status });
-    if (snapshot.room.status === "completed") adapter.onEnd({ room: snapshot.room, players: snapshot.players });
+    if (snapshot.room.status !== lastRoomStatus) {
+      if (snapshot.room.status === "started") adapter.onStart({ status: snapshot.room.status });
+      if (snapshot.room.status === "completed") adapter.onEnd({ room: snapshot.room, players: snapshot.players });
+      lastRoomStatus = snapshot.room.status;
+    }
   } catch (error) {
     showStatus(error.message || "Gagal memperbarui room.", true);
   } finally {
