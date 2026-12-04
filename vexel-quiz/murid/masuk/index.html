@@ -327,9 +327,9 @@ body{
 <div id="homePanel">
 <section class="card join-room-card" style="margin:0 0 18px">
  <div class="heading"><div><div class="eyebrow">LANGSUNG BERMAIN</div><h2>🚀 Masuk ke Room</h2></div><span class="status">LOBBY ONLINE</span></div>
- <p class="sub">Masukkan nama lengkap dan kode room dari guru, lalu tekan MULAI untuk masuk ke permainan.</p>
+ <p class="sub">Masukkan nama dan kode room dari guru, lalu tekan MULAI untuk masuk ke permainan.</p>
  <form id="joinForm">
-  <div class="field"><label for="joinName">Nama lengkap</label><input id="joinName" type="text" maxlength="60" minlength="3" placeholder="Contoh: Ahmad Fadli Ramadhan" autocomplete="name" required></div>
+  <div class="field"><label for="joinName">nama</label><input id="joinName" type="text" maxlength="60" minlength="3" placeholder="Contoh: Ahmad Fadli Ramadhan" autocomplete="name" required></div>
   <div class="field"><label for="joinCode">Kode room</label><input id="joinCode" type="text" maxlength="6" placeholder="Masukkan 6 digit kode room" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"></div>
   <button class="btn full" type="submit">MULAI</button>
  </form>
@@ -338,7 +338,7 @@ body{
 <section class="card" id="independentTasksCard" style="margin:18px 0">
  <div class="heading"><div><div class="eyebrow">TUGAS DARI GURU</div><h2>📚 Kerjakan Tugas</h2></div><button class="btn secondary" id="refreshAssignments" type="button">↻ Segarkan</button></div>
  <p class="sub">Pilih tugas yang tersedia dan kerjakan sendiri. Tidak perlu menunggu teman atau masuk room.</p>
- <div class="field"><label for="assignmentStudentName">Nama siswa</label><input id="assignmentStudentName" maxlength="40" placeholder="Masukkan nama lengkap"></div>
+ <div class="field"><label for="assignmentStudentName">Nama siswa</label><input id="assignmentStudentName" maxlength="40" placeholder="Masukkan nama"></div>
  <div id="assignmentList" class="room-list"><div class="empty">Memuat tugas mandiri...</div></div>
 </section>
 <section class="card" id="assignmentAttemptPanel" style="display:none;margin:18px 0">
