@@ -87,6 +87,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
 .code-box{display:inline-flex;align-items:center;gap:10px;padding:12px 15px;background:#0b1730;border:1px dashed #578de0;border-radius:13px;margin:12px 0}
 .code-box strong{font-size:25px;letter-spacing:5px;color:#a9d0ff}
 .players{display:grid;gap:8px;margin:15px 0}
+.asset-readiness{display:none;margin:12px 0 4px;padding:14px;border:1px solid #355078;border-radius:13px;background:#101f36;color:#dce8ff;font-size:12px;line-height:1.65}.asset-readiness strong{display:block;font-size:13px;margin-bottom:3px}.asset-state{display:block;margin-top:5px;font-size:10px;font-weight:850}.asset-state.ready{color:#75e2b5}.asset-state.loading{color:#ffd978}.asset-state.error{color:#ff9aa8}
 .player{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #293b59;border-radius:12px;background:#ffffff06}
 .avatar{width:37px;height:37px;display:grid;place-items:center;border-radius:12px;background:#263e69;font-size:18px}
 .player-info{flex:1;min-width:0}.player-info strong{font-size:13px;display:block;overflow-wrap:anywhere}.player-info small{font-size:10px;color:#9eacc4}
@@ -169,6 +170,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
  <div class="card" style="margin-top:12px;padding:14px"><div class="eyebrow">🔗 LINK KHUSUS MURID</div><div id="shareLinkText" style="overflow-wrap:anywhere;margin:8px 0;color:#9fcaff;font-size:13px">Memuat link permainan...</div><button class="btn secondary" id="copyShareLink" type="button" style="width:100%">SALIN LINK PERMAINAN</button><p class="selected-meta" style="margin:8px 0 0">Bagikan link ini. Murid cukup membuka link dan mengisi nama.</p></div>
  <div class="section-head"><div><div class="eyebrow">PESERTA BERGABUNG</div><h2 id="playerCount">Peserta (0/40)</h2></div></div>
  <div class="players" id="playersList"></div>
+ <div class="asset-readiness" id="assetReadinessSummary" aria-live="polite"></div>
 <div id="liveTimer" class="started" style="display:none"></div>
 <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><p id="liveQuizStatus" class="selected-meta"></p><div id="liveQuizProgressList" class="players"></div><div id="liveQuizFinal" class="detail-list"></div></div>
  <div id="startedNotice" class="started">🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.</div>
@@ -177,6 +179,7 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
 </section>
 
 </main>
+<script src="/vexel-quiz/games/serang-bertahan/asset-cache.js"></script>
 <script>
 const API="https://vexel-games-uploader.vexelkang.workers.dev";
 let allPacks=[],selectedId="",selectedPack=null,currentPage=1;
@@ -341,6 +344,7 @@ $("assignmentForm").addEventListener("submit",async e=>{
 });
 
 let lobbySession=null,lobbyTimer=null,lobbyHeartbeatTimer=null,lobbyRetryTimer=null,lobbySocket=null,lobbyBusy=false,liveClockTimer=null;
+let hostAssetPreparing=false,hostAssetReadyCode="",hostAssetError="";
 const LOBBY_STORE="vexelQuizLobbySession";
 function lobbyMsg(message,ok=false){const el=$("lobbyMessage");el.textContent=message;el.className="lobby-message show"+(ok?" ok":"");}
 function clearLobbyMsg(){const el=$("lobbyMessage");el.textContent="";el.className="lobby-message";}
@@ -415,6 +419,20 @@ function renderLiveProgress(data){
  }).join("")||'<div class="slot">Belum ada peserta di room.</div>';
  $("liveQuizFinal").innerHTML=room.status==="completed"?(data.questions||[]).map((q,i)=>'<article class="question"><strong>'+((i+1)+'. '+esc(q.question))+'</strong><div class="options">'+(q.options||[]).map((o,j)=>'<div class="option '+(Number(q.correct)===j?'correct':'')+'">'+String.fromCharCode(65+j)+'. '+esc(o)+(Number(q.correct)===j?' ✓':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="selected-meta">'+esc(q.explanation)+'</p>':'')+'</article>').join(""):"";
 }
+function prepareLobbyHostAssets(){
+ if(!lobbySession||hostAssetPreparing||hostAssetReadyCode===lobbySession.code)return;
+ hostAssetPreparing=true;hostAssetError="";
+ const code=lobbySession.code;
+ (async()=>{
+  try{
+   if(!window.VexelAttackAssets)throw new Error("Modul cache aset tidak tersedia.");
+   await window.VexelAttackAssets.ensure();
+   await lobbyApi("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code,assetVersion:window.VexelAttackAssets.cacheName})});
+   hostAssetReadyCode=code;hostAssetError="";
+  }catch(error){hostAssetError=error.message||"Aset guru gagal disiapkan.";}
+  finally{hostAssetPreparing=false;if(lobbySession?.code===code)refreshLobby();}
+ })();
+}
 function renderLobby(data){
  const room=data.room,players=data.players||[];
  $("lobbyTitle").textContent=room.roomName;
@@ -435,8 +453,27 @@ function renderLobby(data){
  renderLiveProgress(data);
  $("startedNotice").style.display=started?"block":"none";
  $("startRoom").style.display=lobbySession.role==="host"&&!started?"block":"none";
- $("startRoom").disabled=participants.length<1||waitingForSchedule;
- $("startRoom").textContent=waitingForSchedule?"⏰ MENUNGGU JADWAL MULAI":"🚀 MULAI KUIS";
+ const attackMode=room.gameMode==="attack";
+ if(attackMode)prepareLobbyHostAssets();
+ const readyRows=Array.isArray(data.attack?.assetReady)?data.attack.assetReady:[];
+ const readyIds=new Set(readyRows.filter(row=>row.assetVersion==="vexel-attack-assets-v1").map(row=>String(row.playerId)));
+ const allAssetsReady=attackMode&&players.length>0&&players.every(player=>readyIds.has(String(player.id)));
+ $("startRoom").disabled=participants.length<1||waitingForSchedule||(attackMode&&!allAssetsReady);
+ $("startRoom").textContent=waitingForSchedule?"⏰ MENUNGGU JADWAL MULAI":attackMode&&!allAssetsReady?"⏳ MENUNGGU ASET ("+readyIds.size+"/"+players.length+")":"🚀 MULAI KUIS";
+ const summary=$("assetReadinessSummary");
+ summary.style.display=attackMode?"block":"none";
+ if(attackMode){
+  summary.innerHTML="";
+  const heading=document.createElement("strong");
+  heading.textContent="📦 Kesiapan aset game: "+readyIds.size+"/"+players.length+" perangkat siap";
+  const detail=document.createElement("div");
+  detail.textContent=allAssetsReady?"Semua perangkat termasuk HP guru sudah siap. Permainan bisa dimulai.":"Tombol mulai akan aktif setelah semua perangkat selesai memuat dan mengonfirmasi aset.";
+  summary.append(heading,detail);
+  if(hostAssetPreparing||(!readyIds.has(String(players.find(p=>p.role==="host")?.id))&&hostAssetReadyCode!==lobbySession.code)){
+   const state=document.createElement("small");state.className="asset-state loading";state.textContent="HP guru: sedang menyiapkan aset...";summary.append(state);
+  }
+  if(hostAssetError){const state=document.createElement("small");state.className="asset-state error";state.textContent="HP guru: "+hostAssetError;summary.append(state);}
+ }
  const list=$("playersList");list.innerHTML="";
  players.forEach(p=>{
   const row=document.createElement("div");row.className="player";
@@ -444,7 +481,13 @@ function renderLobby(data){
   const info=document.createElement("div");info.className="player-info";
   const name=document.createElement("strong");name.textContent=p.name;
   const role=document.createElement("small");role.textContent=p.role==="host"?"HOST ROOM":"PESERTA";
-  info.append(name,role);row.append(avatar,info);
+  info.append(name,role);
+  if(attackMode){
+   const status=document.createElement("small");status.className="asset-state "+(readyIds.has(String(p.id))?"ready":"loading");
+   status.textContent=readyIds.has(String(p.id))?"✓ Aset sudah siap":"⏳ Sedang memuat aset";
+   info.append(status);
+  }
+  row.append(avatar,info);
   if(p.role==="host"){const tag=document.createElement("span");tag.className="host-tag";tag.textContent="HOST";row.append(tag)}
   list.append(row);
  });
