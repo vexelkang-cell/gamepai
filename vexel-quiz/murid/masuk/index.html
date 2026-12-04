@@ -594,15 +594,13 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       const hint=$("attackHint");if(hint&&percent<100)hint.textContent="⏳ "+percent+"% — aset disiapkan di perangkat ini.";
     };
     attackAssetsLoading=window.VexelAttackAssets.ensure(showAssetProgress).then(async assets=>{
-      if(!session?.code||!session?.token)throw new Error("Sesi room belum siap untuk mengonfirmasi cache aset.");
-      await api("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code:session.code,assetVersion:window.VexelAttackAssets.cacheName})});
-      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsAckRoomCode=String(session.code);attackAssetsError="";
+      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsAckRoomCode=String(session?.code||"");attackAssetsError="";
       if(attackState){attackState.canUse=!!attackState.canUseWhenReady;$("attackHit").disabled=!attackState.canUse||attackState.players.length<2;$("attackGuard").disabled=!attackState.canUse;}
       const progress=$("attackAssetProgress");if(progress)progress.hidden=true;
-      const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat dan dikonfirmasi server.";
-      drawAttackArena();scheduleRoomRefresh(180);return assets;
+      const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat di HP ini.";
+      drawAttackArena();return assets;
     }).catch(error=>{
-      attackAssetsError=error.message||"Aset game gagal dimuat atau konfirmasi server gagal.";
+      attackAssetsError=error.message||"Aset game gagal dimuat.";
       attackAssetsAcknowledged=false;
       const progress=$("attackAssetProgress");if(progress)progress.hidden=true;
       const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Coba muat ulang room.";
@@ -888,7 +886,6 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   function renderRoom(data){
     const r=data.room,players=data.players||[];
     window.__vexelQuizCurrentGameMode=r.gameMode||"";
-    if(r.gameMode==="attack"&&session.role==="player")prepareAttackAssets().catch(()=>{});
     $("lobbyTitle").textContent=r.roomName;
     $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+Math.max(0,players.length-1)+"/40)";
     const started=r.status!=="waiting";
@@ -900,15 +897,8 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     $("startedNotice").style.display=started?"block":"none";
     $("startRoom").style.display=session.role==="host"&&!started?"block":"none";
     $("quizEditor").style.display=session.role==="host"&&!started?"block":"none";
-    const readinessRows=Array.isArray(data.attack?.assetReady)?data.attack.assetReady:[];
-    const readyPlayerIds=new Set(readinessRows.filter(row=>row.assetVersion==="vexel-attack-assets-v1").map(row=>String(row.playerId)));
     const studentPlayers=players.filter(player=>player.role==="player");
-    const attackAssetsAllReady=r.gameMode!=="attack"||(studentPlayers.length>0&&studentPlayers.every(player=>readyPlayerIds.has(String(player.id))));
-    $("startRoom").disabled=studentPlayers.length<1||!attackAssetsAllReady;
-    if(session.role==="host"&&r.gameMode==="attack"){
-      const lobbyHint=$("lobbyMessage");
-      if(lobbyHint){lobbyHint.textContent="Kesiapan aset perangkat: "+readyPlayerIds.size+"/"+studentPlayers.length+(attackAssetsAllReady?" • semua siap":" • menunggu HP pemain selesai memuat");lobbyHint.className="message show "+(attackAssetsAllReady?"ok":"");}
-    }
+    $("startRoom").disabled=studentPlayers.length<1;
     const list=$("playersList");list.innerHTML="";
     players.forEach(p=>{
       const row=document.createElement("div");row.className="player";
@@ -1019,7 +1009,6 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   $("startRoom").addEventListener("click",async()=>{
     if(!session||session.role!=="host"||busy)return;busy=true;$("startRoom").disabled=true;
     try{
-      if(window.__vexelQuizCurrentGameMode==="attack"&&(!attackAssets||!attackAssetsAcknowledged)){$("startRoom").textContent="MENYIAPKAN ASET...";await prepareAttackAssets();}
       await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();await loadRooms();
     }
     catch(e){message($("lobbyMessage"),e.message);}
