@@ -682,8 +682,11 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     const fromIndex=players.findIndex(p=>String(p.id)===String(event.actorId)),toIndex=players.findIndex(p=>String(p.id)===String(event.targetId)),points=attackPoints(players);
     if(toIndex>=0){players[toIndex].hp=Math.max(0,Math.min(500,Number(event.targetHp??players[toIndex].hp??500)));players[toIndex].koUntil=event.targetKoUntil||null;}
     const ko=event.eventType==="ko"||event.eventType==="reflected_ko";
-    attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,actorId:event.actorId,reflected,startedAt:performance.now()};
-    $("attackEventLine").innerHTML='<div class="attack-toast '+(reflected?"blocked":"")+'">'+(reflected?"↩️ BOM DIPANTULKAN! ":ko?"💫 PEMAIN KO! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(reflected?" • Bom kembali dan memberikan 50 damage":ko?" • HP habis, kembali dalam 3,5 detik":" • HP berkurang 100")+'</div>';
+    // Saat pantulan, tampilkan lintasan asli penyerang menuju perisai terlebih dahulu.
+    // Setelah mengenai perisai, animasi yang sama berbalik menuju penyerang.
+    attackAnimation={from:(reflected?points[toIndex]:points[fromIndex])||null,to:(reflected?points[fromIndex]:points[toIndex])||null,actorId:(reflected?event.targetId:event.actorId),reflected,startedAt:performance.now()};
+    const lineFrom=reflected?event.targetName:event.actorName,lineTo=reflected?event.actorName:event.targetName;
+    $("attackEventLine").innerHTML='<div class="attack-toast '+(reflected?"blocked":"")+'">'+(reflected?"🛡️ BOM DITAHAN, LALU DIPANTULKAN! ":ko?"💫 PEMAIN KO! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(lineFrom)+" → "+escapeText(lineTo)+(reflected?" • Bom berbalik dan memberikan 50 damage":ko?" • HP habis, kembali dalam 3,5 detik":" • HP berkurang 100")+'</div>';
     const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<5000)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
     attackAnimationFrame=requestAnimationFrame(animate);
   }
