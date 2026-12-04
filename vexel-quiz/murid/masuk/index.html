@@ -289,7 +289,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   }
   function startRoomWatchers(){
     stopRoomWatchers();
-    roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN))refreshCurrentRoom();},20000);
+    roomTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState!==WebSocket.OPEN)){if(window.__vexelQuizCurrentGameMode==="attack")refreshAttackArena(true);else refreshCurrentRoom();}},20000);
     roomHeartbeatTimer=setInterval(()=>{if(session&&document.visibilityState==="visible")sendRoomHeartbeat();},30000);
     roomRetryTimer=setInterval(()=>{if(session&&document.visibilityState==="visible"&&(!roomSocket||roomSocket.readyState===WebSocket.CLOSED))connectRoomSocket();},10000);
     siputBridge.startSync();
