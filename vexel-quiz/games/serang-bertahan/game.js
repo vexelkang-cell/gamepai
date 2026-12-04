@@ -44,15 +44,22 @@
         ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("❤️ "+hp+"/500",p.x,p.y+108);
         if(ko){ctx.font="bold 24px system-ui";ctx.fillStyle="#ffdddd";ctx.fillText("💫 KO",p.x,p.y+139);}
       });
-      if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/720),from=animation.from,to=animation.to;if(from&&to){
-        const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress-Math.sin(progress*Math.PI)*105;
+      if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/3000),from=animation.from,to=animation.to;if(from&&to){
+        const controlX=(from.x+to.x)/2+(to.y-from.y)*.16,controlY=(from.y+to.y)/2-190;
+        const pointAt=t=>({x:(1-t)*(1-t)*from.x+2*(1-t)*t*controlX+t*t*to.x,y:(1-t)*(1-t)*from.y+2*(1-t)*t*controlY+t*t*to.y});
+        const tip=pointAt(progress),tail=pointAt(Math.max(0,progress-.28));
         const pose=progress<.22?"ready":progress<.48?"windup":progress<.72?"slash":"recover";
         const sprite=assets?.[pose];
         if(sprite){ctx.save();ctx.globalAlpha=1;ctx.drawImage(sprite,from.x-43,from.y-56,86,100);ctx.restore();}
-        ctx.save();ctx.globalAlpha=1-progress*.55;ctx.strokeStyle=animation.blocked?"#7ce7ff":"#fff06a";ctx.lineWidth=13;ctx.lineCap="round";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(x,y);ctx.stroke();
-        ctx.fillStyle=animation.blocked?"#8eeaff":"#fff18a";ctx.beginPath();ctx.arc(x,y,13+Math.sin(progress*Math.PI)*9,0,Math.PI*2);ctx.fill();
-        ctx.font='42px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(animation.blocked?"🛡️":"💣",x,y-8);
-        if(progress>.72){const burst=(progress-.72)/.28;for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.globalAlpha=(1-burst)*.9;ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*58,to.y+Math.sin(a)*burst*58,5*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
+        ctx.save();
+        ctx.globalAlpha=.58;ctx.strokeStyle="#d8e1d2";ctx.lineWidth=15;ctx.lineCap="round";ctx.shadowColor="#e8f0e5";ctx.shadowBlur=17;
+        ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(controlX,controlY,tail.x,tail.y);ctx.stroke();
+        ctx.globalAlpha=.82;ctx.strokeStyle="#fff3b0";ctx.lineWidth=5;ctx.shadowBlur=9;
+        ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(controlX,controlY,tail.x,tail.y);ctx.stroke();
+        for(let i=0;i<9;i++){const t=Math.max(0,progress-i*.035),p=pointAt(t);ctx.globalAlpha=Math.max(0,.5-i*.045);ctx.fillStyle=i%2?"#cbd5c0":"#f5f0d8";ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,8-i*.65),0,Math.PI*2);ctx.fill();}
+        ctx.globalAlpha=1;ctx.fillStyle=animation.reflected?"#8eeaff":"#fff18a";ctx.beginPath();ctx.arc(tip.x,tip.y,15+Math.sin(progress*Math.PI)*7,0,Math.PI*2);ctx.fill();
+        ctx.font='44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("💣",tip.x,tip.y-9);
+        if(progress>.9){const burst=(progress-.9)/.1;for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.globalAlpha=(1-burst)*.9;ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*64,to.y+Math.sin(a)*burst*64,6*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
         ctx.restore();
       }}
       ctx.restore();
