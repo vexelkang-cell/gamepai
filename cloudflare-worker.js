@@ -1995,7 +1995,6 @@ export default {
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(host.packId).first();
           const questions=JSON.parse(pack?.questions_json||"[]");
           if(!questions.length)return response({error:"Paket soal kosong."},409,origin);
-          const roomMode=await env.DB.prepare("SELECT game_mode AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
           const startedIso=new Date().toISOString();
           // Masa aktif room diperpanjang setelah mulai; ini hanya masa simpan room,
           // bukan batas waktu pengerjaan siswa.
