@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 788" role="img" aria-label="Arena kastil dan lapangan rumput">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#48b8f5"/><stop offset="1" stop-color="#d7f4ff"/></linearGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#a9e85b"/><stop offset="1" stop-color="#4eaa42"/></linearGradient>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#f3e5c9"/><stop offset="1" stop-color="#b6a58b"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#e75d4f"/><stop offset="1" stop-color="#963b39"/></linearGradient>
+ <linearGradient id="path" x2="0" y2="1"><stop stop-color="#e8d3a7"/><stop offset="1" stop-color="#b99b70"/></linearGradient>
+ <pattern id="grassDots" width="48" height="38" patternUnits="userSpaceOnUse"><path d="M8 28l4-8m0 8l5-5M32 14l3-7m0 7l5-4" stroke="#d8f58b" stroke-width="2" opacity=".5"/></pattern>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#24452b" flood-opacity=".3"/></filter>
+</defs>
+<rect width="1400" height="788" fill="url(#sky)"/>
+<g fill="#fff" opacity=".9"><ellipse cx="170" cy="105" rx="90" ry="24"/><circle cx="120" cy="98" r="34"/><circle cx="164" cy="78" r="43"/><circle cx="210" cy="99" r="30"/><ellipse cx="1190" cy="118" rx="100" ry="25"/><circle cx="1135" cy="108" r="34"/><circle cx="1184" cy="88" r="42"/><circle cx="1230" cy="110" r="31"/></g>
+<path d="M0 285Q180 190 350 275T700 260T1050 270T1400 245V460H0Z" fill="#79c6e6"/>
+<g fill="#4a9b57"><circle cx="50" cy="330" r="112"/><circle cx="155" cy="310" r="115"/><circle cx="310" cy="325" r="86"/><circle cx="1100" cy="320" r="90"/><circle cx="1250" cy="320" r="120"/><circle cx="1370" cy="345" r="100"/></g>
+<g filter="url(#shadow)" stroke="#806e5c" stroke-width="9" stroke-linejoin="round">
+ <path d="M375 390V270h100v-75h100v75h250v-75h100v75h100v120Z" fill="url(#wall)"/>
+ <path d="M510 275V170h90v-62h200v62h90v105Z" fill="#e6d8bd"/>
+ <path d="M590 278V130h220v148Z" fill="#f2e7d2"/>
+ <path d="M400 275h80v-28h-80zM970 275h80v-28h-80zM500 195h110v-31H500zM790 195h110v-31H790zM575 130h250v-31H575z" fill="#c1b29a"/>
+ <path d="M640 390v-105a60 60 0 0 1 120 0v105Z" fill="#704936"/>
+ <path d="M670 390v-92a30 30 0 0 1 60 0v92Z" fill="#a9754c"/>
+</g>
+<g fill="url(#roof)" stroke="#793b36" stroke-width="7" stroke-linejoin="round">
+ <path d="M360 198l65-105 65 105Z"/><path d="M475 195l65-105 65 105Z"/><path d="M795 195l65-105 65 105Z"/><path d="M910 198l65-105 65 105Z"/><path d="M565 115l135-88 135 88Z"/>
+</g>
+<g fill="#f7e6bd" stroke="#8c7961" stroke-width="5"><path d="M405 286h42v72h-42zM980 286h42v72h-42zM530 208h42v65h-42zM830 208h42v65h-42z"/><path d="M680 185h40v65h-40z"/></g>
+<g stroke="#754a2d" stroke-width="9" fill="none"><path d="M0 410H1400M0 455H1400"/><path d="M45 390v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90m100-90v90"/></g>
+<g><path d="M0 440Q260 400 520 455T1000 445T1400 430V788H0Z" fill="url(#grass)"/><path d="M0 440Q260 400 520 455T1000 445T1400 430V788H0Z" fill="url(#grassDots)"/></g>
+<path d="M570 788Q650 650 640 485Q700 450 760 485Q750 650 830 788Z" fill="url(#path)" opacity=".95"/>
+<path d="M0 700Q280 610 500 690T950 680T1400 700" fill="none" stroke="#d4f18c" stroke-width="8" opacity=".45"/>
+<g fill="#327d3e"><ellipse cx="95" cy="535" rx="55" ry="24"/><ellipse cx="1280" cy="545" rx="70" ry="28"/><ellipse cx="250" cy="620" rx="42" ry="18"/><ellipse cx="1150" cy="650" rx="48" ry="20"/></g>
+<g fill="#fff3b0"><circle cx="75" cy="530" r="7"/><circle cx="110" cy="520" r="6"/><circle cx="1280" cy="535" r="7"/><circle cx="1310" cy="548" r="6"/><circle cx="260" cy="615" r="6"/></g>
+<g fill="#e75d62"><path d="M160 250v160h12V250Z"/><path d="M172 260l95 20-95 35Z"/><path d="M1225 250v160h12V250Z"/><path d="M1237 260l95 20-95 35Z"/></g>
+<g fill="#ffe68b"><path d="M210 270l10 20 22 3-16 15 4 22-20-11-20 11 4-22-16-15 22-3Z"/><path d="M1275 270l10 20 22 3-16 15 4 22-20-11-20 11 4-22-16-15 22-3Z"/></g>
+</svg>
