@@ -17,6 +17,7 @@ let refreshBusy = false;
 let refreshQueued = false;
 let answerBusy = false;
 let latestSnapshot = null;
+let lastRoomStatus = "";
 
 function showStatus(message, error = false) {
   statusBox.textContent = message;
@@ -157,6 +158,7 @@ function startTransport() {
 
 async function enterRoom(newSession) {
   session = newSession;
+  lastRoomStatus = "";
   setup.classList.add("hidden");
   roomPanel.classList.remove("hidden");
   gamePanel.classList.remove("hidden");
@@ -224,6 +226,7 @@ $("#leaveBtn").addEventListener("click", async () => {
   if (adapter) adapter.unmount();
   session = null;
   adapter = null;
+  lastRoomStatus = "";
   roomPanel.classList.add("hidden");
   gamePanel.classList.add("hidden");
   setup.classList.remove("hidden");
