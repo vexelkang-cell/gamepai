@@ -749,7 +749,12 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
         const existing=JSON.parse(sessionStorage.getItem(key)||"null");
         const incoming=data.cachedQuestions;
         const validIncoming=incoming.length===Number(data.questionCount||incoming.length)&&incoming.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2);
-        if(validIncoming)sessionStorage.setItem(key,JSON.stringify(incoming.map(q=>({index:Number(q.index),question:q.question,options:q.options}))));
+        if(validIncoming){
+          const safeIncoming=window.__vexelQuizCurrentGameMode==="attack"
+            ?incoming.map(q=>({index:Number(q.index),question:q.question,options:q.options}))
+            :incoming;
+          sessionStorage.setItem(key,JSON.stringify(safeIncoming));
+        }
       }catch(_){}
     }
     if(!room||room.status==="waiting"){panel.style.display="none";progress.style.display="none";siputBridge.hideGame();return;}
@@ -950,7 +955,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
           try{
             const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
             const expected=Number(lastLiveRoomData?.questionCount||0);
-            hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&!Object.prototype.hasOwnProperty.call(q,"correct"));
+            hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&(window.__vexelQuizCurrentGameMode!=="attack"||!Object.prototype.hasOwnProperty.call(q,"correct")));
           }catch(_){}
           if(window.__vexelQuizCurrentGameMode==="attack"&&!gameLaunchRequested)roomUrl+="&deferQuestionCache=1";
           else roomUrl+=hasQuestionCache?"&hasQuestionCache=1":"&includeQuestionCache=1";
