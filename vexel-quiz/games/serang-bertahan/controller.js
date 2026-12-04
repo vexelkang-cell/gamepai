@@ -52,12 +52,12 @@
         const result=await d.api("/quiz/power",{method:"POST",auth:true,timeoutMs:12000,body:JSON.stringify({code:session.code,powerType,milestone,targetId,gameScore:localScore})});
         if(!result?.success)throw new Error("Server belum mengonfirmasi penggunaan kekuatan.");
         if(!d.restoreQuestion())await d.refreshRoom();
-        refresh();
+        refresh(true);
         return result;
       }catch(error){d.showError(error);await d.refreshRoom();return null;}
       finally{powerSubmitting=false;}
     }
-    function stop(){clearTimeout(refreshTimer);refreshTimer=null;refreshQueued=false;}
+    function stop(){clearTimeout(refreshTimer);refreshTimer=null;refreshQueued=false;refreshQueuedEventsOnly=true;}
     return {scheduleRefresh,refresh,sendPower,stop};
   }
   global.VexelAttackController={createAttackController};
