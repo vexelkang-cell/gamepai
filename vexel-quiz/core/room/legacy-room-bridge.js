@@ -131,7 +131,14 @@ export function createLegacyRoomBridge(options = {}) {
       if (!Array.isArray(data.questions)) return snapshot;
       return Object.freeze({
         ...snapshot,
-        questions: Object.freeze(toPublicQuestions(data.questions).map(q => Object.freeze({ ...q })))
+        questions: Object.freeze(toPublicQuestions(data.questions).map(q => Object.freeze({ ...q }))),
+        myProgress: Number(data.myProgress || 0),
+        questionCount: Number(data.questionCount || 0),
+        myCompleted: Boolean(data.myCompleted),
+        myScore: Number(data.myScore || 0),
+        answerCount: Number(data.answerCount || 0),
+        studentCount: Number(data.studentCount || 0),
+        viewerRole: String(data.viewerRole || safeSession.role)
       });
     },
 
