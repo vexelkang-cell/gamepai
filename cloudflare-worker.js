@@ -1977,7 +1977,7 @@ export default {
           if(!member)return response({error:"Sesi room tidak valid."},401,origin);
           if(member.gameMode!=="attack")return response({error:"Konfirmasi cache hanya untuk mode Serang dan Bertahan."},409,origin);
           if(!["waiting","started"].includes(member.status))return response({error:"Room sudah selesai; kesiapan aset tidak dapat diperbarui."},409,origin);
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_asset_ready (room_code TEXT NOT NULL, player_id TEXT NOT NULL, asset_version TEXT NOT NULL, ready_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
+
           const readyAt=new Date().toISOString();
           await env.DB.prepare("INSERT INTO quiz_attack_asset_ready(room_code,player_id,asset_version,ready_at) VALUES(?,?,?,?) ON CONFLICT(room_code,player_id) DO UPDATE SET asset_version=excluded.asset_version,ready_at=excluded.ready_at").bind(code,member.id,assetVersion,readyAt).run();
           await notifyQuizRoom(env,code,"assets_ready",{type:"ASSETS_READY",playerId:member.id,assetVersion,readyAt});
