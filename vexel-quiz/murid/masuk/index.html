@@ -710,7 +710,6 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     else $("attackHint").textContent="⚠ "+attackAssetsError;
     $("attackPlayerCount").textContent=players.length+"/5";
     const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"&&attackState.canUseWhenReady?"block":"none";
-    const questionPanel=$("liveQuizQuestions");if(questionPanel)questionPanel.style.display=attackState.canUseWhenReady?"none":"";
     $("attackHit").disabled=!attackState.canUse||players.length<2;
     $("attackGuard").disabled=!attackState.canUse;
     $("attackHit").classList.toggle("is-aiming",!!attackState.aiming);
