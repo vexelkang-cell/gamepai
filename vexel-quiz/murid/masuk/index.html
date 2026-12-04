@@ -89,7 +89,7 @@ body.quiz-playing #liveQuizResult{
 
 }
 
-\n.attack-instruction{padding:18px 16px;border:1px solid #5479b8;border-radius:15px;background:radial-gradient(circle at 100% 0,#7655d633,transparent 48%),linear-gradient(145deg,#172b4a,#111a2e);color:#eaf2ff;text-align:left;box-shadow:0 8px 22px #0003}.attack-instruction-title{margin-bottom:14px;color:#9bcaff;font-size:14px;font-weight:950;letter-spacing:1px}.attack-instruction p{margin:12px 0;padding:12px;border-radius:11px;background:#ffffff0a;border:1px solid #ffffff16;font-size:13px;line-height:1.65}.attack-instruction p strong{color:#fff;font-size:12px}.attack-instruction small{display:block;margin-top:13px;color:#aebfda;font-size:11px;line-height:1.6}\n/* Klimaks hanya muncul setelah server mengonfirmasi seluruh jawaban tersimpan. */
+\n/* Klimaks hanya muncul setelah server mengonfirmasi seluruh jawaban tersimpan. */
 .quiz-finish-celebration{position:relative;overflow:hidden;text-align:center;padding:28px 18px!important;border:1px solid #e9bd58!important;border-radius:20px!important;background:radial-gradient(circle at 50% 0%,#5a431b 0%,#18243b 58%,#101a2c 100%)!important;box-shadow:0 0 35px #f5c45133,inset 0 0 25px #f5c45118!important;animation:finishCardIn .65s cubic-bezier(.2,.9,.2,1) both}
 .quiz-finish-celebration .finish-trophy{display:block;font-size:66px;line-height:1.2;filter:drop-shadow(0 5px 12px #ffc94a88);animation:finishTrophyPop .8s .15s cubic-bezier(.2,1.5,.4,1) both}
 .quiz-finish-celebration h2{margin:12px 0 8px;color:#ffe49a;font-size:clamp(22px,6vw,30px);font-weight:1000;letter-spacing:.04em}
@@ -152,19 +152,8 @@ body.quiz-playing .option.answer-wrong::after{
 .fullscreen-gate-card p{font-size:13px;line-height:1.7;color:#b9c9e3;margin:0 0 22px}
 #activateFullscreen{width:100%;min-height:54px;font-size:15px}
 .fullscreen-gate-note{font-size:10px!important;color:#8295b4!important;margin:13px 0 0!important}
-/* MODE SERANG & BERTAHAN — arena mengikuti prototype */
-.attack-stage{display:none;margin:0 0 10px;padding:10px;border:1px solid #40536b;border-radius:16px;background:#284b35;color:#fff;overflow:hidden;box-shadow:0 10px 30px #0005}
-.attack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;margin-bottom:7px;font-size:11px;font-weight:900}
-.attack-head small{color:#d9e8d4;font-size:10px}.attack-head-right{display:flex;align-items:flex-end;flex-direction:column;gap:3px;text-align:right}.attack-head-right strong{color:#ffe477;font-size:13px;font-weight:1000;white-space:nowrap;text-shadow:0 1px 5px #0008}
-.attack-board{position:relative;width:100%;height:clamp(250px,42vh,520px);margin:auto;border:1px solid #ffffff55;border-radius:12px;overflow:hidden;background:#78b94f;touch-action:none}
-.attack-canvas{display:block;width:100%;height:100%;touch-action:none}
-.attack-gesture-hint{text-align:center;margin-top:6px;color:#e1f0dc;font-size:9px}
-.attack-power-panel{display:none}
-.attack-events{margin-top:8px;color:#c9d8ed;font-size:10px;line-height:1.6;min-height:16px}
-.attack-toast{padding:8px 10px;border-radius:9px;background:#3a1b22;color:#ffd3d3;font-size:11px;font-weight:900;animation:attackPop .45s ease-out}
-.attack-toast.blocked{background:#16364b;color:#bceeff}
-@keyframes attackPop{from{transform:scale(.88);opacity:.3}to{transform:scale(1);opacity:1}}
 </style>
+<link rel="stylesheet" href="/vexel-quiz/games/serang-bertahan/style.css">
 </head>
 <body data-join-only="true">
 
@@ -222,7 +211,8 @@ body.quiz-playing .option.answer-wrong::after{
  <div id="attackArena" class="attack-stage" style="display:none"></div><div id="raceTrack" class="race-stage" style="display:none"></div><div id="liveQuizQuestions" class="quiz-editor"></div><div id="liveQuizResult" class="message"></div>
  <button class="btn full" id="submitLiveAnswers" type="button">KUMPULKAN JAWABAN</button>
 </div>
-<div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><div id="liveQuizProgressList" class="room-list"></div></div>
+<div id="attackActionsMount" class="attack-actions-mount" style="display:none"></div>
+ <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><div id="liveQuizProgressList" class="room-list"></div></div>
 
 <div id="quizEditor" class="quiz-editor" style="display:none">
  <div class="heading"><div><div class="eyebrow">EDITOR KUIS • HOST</div><h2>📝 Susun Soal</h2></div><span class="status">BANK BERSAMA</span></div>
@@ -242,8 +232,11 @@ body.quiz-playing .option.answer-wrong::after{
 <div class="foot">VEXEL QUIZ • Maksimal 6 orang dalam satu room</div>
 </div>
 <script>var lastLiveRoomData = null;</script>
+<script src="/vexel-quiz/games/serang-bertahan/asset-cache.js"></script>
 <script type="module">
 import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
+import "/vexel-quiz/games/serang-bertahan/game.js";
+import "/vexel-quiz/games/serang-bertahan/controller.js";
 (() => {
   const API = "https://vexel-games-uploader.vexelkang.workers.dev";
   // Sesi room disimpan per-tab agar dua akun/pemain dapat memakai perangkat yang sama di tab berbeda.
@@ -316,8 +309,13 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
           const data=JSON.parse(event.data);
           if(data.type!=="room_update"||!session||liveQuizSubmitting)return;
           const eventName=String(data.event||"");
-          if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed"].includes(eventName)){
+          if(window.__vexelQuizCurrentGameMode==="attack"&&data.eventData?.type==="ATTACK"&&attackState){
+            const direct=data.eventData;
+            queueAttackEvent({...direct,actorName:attackState.players?.find(p=>String(p.id)===String(direct.actorId))?.name||"Pemain",targetName:attackState.players?.find(p=>String(p.id)===String(direct.targetId))?.name||"Pemain",scoreAlreadyApplied:false});
+            scheduleAttackArenaRefresh(180,true);
+          }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed","assets_ready"].includes(eventName)){
             scheduleAttackArenaRefresh(260,eventName==="power_action");
+            if(eventName==="assets_ready")scheduleRoomRefresh(220);
           }else{
             scheduleRoomRefresh();
           }
@@ -573,134 +571,53 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       renderQuizFinish(result.examScore,"Nilai telah diverifikasi dan disimpan server",result.gameScore,true);
     }catch(error){button.disabled=false;button.textContent="COBA KIRIM LAGI";$("liveQuizResult").textContent=error.message;$("liveQuizResult").className="message show error";}
   }
-  let lastAttackEventId="",lastAttackEventAt="",attackZoom=1,attackPanX=0,attackPanY=0,attackState=null,attackAnimation=null,attackAnimationFrame=0,attackEventQueue=[];
-  const ATTACK_SIZE=1400;
-  function attackPoints(players){return players.map((p,i)=>{const a=-Math.PI/2+i*Math.PI*2/Math.max(1,players.length);return{x:700+Math.cos(a)*340,y:700+Math.sin(a)*340};});}
-  function drawAttackArena(){
-    const canvas=$("attackField");if(!canvas||!attackState)return;
-    const ctx=canvas.getContext("2d"),r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);if(!r.width||!r.height)return;
-    if(canvas.width!==Math.round(r.width*dpr)||canvas.height!==Math.round(r.height*dpr)){canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);}
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);ctx.fillStyle="#28543b";ctx.fillRect(0,0,r.width,r.height);
-    const fit=Math.min(r.width/ATTACK_SIZE,r.height/ATTACK_SIZE),sc=fit*attackZoom,ox=(r.width-ATTACK_SIZE*sc)/2+attackPanX,oy=(r.height-ATTACK_SIZE*sc)/2+attackPanY;
-    ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);ctx.fillStyle="#78b94f";ctx.fillRect(0,0,1400,1400);
-    for(let y=0;y<1400;y+=70)for(let x=0;x<1400;x+=70){ctx.fillStyle=((x/70+y/70)%2)?"#ffffff08":"#16451b08";ctx.fillRect(x,y,70,70);}
-    for(let i=0;i<190;i++){let x=(i*197+83)%1400,y=(i*311+47)%1400;ctx.strokeStyle="#e2f5a02c";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y-10);ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke();}
-    ctx.strokeStyle="#f4f3d7";ctx.lineWidth=12;ctx.strokeRect(35,35,1330,1330);ctx.setLineDash([15,14]);ctx.lineWidth=4;ctx.strokeStyle="#eff7dc99";ctx.beginPath();ctx.arc(700,700,405,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-    ctx.beginPath();ctx.arc(700,700,125,0,Math.PI*2);ctx.fillStyle="#a9d96a55";ctx.fill();ctx.strokeStyle="#f3f6d4aa";ctx.lineWidth=4;ctx.stroke();
-    const pts=attackPoints(attackState.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
-    pts.forEach((p,i)=>{const player=attackState.players[i],me=player.id===attackState.viewerId,shield=Number(attackState.shields.find(x=>x.playerId===player.id)?.shields||0);
-      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-700,p.x-700)+Math.PI/2);ctx.fillStyle="#16351f55";ctx.beginPath();ctx.ellipse(0,20,37,13,0,0,Math.PI*2);ctx.fill();
-      ctx.beginPath();ctx.roundRect(-19,-5,38,43,13);ctx.fillStyle=cols[i%cols.length];ctx.fill();ctx.strokeStyle=me?"#fff36b":"#fff";ctx.lineWidth=me?5:2;ctx.stroke();
-      ctx.beginPath();ctx.arc(0,-13,17,0,Math.PI*2);ctx.fillStyle="#f5c99d";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#26364b";ctx.beginPath();ctx.arc(0,-17,15,Math.PI,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),0,15);if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,4,34,0,Math.PI*2);ctx.stroke();}ctx.restore();
-      const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
-      ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
-      ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
-    });
-    if(attackAnimation){
-      const elapsed=performance.now()-attackAnimation.startedAt,progress=Math.min(1,elapsed/720),from=attackAnimation.from,to=attackAnimation.to;
-      if(from&&to){
-        const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress-Math.sin(progress*Math.PI)*105;
-        ctx.save();ctx.globalAlpha=1-progress*.55;ctx.strokeStyle=attackAnimation.blocked?"#7ce7ff":"#fff06a";ctx.lineWidth=13;ctx.lineCap="round";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(x,y);ctx.stroke();
-        ctx.fillStyle=attackAnimation.blocked?"#8eeaff":"#fff18a";ctx.beginPath();ctx.arc(x,y,13+Math.sin(progress*Math.PI)*9,0,Math.PI*2);ctx.fill();
-        if(progress>.72){const burst=(progress-.72)/.28;for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.globalAlpha=(1-burst)*.9;ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*58,to.y+Math.sin(a)*burst*58,5*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
-        ctx.restore();
-      }
-    }
-    ctx.restore();ctx.fillStyle="#ffffffd9";ctx.font="bold 11px system-ui";ctx.textAlign="left";ctx.fillText(Math.round(attackZoom*100)+"%",10,r.height-10);
+  let lastAttackEventId="",lastAttackEventAt="",attackState=null,attackAnimation=null,attackAnimationFrame=0,attackEventQueue=[],attackView={zoom:1,panX:0,panY:0};
+  let attackAssets=null,attackAssetsLoading=null,attackAssetsError="",attackAssetsAcknowledged=false,attackAssetsAckRoomCode="";
+  function prepareAttackAssets(){
+    if(attackAssets&&attackAssetsAcknowledged&&attackAssetsAckRoomCode===String(session?.code||""))return Promise.resolve(attackAssets);
+    if(attackAssetsLoading)return attackAssetsLoading;
+    if(!window.VexelAttackAssets)return Promise.reject(new Error("Modul cache aset tidak tersedia."));
+    attackAssetsLoading=window.VexelAttackAssets.ensure().then(async assets=>{
+      if(!session?.code||!session?.token)throw new Error("Sesi room belum siap untuk mengonfirmasi cache aset.");
+      await api("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code:session.code,assetVersion:window.VexelAttackAssets.cacheName})});
+      attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsAckRoomCode=String(session.code);attackAssetsError="";
+      if(attackState){attackState.canUse=!!attackState.canUseWhenReady;$("attackHit").disabled=!attackState.canUse||attackState.players.length<2;$("attackGuard").disabled=!attackState.canUse;}
+      const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat dan dikonfirmasi server.";
+      drawAttackArena();scheduleRoomRefresh(180);return assets;
+    }).catch(error=>{
+      attackAssetsError=error.message||"Aset game gagal dimuat atau konfirmasi server gagal.";
+      attackAssetsAcknowledged=false;
+      const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Coba muat ulang room.";
+      throw error;
+    }).finally(()=>{attackAssetsLoading=null;});
+    return attackAssetsLoading;
   }
-  function attachAttackArenaGestures(board){
-    const active=new Map();let drag=null,pinch=null,moved=false;
-    const clampPan=()=>{
-      const r=board.getBoundingClientRect(),fit=Math.min(r.width/ATTACK_SIZE,r.height/ATTACK_SIZE),extra=Math.max(0,ATTACK_SIZE*fit*attackZoom-r.width)/2,extraY=Math.max(0,ATTACK_SIZE*fit*attackZoom-r.height)/2;
-      if(attackZoom<=1.001){attackPanX=0;attackPanY=0;}
-      else{attackPanX=Math.max(-extra,Math.min(extra,attackPanX));attackPanY=Math.max(-extraY,Math.min(extraY,attackPanY));}
-    };
-    const zoomAt=(factor,x,y)=>{
-      const r=board.getBoundingClientRect(),fit=Math.min(r.width/ATTACK_SIZE,r.height/ATTACK_SIZE),old=fit*attackZoom,worldX=(x-(r.width-ATTACK_SIZE*old)/2-attackPanX)/old,worldY=(y-(r.height-ATTACK_SIZE*old)/2-attackPanY)/old;
-      attackZoom=Math.max(1,Math.min(2.2,attackZoom*factor));const next=fit*attackZoom;
-      attackPanX=x-(r.width-ATTACK_SIZE*next)/2-worldX*next;attackPanY=y-(r.height-ATTACK_SIZE*next)/2-worldY*next;
-      clampPan();drawAttackArena();
-    };
-    board.addEventListener("pointerdown",ev=>{
-      board.setPointerCapture(ev.pointerId);active.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-      if(active.size===1){drag={x:ev.clientX,y:ev.clientY,px:attackPanX,py:attackPanY};moved=false;}
-      else if(active.size===2){const p=[...active.values()];pinch={dist:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};drag=null;}
-    });
-    board.addEventListener("pointermove",ev=>{
-      if(!active.has(ev.pointerId))return;active.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-      if(active.size===2&&pinch){const p=[...active.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),r=board.getBoundingClientRect();zoomAt(dist/Math.max(1,pinch.dist),(p[0].x+p[1].x)/2-r.left,(p[0].y+p[1].y)/2-r.top);pinch={dist};moved=true;}
-      else if(active.size===1&&drag&&attackZoom>1.001){const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;if(moved){attackPanX=drag.px+dx;attackPanY=drag.py+dy;clampPan();drawAttackArena();}}
-    });
-    const finish=ev=>{
-      active.delete(ev.pointerId);if(active.size<2)pinch=null;
-      if(active.size===1){const p=[...active.values()][0];drag={x:p.x,y:p.y,px:attackPanX,py:attackPanY};}else drag=null;
-      if(active.size===0){const wasClick=!moved;drag=null;moved=false;if(wasClick&&attackState?.canUse){
-        const r=board.getBoundingClientRect(),fit=Math.min(r.width/ATTACK_SIZE,r.height/ATTACK_SIZE),sc=fit*attackZoom,ox=(r.width-ATTACK_SIZE*sc)/2+attackPanX,oy=(r.height-ATTACK_SIZE*sc)/2+attackPanY,x=(ev.clientX-r.left-ox)/sc,y=(ev.clientY-r.top-oy)/sc;
-        const pts=attackPoints(attackState.players);let best=-1,dist=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;best=i;}});if(best>=0&&dist<115){const id=attackState.players[best].id;sendAttackPower(id===attackState.viewerId?"defend":"attack",attackState.milestone,id===attackState.viewerId?"":id);}
-      }}
-    };
-    board.addEventListener("pointerup",finish);board.addEventListener("pointercancel",finish);
-    board.addEventListener("wheel",ev=>{ev.preventDefault();const r=board.getBoundingClientRect();zoomAt(ev.deltaY<0?1.12:.89,ev.clientX-r.left,ev.clientY-r.top);},{passive:false});
-    clampPan();
-  }
-  let attackPowerSubmitting=false;
+  const attackGame=window.VexelAttackGame.createAttackGame({
+    $:id=>$(id),getState:()=>attackState,getView:()=>({...attackView}),setView:view=>{attackView=view;},
+    getAnimation:()=>attackAnimation,getAssets:()=>attackAssets,onAction:(type,milestone,targetId)=>sendAttackPower(type,milestone,targetId)
+  });
+  const attackController=window.VexelAttackController.createAttackController({
+    getSession:()=>session,getMode:()=>window.__vexelQuizCurrentGameMode,getState:()=>attackState,
+    getLastEventAt:()=>lastAttackEventAt,getLastEventId:()=>lastAttackEventId,
+    api,queueEvent:event=>queueAttackEvent(event),draw:()=>drawAttackArena(),renderArena:data=>renderAttackArena(data),
+    saveSession,showHome,restoreQuestion:()=>restoreQuestionAfterPower(),refreshRoom:()=>refreshCurrentRoom(),
+    getLocalScore:code=>getLocalGameScore(code,0).score,
+    showSubmitting:()=>{$("liveQuizQuestions").innerHTML='<div class="attack-instruction"><div class="attack-instruction-title">⏳ AKSI SEDANG DIKIRIM</div><p>Permintaanmu sedang diproses. Tunggu sebentar...</p></div>';$("liveQuizResult").textContent="";$("liveQuizResult").className="message";},
+    showError:error=>{$("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";}
+  });
+  function attackPoints(players){return attackGame.points(players);}
+  function drawAttackArena(){attackGame.draw();}
+  function attachAttackArenaGestures(board){attackGame.attachGestures(board);}
   function restoreQuestionAfterPower(){
     const index=Number(lastLiveRoomData?.myProgress||0),total=Number(lastLiveRoomData?.questionCount||0);
-    try{
-      const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
+    try{const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
       if(Array.isArray(cached)&&cached[index]){$("liveQuizQuestions").dataset.questionKey="";renderLiveQuestion(cached[index],index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";return true;}
     }catch(_){}
     return false;
   }
-  async function sendAttackPower(powerType,milestone,targetId=""){
-    if(attackPowerSubmitting||!attackState?.canUse)return;
-    attackPowerSubmitting=true;
-    attackState.canUse=false;
-    $("liveQuizQuestions").innerHTML='<div class="attack-instruction"><div class="attack-instruction-title">⏳ AKSI SEDANG DIKIRIM</div><p>Permintaanmu sedang diproses. Tunggu sebentar...</p></div>';
-    $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
-    const localScore=getLocalGameScore(session.code,0).score;
-    try{
-      await api("/quiz/power",{method:"POST",auth:true,timeoutMs:12000,body:JSON.stringify({code:session.code,powerType,milestone,targetId,gameScore:localScore})});
-      if(!restoreQuestionAfterPower())await refreshCurrentRoom();
-      // Arena diperbarui terpisah; tidak menahan kemunculan soal berikutnya.
-      refreshAttackArena();
-    }catch(error){
-      $("liveQuizResult").textContent=error.message||"Kekuatan gagal digunakan.";$("liveQuizResult").className="message show error";
-      await refreshCurrentRoom();
-    }finally{attackPowerSubmitting=false;}
-  }
-  let attackArenaRefreshPromise=null,attackArenaRefreshTimer=null,attackArenaRefreshQueued=false;
-  function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){
-    if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
-    clearTimeout(attackArenaRefreshTimer);
-    attackArenaRefreshTimer=setTimeout(()=>refreshAttackArena(eventsOnly),delay);
-  }
-  async function refreshAttackArena(eventsOnly=false){
-    if(!session||window.__vexelQuizCurrentGameMode!=="attack")return;
-    if(attackArenaRefreshPromise){attackArenaRefreshQueued=true;return attackArenaRefreshPromise;}
-    attackArenaRefreshPromise=(async()=>{
-      try{
-        let data;
-        if(eventsOnly&&lastAttackEventAt){
-          data=await api("/quiz/arena?code="+encodeURIComponent(session.code)+"&eventsOnly=1&since="+encodeURIComponent(lastAttackEventAt)+"&eventId="+encodeURIComponent(lastAttackEventId),{auth:true});
-          if(data.eventsOnly){
-            if(attackState){attackState.shields=data.shields||attackState.shields;attackState.myChoices=data.myChoices||attackState.myChoices;}
-            (data.events||[]).forEach(event=>queueAttackEvent({...event,scoreAlreadyApplied:false}));drawAttackArena();return;
-          }
-        }
-        data=await api("/quiz/arena?code="+encodeURIComponent(session.code),{auth:true});
-        if(data.room?.gameMode==="attack")renderAttackArena(data);
-      }catch(error){
-        if(/sesi room tidak valid|room tidak ditemukan/i.test(error.message)){saveSession(null);showHome();}
-      }
-    })();
-    try{return await attackArenaRefreshPromise;}
-    finally{
-      attackArenaRefreshPromise=null;
-      if(attackArenaRefreshQueued){attackArenaRefreshQueued=false;scheduleAttackArenaRefresh(100);}
-    }
-  }
+  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;return attackController.sendPower(powerType,milestone,targetId);}
+  function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){attackController.scheduleRefresh(delay,eventsOnly);}
+  function refreshAttackArena(eventsOnly=false){return attackController.refresh(eventsOnly);}
   function queueAttackEvent(event){
     if(!event?.id||event.id===lastAttackEventId)return;
     lastAttackEventId=event.id;lastAttackEventAt=String(event.createdAt||lastAttackEventAt);
@@ -713,25 +630,60 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     if(!event||!attackState)return;
     const players=attackState.players||[],blocked=event.eventType==="blocked";
     const fromIndex=players.findIndex(p=>p.id===event.actorId),toIndex=players.findIndex(p=>p.id===event.targetId),points=attackPoints(players);
-    if(!blocked&&toIndex>=0){if(String(event.targetId)===String(attackState.viewerId)){const local=applyLocalGameHit(session.code,event.id,Number(players[toIndex].score||0),!!event.scoreAlreadyApplied);players[toIndex].score=local.score;}else if(!event.scoreAlreadyApplied){players[toIndex].score=Math.max(0,Number(players[toIndex].score||0)-10);}}
-    attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,blocked,startedAt:performance.now()};
-    $("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(blocked?" • Perisai menyerap serangan":" • Nilai -10 poin, terpental!")+'</div>';
+    if(toIndex>=0){players[toIndex].hp=Math.max(0,Math.min(500,Number(event.targetHp??players[toIndex].hp??500)));players[toIndex].koUntil=event.targetKoUntil||null;}
+    const ko=event.eventType==="ko";
+    attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,actorId:event.actorId,blocked,startedAt:performance.now()};
+    $("attackEventLine").innerHTML='<div class="attack-toast '+(blocked?"blocked":"")+'">'+(blocked?"🛡️ BOM TERHALANG! ":ko?"💫 PEMAIN KO! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(blocked?" • Perisai menyerap serangan":ko?" • HP habis, kembali dalam 3,5 detik":" • HP berkurang 20")+'</div>';
     const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<720)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
     attackAnimationFrame=requestAnimationFrame(animate);
   }
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
-    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";attackState=null;lastAttackEventId="";return;}
+    if(room?.gameMode==="attack"&&!attackAssets)prepareAttackAssets().catch(()=>{});
+    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";box.dataset.playersKey="";const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display="none";attackState=null;lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;return;}
     $("raceTrack").style.display="none";box.style.display="block";
     const players=(data.players||[]).filter(p=>p.role==="player"),shields=data.attack?.shields||[],key=players.map(p=>p.id).join("|");
-    if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackZoom=1;attackPanX=0;attackPanY=0;
-      box.innerHTML='<div class="attack-head"><span>⚔️ VEXEL QUIZ ARENA</span><div class="attack-head-right"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
-      attachAttackArenaGestures($("attackBoard"));if(typeof ResizeObserver!=="undefined")new ResizeObserver(drawAttackArena).observe($("attackBoard"));
+    if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackGame.resetView();
+      box.innerHTML='<div class="attack-hud"><div class="attack-player-count"><span>👥</span><strong id="attackPlayerCount">0/5</strong><small>PEMAIN</small></div><div class="attack-title">⚔️ Serang dan Bertahan</div><div class="attack-clock"><span>⏱</span><strong>BERMAIN</strong><button type="button" aria-label="Pengaturan" id="attackSettings">⚙</button></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas><div class="attack-roster" id="attackRoster"></div><div class="attack-zoom-controls"><button type="button" id="attackZoomIn" aria-label="Perbesar">+</button><button type="button" id="attackZoomOut" aria-label="Perkecil">−</button><button type="button" id="attackZoomFocus" aria-label="Fokus ke saya">Aku</button></div></div><div class="attack-status-row"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
+      attachAttackArenaGestures($("attackBoard"));
+       ["attackZoomIn","attackZoomOut","attackZoomFocus","attackSettings"].forEach(id=>["pointerdown","pointerup","pointercancel"].forEach(type=>$(id).addEventListener(type,event=>event.stopPropagation())));
+       $("attackZoomIn").addEventListener("click",()=>attackGame.zoomIn());
+       $("attackZoomOut").addEventListener("click",()=>attackGame.zoomOut());
+       $("attackZoomFocus").addEventListener("click",()=>attackGame.focusViewer());
+       const actionMount=$("attackActionsMount");
+       if(actionMount&&!actionMount.dataset.ready){
+         actionMount.innerHTML='<div class="attack-actions"><button type="button" class="attack-action attack-action-hit" id="attackHit">⚔️<b>Serang</b><small>Pilih target lawan</small></button><button type="button" class="attack-action attack-action-guard" id="attackGuard">🛡️<b>Bertahan</b><small>Aktifkan perisai</small></button></div>';
+         $("attackHit").addEventListener("click",()=>{if(!attackState?.canUse)return;attackState.aiming=!attackState.aiming;$("attackHit").classList.toggle("is-aiming",attackState.aiming);$("attackHit").querySelector("small").textContent=attackState.aiming?"Ketuk lawan di arena":"Pilih target lawan";$("attackHint").textContent=attackState.aiming?"🎯 PILIH PEMAIN LAWAN DI ARENA":"Tekan SERANG lalu pilih lawan, atau BERTAHAN.";drawAttackArena();});
+         actionMount.dataset.ready="true";
+       }
+       if(actionMount&&!actionMount.dataset.guardBound){$("attackGuard").addEventListener("click",()=>{if(!attackState?.canUse)return;sendAttackPower("defend",attackState.milestone,String(attackState.viewerId||""));});actionMount.dataset.guardBound="true";}
+      $("attackSettings").addEventListener("click",()=>attackGame.resetView());
+      if(typeof ResizeObserver!=="undefined")new ResizeObserver(drawAttackArena).observe($("attackBoard"));
     }
     const progress=Number(data.myProgress||0),total=Math.max(1,Number(data.questionCount||0)),milestone=Math.floor(progress*10/total),choices=data.attack?.myChoices||[],used=choices.some(x=>Number(x.milestone)===milestone),lastPower=Boolean(data.myCompleted&&milestone===10&&!used);
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
+    const wasAiming=!!attackState?.aiming;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
-    attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse,latest};
+    attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse:canUse&&!!attackAssets,canUseWhenReady:canUse,aiming:canUse&&wasAiming,latest};
+    if(!attackAssets&&!attackAssetsError)$("attackHint").textContent="⬇ Menyiapkan aset permainan ke cache HP...";
+    else if(attackAssets)$("attackHint").textContent="✓ Aset permainan siap di HP ini.";
+    else $("attackHint").textContent="⚠ "+attackAssetsError;
+    $("attackPlayerCount").textContent=players.length+"/5";
+    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"?"block":"none";
+    $("attackHit").disabled=!attackState.canUse||players.length<2;
+    $("attackGuard").disabled=!attackState.canUse;
+    $("attackHit").classList.toggle("is-aiming",!!attackState.aiming);
+    $("attackHit").querySelector("small").textContent=attackState.aiming?"Ketuk lawan di arena":"Pilih target lawan";
+    const roster=$("attackRoster");roster.innerHTML="";
+    const rosterColors=["#35c84a","#1b9be8","#9b5be8","#f28b20","#e94b92"];
+    players.slice(0,5).forEach((p,i)=>{
+      const row=document.createElement("div");row.className="attack-roster-player"+(String(p.id)===String(data.viewerPlayerId)?" is-me":"");
+      const avatar=document.createElement("span");avatar.className="attack-roster-avatar";avatar.textContent=["🧑🏻‍⚔️","👦🏻","👧🏻","🧑🏽","👩🏻‍🦰"][i];
+      const info=document.createElement("span");info.className="attack-roster-info";
+      const name=document.createElement("b");name.textContent=p.name||("Pemain "+(i+1));
+      const hp=document.createElement("span");hp.className="attack-hp";const fill=document.createElement("i");fill.style.width=Math.max(0,Math.min(100,Number(p.hp??500)/5))+"%";fill.style.background=Number(p.hp??500)<=100?"#e94b4b":rosterColors[i];hp.append(fill);
+      info.append(name,hp);row.append(avatar,info);roster.append(row);
+    });
     const myPlayer=players.find(p=>String(p.id)===String(data.viewerPlayerId));
     const localScore=getLocalGameScore(session.code,Number(myPlayer?.score||0));
     if(myPlayer)myPlayer.score=localScore.score;
@@ -742,7 +694,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       if(isAfter)queueAttackEvent({...event,scoreAlreadyApplied:true});
     });}
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
-    $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
+    if(attackState.canUse){$("attackHint").textContent=attackState.aiming?"🎯 PILIH PEMAIN LAWAN DI ARENA":"⚡ KESEMPATAN "+milestone+"/10 SIAP — tekan SERANG lalu pilih lawan, atau BERTAHAN.";}else if(canUse&&!attackAssets){$("attackHint").textContent="⬇ Menyiapkan aset lokal sebelum kemampuan digunakan...";}else if(milestone>0&&used&&milestone<10){$("attackHint").textContent="Kesempatan "+milestone+"/10 sudah digunakan. Lanjutkan soal hingga "+((milestone+1)*10)+"% untuk membuka lagi.";}else if(milestone===10&&used){$("attackHint").textContent="Semua kesempatan kekuatan sudah digunakan.";}else{$("attackHint").textContent="Selesaikan "+Math.max(0,Math.ceil((milestone+1)*total/10)-progress)+" soal lagi untuk membuka kekuatan "+Math.min(100,(milestone+1)*10)+"%.";}
     if(!latest&&!attackEventQueue.length)$("attackEventLine").textContent="Pemain berada di arena.";
     drawAttackArena();
   }
@@ -795,8 +747,11 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
       return;
     }
-    if(room.gameMode==="attack"&&attackState?.canUse){
-      $("liveQuizQuestions").innerHTML='<div class="attack-instruction"><div class="attack-instruction-title">⚔️ KEKUATAN AKTIF</div><p><strong>💣 CARA MENYERANG</strong><br>Ketuk kartu pemain lain di arena untuk mengirim bom.</p><p><strong>🛡️ CARA BERTAHAN</strong><br>Ketuk kartu pemainmu sendiri untuk mengaktifkan perisai.</p><small>Pilih salah satu aksi langsung pada arena. Soal akan muncul kembali setelah aksi selesai.</small></div>';
+    if(room.gameMode==="attack"&&attackState?.canUseWhenReady){
+      const assetsReady=!!attackState.canUse;
+      $("liveQuizQuestions").innerHTML=assetsReady
+        ?'<div class="attack-instruction"><div class="attack-instruction-title">⚔️ KESEMPATAN KEKUATAN TERBUKA</div><p><strong>💣 SERANG</strong><br>Tekan tombol SERANG di bawah soal, lalu pilih lawan di arena.</p><p><strong>🛡️ BERTAHAN</strong><br>Tekan tombol BERTAHAN untuk memasang perisai.</p><small>Soal berikutnya terbuka setelah kesempatan ini digunakan.</small></div>'
+        :'<div class="attack-instruction"><div class="attack-instruction-title">⏳ MENYIAPKAN KEKUATAN</div><p>Aset arena sedang dimuat ulang di perangkat ini. Tunggu sampai tombol Serang dan Bertahan aktif.</p><small>Jangan lanjutkan soal sebelum proses ini selesai.</small></div>';
       $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
       return;
     }
@@ -915,6 +870,7 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
   function renderRoom(data){
     const r=data.room,players=data.players||[];
     window.__vexelQuizCurrentGameMode=r.gameMode||"";
+    if(r.gameMode==="attack")prepareAttackAssets().catch(()=>{});
     $("lobbyTitle").textContent=r.roomName;
     $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+Math.max(0,players.length-1)+"/40)";
     const started=r.status!=="waiting";
@@ -926,7 +882,14 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     $("startedNotice").style.display=started?"block":"none";
     $("startRoom").style.display=session.role==="host"&&!started?"block":"none";
     $("quizEditor").style.display=session.role==="host"&&!started?"block":"none";
-    $("startRoom").disabled=players.length<1;
+    const readinessRows=Array.isArray(data.attack?.assetReady)?data.attack.assetReady:[];
+    const readyPlayerIds=new Set(readinessRows.filter(row=>row.assetVersion==="vexel-attack-assets-v1").map(row=>String(row.playerId)));
+    const attackAssetsAllReady=r.gameMode!=="attack"||(players.length>0&&players.every(player=>readyPlayerIds.has(String(player.id))));
+    $("startRoom").disabled=players.length<1||!attackAssetsAllReady;
+    if(session.role==="host"&&r.gameMode==="attack"){
+      const lobbyHint=$("lobbyMessage");
+      if(lobbyHint){lobbyHint.textContent="Kesiapan aset perangkat: "+readyPlayerIds.size+"/"+players.length+(attackAssetsAllReady?" • semua siap":" • menunggu HP pemain selesai memuat");lobbyHint.className="message show "+(attackAssetsAllReady?"ok":"");}
+    }
     const list=$("playersList");list.innerHTML="";
     players.forEach(p=>{
       const row=document.createElement("div");row.className="player";
@@ -975,7 +938,13 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
       if(roomRefreshQueued){roomRefreshQueued=false;scheduleRoomRefresh(180);}
     }
   }
-  function enterRoom(data){saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();}
+  function enterRoom(data){
+    if(String(session?.code||"")!==String(data.code||"")){
+      lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;attackState=null;
+      if(attackAssetsAckRoomCode!==String(data.code||""))attackAssetsAcknowledged=false;
+    }
+    saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();
+  }
 
   const LETTERS=["A","B","C","D"];
   function questionTemplate(i){return '<div class="question-card" data-question="'+i+'"><h4>SOAL '+(i+1)+'</h4><textarea class="q-text" maxlength="500" placeholder="Tulis pertanyaan..."></textarea><div class="choice-grid">'+LETTERS.map((letter,j)=>'<input class="q-choice" data-choice="'+j+'" type="text" maxlength="180" placeholder="Pilihan '+letter+'">').join('')+'</div><div class="correct-row">Jawaban benar: '+LETTERS.map((letter,j)=>'<label><input type="radio" name="correct-'+i+'" value="'+j+'" '+(j===0?'checked':'')+'> '+letter+'</label>').join('')+'</div></div>';}
@@ -1029,10 +998,13 @@ import { createSiputRoomBridge } from "/vexel-quiz/games/siput/room-bridge.js";
     finally{busy=false;hidePageLoader();}
   });
   $("startRoom").addEventListener("click",async()=>{
-    if(!session||session.role!=="host"||busy)return;busy=true;
-    try{await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();await loadRooms();}
+    if(!session||session.role!=="host"||busy)return;busy=true;$("startRoom").disabled=true;
+    try{
+      if(window.__vexelQuizCurrentGameMode==="attack"&&(!attackAssets||!attackAssetsAcknowledged)){$("startRoom").textContent="MENYIAPKAN ASET...";await prepareAttackAssets();}
+      await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();await loadRooms();
+    }
     catch(e){message($("lobbyMessage"),e.message);}
-    finally{busy=false;}
+    finally{busy=false;$("startRoom").disabled=false;$("startRoom").textContent="🚀 MULAI KUIS";}
   });
   $("leaveRoom").addEventListener("click",async()=>{
     if(!session)return;const current=session;
