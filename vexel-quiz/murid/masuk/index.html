@@ -705,7 +705,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     const wasAiming=!!attackState?.aiming;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
     attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse:canUse&&!!attackAssets,canUseWhenReady:canUse,aiming:canUse&&wasAiming,latest};
-    if(!attackAssets&&!attackAssetsError)$("attackHint").textContent="⬇ Menyiapkan aset permainan ke cache HP...";
+    if(!attackAssets&&!attackAssetsError)$("attackHint").textContent="⛶ Tekan LAYAR PENUH untuk menyiapkan aset dan soal.";
     else if(attackAssets)$("attackHint").textContent="✓ Aset permainan siap di HP ini.";
     else $("attackHint").textContent="⚠ "+attackAssetsError;
     $("attackPlayerCount").textContent=players.length+"/5";
