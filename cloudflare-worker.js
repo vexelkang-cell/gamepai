@@ -1574,6 +1574,7 @@ export default {
           const durationMinutes=null;
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered', allow_late_join INTEGER NOT NULL DEFAULT 1)").run();
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_asset_ready (room_code TEXT NOT NULL, player_id TEXT NOT NULL, asset_version TEXT NOT NULL, ready_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
           try { await env.DB.prepare("ALTER TABLE quiz_room_settings ADD COLUMN allow_late_join INTEGER NOT NULL DEFAULT 1").run(); } catch (_) {}
           const questionOrderMode=String(body.questionOrder||"ordered")==="random"?"random":"ordered";
           const allowLateJoin=body.allowLateJoin===false?0:1;
@@ -1614,7 +1615,7 @@ export default {
           let playerName=String(body.playerName||"").trim().replace(/[<>]/g,"").replace(/\s+/g," ").slice(0,60);
           if(!code&&!shareToken) return response({error:"Link atau kode room wajib diisi."},400,origin);
           if(shareToken&&!/^\d{6}$/.test(shareToken)) return response({error:"Token link permainan tidak valid."},400,origin);
-          const room=shareToken ? await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId FROM quiz_rooms WHERE share_token=?").bind(shareToken).first() : await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId FROM quiz_rooms WHERE code=?").bind(code).first();
+          const room=shareToken ? await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId,COALESCE(game_mode,'competition') AS gameMode FROM quiz_rooms WHERE share_token=?").bind(shareToken).first() : await env.DB.prepare("SELECT code,status,expires_at,start_at AS startAt,class_id AS classId,COALESCE(game_mode,'competition') AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room||room.expires_at<=new Date().toISOString()) return response({error:"Room tidak ditemukan atau sudah kedaluwarsa."},404,origin);
           if(room.classId){
             const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
@@ -1637,6 +1638,7 @@ export default {
           const token=randomString(24),now=new Date().toISOString();
           const inserted=await env.DB.prepare("INSERT INTO quiz_room_players(id,room_code,player_name,role,session_token,joined_at,last_seen) SELECT ?,?,?, 'player',?,?,? WHERE (SELECT COUNT(*) FROM quiz_room_players WHERE room_code=?)<41 AND ((SELECT status FROM quiz_rooms WHERE code=?)='waiting' OR ((SELECT status FROM quiz_rooms WHERE code=?)='started' AND ?=1))").bind("qp_"+randomString(12),roomCode,playerName,token,now,now,roomCode,roomCode,roomCode,allowLateJoin?1:0).run();
           if(!inserted.meta?.changes) return response({error:"Room sudah penuh atau baru saja dimulai."},409,origin);
+          if(room.gameMode==="attack") await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) SELECT room_code,id,500,NULL FROM quiz_room_players WHERE room_code=? AND role='player' AND id=(SELECT id FROM quiz_room_players WHERE room_code=? AND session_token=?) ON CONFLICT(room_code,player_id) DO NOTHING").bind(roomCode,roomCode,token).run();
           await env.DB.prepare("UPDATE quiz_rooms SET updated_at=? WHERE code=?").bind(now,roomCode).run();
           await notifyQuizRoom(env, roomCode, "joined");
           return response({success:true,code:roomCode,token,role:"player",playerName},201,origin);
@@ -1709,10 +1711,7 @@ export default {
           const room=await env.DB.prepare("SELECT status,COALESCE(game_mode,'competition') AS gameMode,pack_id AS packId FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room)return response({error:"Room tidak ditemukan."},404,origin);
           if(room.gameMode!=="attack")return response({error:"Endpoint arena hanya untuk mode Serang dan Bertahan."},409,origin);
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
-          await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) SELECT room_code,id,500,NULL FROM quiz_room_players WHERE room_code=? AND role='player' ON CONFLICT(room_code,player_id) DO NOTHING").bind(code).run();
           const nowIso=new Date().toISOString();
-          await env.DB.prepare("UPDATE quiz_attack_health SET hp=500,ko_until=NULL WHERE room_code=? AND ko_until IS NOT NULL AND ko_until<=?").bind(code,nowIso).run();
           const since=String(url.searchParams.get("since")||"");
           const sinceId=String(url.searchParams.get("eventId")||"");
           if(url.searchParams.get("eventsOnly")==="1"&&since){
@@ -1720,13 +1719,13 @@ export default {
               env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? AND (e.created_at>? OR (e.created_at=? AND e.id>?)) ORDER BY e.created_at,e.id LIMIT 40").bind(code,since,since,sinceId).all(),
               env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all(),
               env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all(),
-              env.DB.prepare("SELECT player_id AS playerId,hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(code).all()
+              env.DB.prepare("SELECT player_id AS playerId,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN 500 ELSE hp END AS hp,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN NULL ELSE ko_until END AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(code,nowIso,nowIso,code).all()
             ]);
             return response({success:true,eventsOnly:true,events:rows.results||[],shields:shields.results||[],myChoices:choices.results||[],health:health.results||[]},200,origin);
           }
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId||"").first();
           const questionCount=JSON.parse(pack?.questions_json||"[]").length;
-          const healthRows=await env.DB.prepare("SELECT player_id AS playerId,hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(code).all();
+          const healthRows=await env.DB.prepare("SELECT player_id AS playerId,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN 500 ELSE hp END AS hp,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN NULL ELSE ko_until END AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(nowIso,nowIso,code).all();
           const healthByPlayer=new Map((healthRows.results||[]).map(row=>[String(row.playerId),row]));
           const rawPeople=await env.DB.prepare("SELECT p.id,p.player_name AS name,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id) AS answeredCount,(SELECT COUNT(*) FROM quiz_question_answers a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.is_correct=1) AS correctCount,(SELECT COUNT(*)*10 FROM quiz_attack_events e WHERE e.room_code=p.room_code AND e.target_id=p.id AND e.event_type='hit') AS attackPenalty FROM quiz_room_players p WHERE p.room_code=? ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END,p.joined_at").bind(code).all();
           const players=(rawPeople.results||[]).map(p=>{
@@ -1917,8 +1916,7 @@ export default {
           if(member.gameMode!=="attack")return response({error:"Kekuatan ini hanya tersedia pada mode Serang & Bertahan."},409,origin);
           if(member.status!=="started"&&!(member.status==="completed"&&member.submittedAt))return response({error:"Permainan belum dimulai atau sudah selesai."},409,origin);
           if(type!=="attack"&&type!=="defend")return response({error:"Pilih Serang atau Bertahan."},400,origin);
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
-          await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) SELECT room_code,id,500,NULL FROM quiz_room_players WHERE room_code=? AND role='player' ON CONFLICT(room_code,player_id) DO NOTHING").bind(code).run();
+          await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) VALUES(?,?,500,NULL) ON CONFLICT(room_code,player_id) DO NOTHING").bind(code,targetId).run();
           const pack=await env.DB.prepare("SELECT r.pack_id AS packId FROM quiz_rooms r WHERE r.code=?").bind(code).first();
           const packData=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(pack?.packId||"").first();
           const questions=JSON.parse(packData?.questions_json||"[]");
