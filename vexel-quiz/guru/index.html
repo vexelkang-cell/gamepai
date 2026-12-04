@@ -200,7 +200,7 @@ hr{border-color:rgba(5,67,91,.12)}
   const loaderMessages=["Jangan main Hp terus, tetap harus ingat waktu","Ingatlah Ibadah","Jangan lupa sarapan ya","Jangan lupa senyum hari ini","Jangan lupa bersyukur","Lagi gabut ya?","Semangat, kamu pasti bisa","Loading dulu, sabarnya jangan ikut buffering ya!","Jangan serius-serius, ini cuma game bukan sidang skripsi.","Yang dicari bukan jodoh, tapi tombol mulai game.","Kalau kalah, tenang... mungkin gamenya yang terlalu jago.","Tarik napas, tahan emosi, jangan lempar HP.","Main boleh, lupa waktu jangan. Nanti dicariin emak!","Otak sedang pemanasan, mohon jangan diganggu.","Skor tinggi itu bonus, senyum jangan sampai minus.","Jangan cuma jago pencet tombol, jago bantu orang juga ya!","Semoga harimu lancar, tidak seperti Wi-Fi tetangga."];
   function showPageLoader(messageText){$("quizLoaderMessage").textContent=messageText||loaderMessages[Math.floor(Math.random()*loaderMessages.length)];$("quizPageLoader").classList.add("show");}
   function hidePageLoader(){$("quizPageLoader").classList.remove("show");}
-  let session = null, roomTimer = null, listTimer = null, roomSocket = null, busy = false, roomsLoading = false;
+  let session = null, roomTimer = null, roomSocket = null, busy = false, roomsLoading = false;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
@@ -312,34 +312,43 @@ hr{border-color:rgba(5,67,91,.12)}
     for(let i=0;i<questions.length;i++){const q=questions[i];if(!q.question)return "Pertanyaan nomor "+(i+1)+" belum diisi.";if(q.options.length<2||!q.options[0]||!q.options[1])return "Soal nomor "+(i+1)+" minimal harus memiliki pilihan A dan B.";if(q.options.length>4||q.options.some(x=>!x))return "Isi pilihan secara berurutan. Pilihan C harus diisi sebelum D.";if(q.correct<0||q.correct>=q.options.length)return "Pilih kunci jawaban yang sudah diisi pada soal nomor "+(i+1)+".";}
     return "";
   }
-  async function loadBank(){
-    try{
-      const data=await api("/quiz/bank");
-      const select=$("bankSelect");select.innerHTML='<option value="">Pilih paket dari Bank Soal</option>';
-      (data.packs||[]).forEach(pack=>{const opt=document.createElement("option");opt.value=pack.id;opt.textContent=pack.title+" • "+pack.author;select.append(opt);});
-      if(!(data.packs||[]).length)select.innerHTML='<option value="">Bank Soal masih kosong</option>';
-    }catch(e){message($("editorMessage"),e.message);}
-  }
-  async function loadRoomPacks(){
-    const select=$("roomPackSelect");
-    select.innerHTML='<option value="">Memuat daftar paket soal...</option>';
-    try{
+  // Satu cache bersama untuk Bank Soal; dashboard tidak mengambil paket sebelum diperlukan.
+  let bankPacksPromise=null;
+  async function loadBank(force=false){
+    if(force)bankPacksPromise=null;
+    if(bankPacksPromise)return bankPacksPromise;
+    bankPacksPromise=(async()=>{
       const data=await api("/quiz/bank",{timeoutMs:12000});
       roomPacks=Array.isArray(data.packs)?data.packs:[];
-      select.innerHTML='<option value="">-- Pilih paket soal --</option>';
+      const bankSelect=$("bankSelect");
+      bankSelect.innerHTML='<option value="">Pilih paket dari Bank Soal</option>';
+      roomPacks.forEach(pack=>{
+        const opt=document.createElement("option");
+        opt.value=pack.id;opt.textContent=pack.title+" • "+(pack.author||"VEXEL QUIZ");
+        bankSelect.append(opt);
+      });
+      if(!roomPacks.length)bankSelect.innerHTML='<option value="">Bank Soal masih kosong</option>';
+      const roomSelect=$("roomPackSelect");
+      roomSelect.innerHTML='<option value="">-- Pilih paket soal --</option>';
       roomPacks.forEach(pack=>{
         const option=document.createElement("option");
         option.value=pack.id;
         option.textContent=pack.title+(pack.classLevel?" • "+pack.classLevel:"")+(pack.subject?" • "+pack.subject:"");
-        select.append(option);
+        roomSelect.append(option);
       });
-      if(!roomPacks.length)select.innerHTML='<option value="">Bank Soal masih kosong</option>';
-    }catch(error){
-      roomPacks=[];
-      select.innerHTML='<option value="">Gagal memuat Bank Soal</option>';
+      if(!roomPacks.length)roomSelect.innerHTML='<option value="">Bank Soal masih kosong</option>';
+      return roomPacks;
+    })().catch(error=>{
+      bankPacksPromise=null;
+      $("roomPackSelect").innerHTML='<option value="">Gagal memuat Bank Soal</option>';
       message($("setupMessage"),error.message);
-    }
+      message($("editorMessage"),error.message);
+      throw error;
+    });
+    return bankPacksPromise;
   }
+  async function loadRoomPacks(){try{await loadBank();}catch{}}
+
   $("roomPackSelect").addEventListener("change",()=>{
     const pack=roomPacks.find(item=>item.id===$("roomPackSelect").value);
     if(!pack)return;
@@ -363,7 +372,8 @@ hr{border-color:rgba(5,67,91,.12)}
       $("quizTitle").value=pack.title;pack.questions.forEach((q,i)=>{const card=$("questionEditor").querySelector('[data-question="'+i+'"]');card.querySelector(".q-text").value=q.question;q.options.forEach((v,j)=>card.querySelector('[data-choice="'+j+'"]').value=v);const radio=card.querySelector('input[type="radio"][value="'+q.correct+'"]');if(radio)radio.checked=true;});$("quizPreview").style.display="none";clearMessage($("editorMessage"));
     }catch(e){message($("editorMessage"),e.message);}
   });
-  $("refreshBank").addEventListener("click",loadBank);
+  $("refreshBank").addEventListener("click",()=>loadBank(true));
+  $("roomPackSelect").addEventListener("focus",loadRoomPacks,{once:true});
   $("previewQuiz").addEventListener("click",()=>{
     const questions=collectQuestions(),error=validateQuestions(questions);if(error){message($("editorMessage"),error);return;}
     const preview=$("quizPreview");preview.innerHTML="<h3>Pratinjau Paket</h3>"+questions.map((q,i)=>'<div class="preview-item"><b>'+(i+1)+'. '+escapeText(q.question)+'</b><br>'+q.options.map((v,j)=>LETTERS[j]+". "+escapeText(v)+(j===q.correct?' ✓':'')).join("<br>")+'</div>').join("");preview.style.display="block";clearMessage($("editorMessage"));
@@ -439,8 +449,9 @@ hr{border-color:rgba(5,67,91,.12)}
   returnDialog.addEventListener("click",e=>{if(e.target===returnDialog)closeReturnDialog();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&returnDialog.classList.contains("show"))closeReturnDialog();});
   $("joinCode").addEventListener("input",e=>e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6));
-  initEditor();loadBank();loadRoomPacks();
-  loadRooms();listTimer=setInterval(()=>{if(!$("lobbyPanel").style.display||$("lobbyPanel").style.display==="none")loadRooms();},3500);
+  initEditor();
+  // Daftar room cukup dimuat sekali; pembaruan berikutnya datang dari tombol Segarkan atau WebSocket.
+  loadRooms();
   const existing=readSession();
   if(existing?.code&&existing?.token){session=existing;showLobby();connectRoomSocket();refreshCurrentRoom();roomTimer=setInterval(refreshCurrentRoom,15000);}
 
@@ -449,7 +460,7 @@ hr{border-color:rgba(5,67,91,.12)}
     hidePageLoader();
     if(!event.persisted)return;
     busy=false;roomsLoading=false;
-    loadRooms();loadBank();loadRoomPacks();
+    loadRooms();
     if(session?.code&&session?.token){
       if(roomTimer)clearInterval(roomTimer);
       connectRoomSocket();refreshCurrentRoom();
