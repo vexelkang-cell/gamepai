@@ -118,3 +118,14 @@ body.quiz-playing #liveQuizQuestions .option.selected{border:2px solid #ffdc42;b
  .attack-board{min-height:190px}
  .attack-action{width:88px;height:78px}
 }
+
+
+/* Tombol kemampuan berada di bawah panel soal, seperti prototipe HTML. */
+.attack-actions-mount{display:none;margin:12px 10px 4px}
+.attack-actions-mount .attack-actions{position:relative;right:auto;bottom:auto;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;margin:0}
+.attack-actions-mount .attack-action{width:100%;height:auto;min-height:68px;padding:8px 6px;border-radius:17px}
+.attack-actions-mount .attack-action.is-aiming{outline:4px solid #ffe36b;outline-offset:2px;filter:brightness(1.12)}
+.attack-zoom-controls{position:absolute;z-index:5;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+.attack-zoom-controls button{width:38px;height:38px;border:2px solid #fff;border-radius:11px;background:#ffffffeb;color:#18324a;font-size:21px;font-weight:1000;box-shadow:0 3px 0 #22384b88;touch-action:manipulation}
+.attack-zoom-controls button:last-child{font-size:11px}
+@media(max-width:650px){.attack-actions-mount{margin:10px 8px 3px}.attack-actions-mount .attack-actions{gap:8px}.attack-actions-mount .attack-action{min-height:62px;border-radius:14px}.attack-zoom-controls{top:6px;right:6px;gap:4px}.attack-zoom-controls button{width:32px;height:32px;border-radius:9px;font-size:18px}}
