@@ -24,13 +24,13 @@ async function loadQuestionPacks() {
     packs.forEach((pack) => {
       if (!pack.id || !pack.title) return;
       const detail = [pack.classLevel, pack.subject].filter(Boolean).join(" · ");
-      const label = detail ? pack.title + " — " + detail + " — ID: " + pack.id : pack.title + " — ID: " + pack.id;
+      const label = detail ? pack.title + " — " + detail : pack.title;
       select.add(new Option(label, pack.id));
     });
     const available = select.options.length > 1;
     select.disabled = !available;
     info.textContent = available
-      ? packs.length + " paket tersedia. Nama paket dan ID ditampilkan."
+      ? packs.length + " paket tersedia. Pilih nama paket soal yang ingin digunakan."
       : "Belum ada paket soal di Bank Soal.";
   } catch (error) {
     select.replaceChildren(new Option("Gagal memuat paket soal", ""));
