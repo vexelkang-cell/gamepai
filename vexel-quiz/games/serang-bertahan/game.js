@@ -95,16 +95,16 @@
           ctx.globalAlpha=1;ctx.fillStyle=animation.reflected?"#8eeaff":"#fff18a";
           ctx.beginPath();ctx.arc(tip.x,tip.y,30+Math.sin(progress*Math.PI)*14,0,Math.PI*2);ctx.fill();
           ctx.font='88px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("💣",tip.x,tip.y-18);
-          if(progress>.9){const burst=(progress-.9)/.1;for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.globalAlpha=(1-burst)*.9;ctx.fillStyle="#ffb52e";ctx.beginPath();ctx.arc(to.x+Math.cos(a)*burst*64,to.y+Math.sin(a)*burst*64,6*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
+          if(progress>.9){const burst=(progress-.9)/.1,impact=animation.reflected?from:to;for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.globalAlpha=(1-burst)*.9;ctx.fillStyle="#ffb52e";ctx.beginPath();ctx.arc(impact.x+Math.cos(a)*burst*64,impact.y+Math.sin(a)*burst*64,6*(1-burst)+1,0,Math.PI*2);ctx.fill();}}
           ctx.restore();
         }else if(elapsed<5000){
           const burnProgress=(elapsed-3000)/2000,pulse=1+Math.sin(burnProgress*Math.PI*8)*.16;
           ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
           ctx.shadowColor="#ff5a16";ctx.shadowBlur=28;
           ctx.font=`${Math.round(62*pulse)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-          ctx.fillText("🔥",to.x-25,to.y-52);ctx.fillText("🔥",to.x+24,to.y-47);
+          const impact=animation.reflected?from:to;ctx.fillText("🔥",impact.x-25,impact.y-52);ctx.fillText("🔥",impact.x+24,impact.y-47);
           ctx.font=`${Math.round(42*pulse)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-          ctx.fillText("🔥",to.x,to.y-92);
+          ctx.fillText("🔥",impact.x,impact.y-92);
           ctx.restore();
         }
       }}
