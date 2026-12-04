@@ -1966,6 +1966,7 @@ export default {
             const damagedPlayerId=reflected?member.id:targetId;
             damage=reflected?50:100;
             await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) VALUES(?,?,500,NULL) ON CONFLICT(room_code,player_id) DO NOTHING").bind(code,damagedPlayerId).run();
+            await env.DB.prepare("UPDATE quiz_attack_health SET hp=500,ko_until=NULL WHERE room_code=? AND player_id=? AND ko_until IS NOT NULL AND ko_until<=?").bind(code,damagedPlayerId,now).run();
             const koAt=new Date(Date.now()+3500).toISOString();
             const afterHit=await env.DB.prepare("UPDATE quiz_attack_health SET hp=MAX(0,hp-?),ko_until=CASE WHEN hp<=? THEN ? ELSE NULL END WHERE room_code=? AND player_id=? RETURNING hp,ko_until AS koUntil").bind(damage,damage,koAt,code,damagedPlayerId).first();
             targetHp=Math.max(0,Number(afterHit?.hp??500));
