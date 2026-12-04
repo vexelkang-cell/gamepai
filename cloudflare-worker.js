@@ -1706,7 +1706,7 @@ export default {
           const answerCount=people.filter(p=>p.role==="player").reduce((sum,p)=>sum+Number(p.answeredCount||0),0);
           let attack={shields:[],myChoices:[],events:[]};
           if(room.gameMode==="attack"){
-            const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all();
+            const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=? AND player_id=?").bind(code,viewer.id).all();
             const choiceRows=await env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all();
             const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
             attack={shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()};
@@ -1728,7 +1728,7 @@ export default {
           if(url.searchParams.get("eventsOnly")==="1"&&since){
             const [rows,shields,choices,health]=await Promise.all([
               env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? AND (e.created_at>? OR (e.created_at=? AND e.id>?)) ORDER BY e.created_at,e.id LIMIT 40").bind(code,since,since,sinceId).all(),
-              env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all(),
+              env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=? AND player_id=?").bind(code,viewer.id).all(),
               env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all(),
               env.DB.prepare("SELECT player_id AS playerId,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN 500 ELSE hp END AS hp,CASE WHEN ko_until IS NOT NULL AND ko_until<=? THEN NULL ELSE ko_until END AS koUntil FROM quiz_attack_health WHERE room_code=?").bind(nowIso,nowIso,code).all()
             ]);
@@ -1746,7 +1746,7 @@ export default {
           });
           const me=players.find(p=>p.id===viewer.id);
           const myProgress=viewer.role==="player"?Number(me?.answeredCount||0):0;
-          const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all();
+          const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=? AND player_id=?").bind(code,viewer.id).all();
           const choiceRows=await env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all();
           const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
           return response({success:true,room:{status:room.status,gameMode:room.gameMode},players,questionCount,myProgress,myCompleted:viewer.role==="player"&&myProgress>=questionCount,myScore:Number(me?.score||0),viewerPlayerId:viewer.id,attack:{shields:shieldRows.results||[],health:healthRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()}},200,origin);
