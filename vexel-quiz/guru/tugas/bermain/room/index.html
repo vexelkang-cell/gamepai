@@ -379,7 +379,7 @@ function connectLobbySocket(){
  const u=new URL(API+"/quiz/connect");u.protocol=u.protocol==="https:"?"wss:":"ws:";u.searchParams.set("code",lobbySession.code);
  try{
   const socket=new WebSocket(u.toString());lobbySocket=socket;
-  socket.addEventListener("message",e=>{try{if(JSON.parse(e.data).type==="room_update"&&lobbySession)refreshLobby()}catch{}});
+  socket.addEventListener("message",e=>{try{if(JSON.parse(e.data).type==="room_update"&&lobbySession)scheduleLobbyRefresh()}catch{}});
   socket.addEventListener("open",()=>{if(lobbySocket===socket&&lobbySession)refreshLobby()});
   socket.addEventListener("close",()=>{if(lobbySocket===socket)lobbySocket=null});
   socket.addEventListener("error",()=>{try{socket.close()}catch{}});
@@ -453,12 +453,25 @@ function renderLobby(data){
  });
  if(participants.length===0){const empty=document.createElement("div");empty.className="slot";empty.textContent="🐰 Ayo bergabung!";list.append(empty);}
 }
+let lobbyRefreshTimer=null,lobbyRefreshPromise=null,lobbyRefreshQueued=false;
+function scheduleLobbyRefresh(delay=220){
+ clearTimeout(lobbyRefreshTimer);
+ lobbyRefreshTimer=setTimeout(()=>{lobbyRefreshTimer=null;refreshLobby()},delay);
+}
 async function refreshLobby(){
  if(!lobbySession||lobbyBusy)return;
- try{
-  const data=await lobbyApi("/quiz/room?code="+encodeURIComponent(lobbySession.code),{auth:true});
-  renderLobby(data);clearLobbyMsg();
- }catch(e){lobbyMsg(e.message);if(/sesi peserta tidak valid|room tidak ditemukan/i.test(e.message)){sessionStorage.removeItem(LOBBY_STORE);leaveLobbyView(false)}}
+ if(lobbyRefreshPromise){lobbyRefreshQueued=true;return lobbyRefreshPromise;}
+ lobbyRefreshPromise=(async()=>{
+  try{
+   const data=await lobbyApi("/quiz/room?code="+encodeURIComponent(lobbySession.code),{auth:true});
+   renderLobby(data);clearLobbyMsg();
+  }catch(e){lobbyMsg(e.message);if(/sesi peserta tidak valid|room tidak ditemukan/i.test(e.message)){sessionStorage.removeItem(LOBBY_STORE);leaveLobbyView(false)}}
+ })();
+ try{await lobbyRefreshPromise;}
+ finally{
+  lobbyRefreshPromise=null;
+  if(lobbyRefreshQueued){lobbyRefreshQueued=false;scheduleLobbyRefresh(120);}
+ }
 }
 function leaveLobbyView(showMessage=true){
  if(lobbyTimer)clearInterval(lobbyTimer);lobbyTimer=null;if(lobbyHeartbeatTimer)clearInterval(lobbyHeartbeatTimer);lobbyHeartbeatTimer=null;if(lobbyRetryTimer)clearInterval(lobbyRetryTimer);lobbyRetryTimer=null;if(liveClockTimer)clearInterval(liveClockTimer);liveClockTimer=null;

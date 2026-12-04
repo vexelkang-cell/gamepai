@@ -326,6 +326,10 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
           }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed","assets_ready"].includes(eventName)){
             scheduleAttackArenaRefresh(260,eventName==="power_action");
             if(eventName==="assets_ready")scheduleRoomRefresh(220);
+          }else if(["answer_submitted","player_completed"].includes(eventName)){
+            // Jawaban peserta lain sudah tersimpan di server. Siswa tidak perlu
+            // mengunduh ulang seluruh data room; respons jawaban sendiri cukup.
+            return;
           }else{
             scheduleRoomRefresh();
           }
