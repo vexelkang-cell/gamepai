@@ -1081,6 +1081,7 @@ export default {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_question_bank (id TEXT PRIMARY KEY, title TEXT NOT NULL, questions_json TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_rooms (code TEXT PRIMARY KEY, room_name TEXT NOT NULL, host_name TEXT NOT NULL, host_token TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, expires_at TEXT NOT NULL, pack_id TEXT, class_level TEXT, subject TEXT, duration_minutes INTEGER, owner_sub TEXT, share_token TEXT)").run();
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN share_token TEXT").run(); } catch (_) {}
+        try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN selected_questions_json TEXT").run(); } catch (_) {}
         await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_rooms_share_token ON quiz_rooms(share_token) WHERE share_token IS NOT NULL").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_players (id TEXT PRIMARY KEY, room_code TEXT NOT NULL, player_name TEXT NOT NULL, role TEXT NOT NULL, session_token TEXT NOT NULL UNIQUE, joined_at TEXT NOT NULL, last_seen TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_choices (room_code TEXT NOT NULL, player_id TEXT NOT NULL, milestone INTEGER NOT NULL, power_type TEXT NOT NULL, target_id TEXT, created_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id,milestone))").run();
@@ -1582,8 +1583,16 @@ export default {
           const allowLateJoin=body.allowLateJoin===false?0:1;
           const allowedGameModes=["race","attack","plane"];
           const gameMode=allowedGameModes.includes(String(body.gameMode||""))?String(body.gameMode):"race";
-          const pack=await env.DB.prepare("SELECT id FROM quiz_question_bank WHERE id=?").bind(packId).first();
+          const pack=await env.DB.prepare("SELECT id,questions_json FROM quiz_question_bank WHERE id=?").bind(packId).first();
           if(!pack) return response({error:"Paket soal yang dipilih tidak ditemukan di Bank Soal."},404,origin);
+          let sourceQuestions=[];
+          try { sourceQuestions=JSON.parse(pack.questions_json||"[]"); } catch (_) { sourceQuestions=[]; }
+          if(!Array.isArray(sourceQuestions)||!sourceQuestions.length) return response({error:"Paket soal kosong atau tidak valid."},409,origin);
+          const requestedIndices=Array.isArray(body.selectedQuestionIndices)?body.selectedQuestionIndices:null;
+          const selectedIndices=requestedIndices===null?sourceQuestions.map((_,i)=>i):[...new Set(requestedIndices.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<sourceQuestions.length))].sort((x,y)=>x-y);
+          if(!selectedIndices.length) return response({error:"Pilih minimal satu pertanyaan sebelum membuat room."},400,origin);
+          const selectedQuestionsJson=JSON.stringify(selectedIndices.map(i=>sourceQuestions[i]));
+          try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN selected_questions_json TEXT").run(); } catch (_) {}
           const now=new Date().toISOString(), expiry=new Date(Date.now()+24*60*60*1000).toISOString();
           const requestedStart=body.scheduledAt?new Date(body.scheduledAt):new Date(now);
           if(!Number.isFinite(requestedStart.getTime())||requestedStart.getTime()<Date.now()-30000||requestedStart.toISOString()>=expiry) return response({error:"Waktu mulai harus sekarang atau waktu mendatang sebelum pukul 00.00 WIB."},400,origin);
@@ -1598,7 +1607,7 @@ export default {
             const tokenUsed = await env.DB.prepare("SELECT code FROM quiz_rooms WHERE share_token=?").bind(shareToken).first();
             if(tokenUsed) continue;
             try{
-              await env.DB.prepare("INSERT INTO quiz_rooms(code,room_name,host_name,host_token,status,created_at,updated_at,expires_at,pack_id,class_level,subject,duration_minutes,owner_sub,start_at,game_mode,class_id,share_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(code,roomName,hostName,hostToken,"waiting",now,now,expiry,packId,classLevel,subject,durationMinutes,ownerSub,startAt,gameMode,classId||null,shareToken).run();
+              await env.DB.prepare("INSERT INTO quiz_rooms(code,room_name,host_name,host_token,status,created_at,updated_at,expires_at,pack_id,class_level,subject,duration_minutes,owner_sub,start_at,game_mode,class_id,share_token,selected_questions_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(code,roomName,hostName,hostToken,"waiting",now,now,expiry,packId,classLevel,subject,durationMinutes,ownerSub,startAt,gameMode,classId||null,shareToken,selectedQuestionsJson).run();
               saved=true;
             }catch(e){ if(attempt===19) throw e; }
           }
@@ -1650,10 +1659,11 @@ export default {
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const viewer=await env.DB.prepare("SELECT id,role FROM quiz_room_players WHERE room_code=? AND session_token=?").bind(code,token).first();
           if(!viewer)return response({error:"Sesi room tidak valid."},401,origin);
-          const room=await env.DB.prepare("SELECT code,room_name AS roomName,host_name AS hostName,status,created_at AS createdAt,expires_at AS expiresAt,pack_id AS packId,class_level AS classLevel,subject,start_at AS scheduledAt,started_at AS startedAt,COALESCE(game_mode,'competition') AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
+          const room=await env.DB.prepare("SELECT code,room_name AS roomName,host_name AS hostName,status,created_at AS createdAt,expires_at AS expiresAt,pack_id AS packId,selected_questions_json AS selectedQuestionsJson,class_level AS classLevel,subject,start_at AS scheduledAt,started_at AS startedAt,COALESCE(game_mode,'competition') AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
           if(!room) return response({error:"Room tidak ditemukan."},404,origin);
           const pack=room.packId?await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(room.packId).first():null;
-          const allQuestions=JSON.parse(pack?.questions_json||"[]");
+          let allQuestions=JSON.parse(pack?.questions_json||"[]");
+          if(room.selectedQuestionsJson){try{const chosen=JSON.parse(room.selectedQuestionsJson);if(Array.isArray(chosen)&&chosen.length)allQuestions=chosen;}catch(_){}}
           // quiz_room_settings dibuat saat room dibuat; hindari DDL pada setiap refresh room.
            
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder,allow_late_join AS allowLateJoin FROM quiz_room_settings WHERE room_code=?").bind(code).first();
@@ -1779,12 +1789,13 @@ export default {
           const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
           const answers=Array.isArray(body.answers)?body.answers.slice(0,40):[];
           if(!code||!token||!answers.length)return response({error:"Data sinkronisasi balapan tidak lengkap."},400,origin);
-          const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          const member=await env.DB.prepare("SELECT p.id,p.role,p.score,p.game_score AS gameScore,p.submitted_at AS submittedAt,r.status,r.pack_id AS packId,r.selected_questions_json AS selectedQuestionsJson,r.game_mode AS gameMode FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member||member.role!=="player")return response({error:"Sesi peserta tidak valid."},403,origin);
           if(member.gameMode!=="race")return response({error:"Sinkronisasi ini hanya untuk Balapan Siput."},400,origin);
           if(member.status!=="started"&&!member.submittedAt)return response({error:"Balapan sudah selesai untuk akun ini."},409,origin);
           const pack=await env.DB.prepare("SELECT questions_json FROM quiz_question_bank WHERE id=?").bind(member.packId).first();
-          const all=JSON.parse(pack?.questions_json||"[]");
+          let all=JSON.parse(pack?.questions_json||"[]");
+          if(member.selectedQuestionsJson){try{const chosen=JSON.parse(member.selectedQuestionsJson);if(Array.isArray(chosen)&&chosen.length)all=chosen;}catch(_){}}
           if(!all.length)return response({error:"Paket soal tidak ditemukan."},404,origin);
           if(member.submittedAt){
             const saved=await env.DB.prepare("SELECT COUNT(*) AS answered,SUM(is_correct) AS correct FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
