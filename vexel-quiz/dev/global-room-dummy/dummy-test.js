@@ -10,51 +10,8 @@ const startButton = $("#startBtn");
 const roomService = createLegacyRoomBridge();
 const API_BASE = "https://vexel-games-uploader.vexelkang.workers.dev";
 
-let selectedQuestionIndices = [];
-
-function updateQuestionCount(total) {
-  $("#questionCount").textContent = selectedQuestionIndices.length + " dari " + total + " pertanyaan dipilih";
-  $("#createRoomBtn").disabled = selectedQuestionIndices.length === 0;
-}
-
-async function loadSelectedPack(packId) {
-  const list = $("#questionPicker");
-  const status = $("#questionStatus");
-  list.replaceChildren();
-  selectedQuestionIndices = [];
-  $("#createRoomBtn").disabled = true;
-  if (!packId) { $("#questionPickerWrap").classList.add("hidden"); return; }
-  $("#questionPickerWrap").classList.remove("hidden");
-  status.textContent = "Memuat pertanyaan...";
-  try {
-    const response = await fetch(API_BASE + "/quiz/bank?id=" + encodeURIComponent(packId), { cache: "no-store" });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.success === false) throw new Error(data.error || "Pertanyaan gagal dimuat.");
-    const pack = data.pack || data.data || data;
-    const questions = Array.isArray(pack.questions) ? pack.questions : [];
-    if (!questions.length) throw new Error("Paket ini belum memiliki pertanyaan.");
-    questions.forEach((question, index) => {
-      const label = document.createElement("label");
-      label.className = "question-pick";
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = true;
-      checkbox.value = String(index);
-      checkbox.addEventListener("change", () => {
-        selectedQuestionIndices = [...list.querySelectorAll('input[type="checkbox"]:checked')].map(input => Number(input.value));
-        updateQuestionCount(questions.length);
-      });
-      const text = document.createElement("span");
-      text.textContent = (index + 1) + ". " + String(question.question || question.text || "Pertanyaan tanpa teks");
-      label.append(checkbox, text);
-      list.append(label);
-    });
-    selectedQuestionIndices = questions.map((_, index) => index);
-    status.textContent = questions.length + " pertanyaan tersedia. Hapus centang yang tidak ingin digunakan.";
-    updateQuestionCount(questions.length);
-  } catch (error) {
-    status.textContent = error.message || "Pertanyaan gagal dimuat.";
-  }
+function updatePackSelection() {
+  $("#createRoomBtn").disabled = !$("#packSelect").value;
 }
 
 async function loadQuestionPacks() {
@@ -253,14 +210,12 @@ async function enterRoom(newSession) {
 $("#createForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
-  if (!selectedQuestionIndices.length) { showStatus("Pilih minimal satu pertanyaan.", true); return; }
   showStatus("Membuat room...");
   try {
     const payload = {
       hostName: form.get("hostName"),
       roomName: form.get("roomName"),
       packId: form.get("packId"),
-      selectedQuestionIndices: [...selectedQuestionIndices],
       classLevel: form.get("classLevel"),
       subject: form.get("subject"),
       gameMode: "race"
@@ -317,5 +272,5 @@ $("#leaveBtn").addEventListener("click", async () => {
 });
 
 
-$("#packSelect").addEventListener("change", (event) => loadSelectedPack(event.target.value));
+$("#packSelect").addEventListener("change", updatePackSelection);
 loadQuestionPacks();
