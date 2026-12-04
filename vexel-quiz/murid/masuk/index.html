@@ -585,6 +585,12 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     if(attackAssets&&attackAssetsAcknowledged&&attackAssetsAckRoomCode===String(session?.code||""))return Promise.resolve(attackAssets);
     if(attackAssetsLoading)return attackAssetsLoading;
     if(!window.VexelAttackAssets)return Promise.reject(new Error("Modul cache aset tidak tersedia."));
+    const progressPanel=$("attackAssetProgress"),progressLabel=$("attackAssetProgressLabel"),progressFill=$("attackAssetProgressFill");
+    if(progressPanel)progressPanel.hidden=false;
+    if(progressLabel)progressLabel.textContent="Menyiapkan aset permainan: 0%";
+    if(progressFill)progressFill.style.width="0%";
+    const lobbyMessage=$("lobbyMessage");
+    if(lobbyMessage&&session?.role==="player"){lobbyMessage.textContent="⏳ Menyiapkan aset Serang dan Bertahan di perangkat ini...";lobbyMessage.className="message show";}
     const showAssetProgress=(done,total)=>{
       const percent=Math.max(0,Math.min(100,Math.round(done/Math.max(1,total)*100)));
       const bar=$("attackAssetProgressFill"),label=$("attackAssetProgressLabel"),wrap=$("attackAssetProgress");
@@ -606,6 +612,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       attackAssetsAcknowledged=false;
       const progress=$("attackAssetProgress");if(progress)progress.hidden=true;
       const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Coba muat ulang room.";
+      const lobbyError=$("lobbyMessage");if(lobbyError&&session?.role==="player"){lobbyError.textContent="Gagal menyiapkan aset: "+attackAssetsError+" Muat ulang halaman lalu coba masuk kembali.";lobbyError.className="message show error";}
       throw error;
     }).finally(()=>{attackAssetsLoading=null;});
     return attackAssetsLoading;
