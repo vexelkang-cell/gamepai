@@ -413,7 +413,8 @@ function renderLiveProgress(data){
  $("liveQuizProgressList").innerHTML=participants.map(p=>{
   const done=!!p.completed,progress=Math.min(Number(p.answeredCount||0),totalQuestions);
   const status=done?"Selesai mengerjakan":("Mengerjakan • soal "+Math.min(progress+1,totalQuestions)+" dari "+totalQuestions);
-  const nilai=Math.round(Math.max(0,Math.min(totalQuestions,Number(p.correctCount||0)))*100/Math.max(1,totalQuestions));\n   return '<div class="player"><div class="player-info"><strong>'+esc(p.name)+'</strong><small>'+status+'</small></div><span class="host-tag">NILAI '+nilai+'</span></div>';
+  const nilai=Math.round(Math.max(0,Math.min(totalQuestions,Number(p.correctCount||0)))*100/Math.max(1,totalQuestions));
+   return '<div class="player"><div class="player-info"><strong>'+esc(p.name)+'</strong><small>'+status+'</small></div><span class="host-tag">NILAI '+nilai+'</span></div>';
  }).join("")||'<div class="slot">Belum ada peserta di room.</div>';
  $("liveQuizFinal").innerHTML=room.status==="completed"?(data.questions||[]).map((q,i)=>'<article class="question"><strong>'+((i+1)+'. '+esc(q.question))+'</strong><div class="options">'+(q.options||[]).map((o,j)=>'<div class="option '+(Number(q.correct)===j?'correct':'')+'">'+String.fromCharCode(65+j)+'. '+esc(o)+(Number(q.correct)===j?' ✓':'')+'</div>').join("")+'</div>'+(q.explanation?'<p class="selected-meta">'+esc(q.explanation)+'</p>':'')+'</article>').join(""):"";
 }
