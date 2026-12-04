@@ -37,7 +37,12 @@
         ctx.restore();
         const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
         ctx.beginPath();ctx.roundRect(p.x-tw/2-12,p.y+39,tw+24,32,10);ctx.fillStyle=me?"#164e63":"#142536e8";ctx.fill();ctx.strokeStyle="#ffffff66";ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(name,p.x,p.y+55);
-        ctx.font="bold 14px system-ui";ctx.fillText("⭐ "+Number(player.score||0),p.x,p.y+83);
+        const hp=Math.max(0,Math.min(500,Number(player.hp??500))),ko=hp<=0;
+        const barX=p.x-48,barY=p.y+80,barW=96;
+        ctx.beginPath();ctx.roundRect(barX,barY,barW,12,6);ctx.fillStyle="#172b3b";ctx.fill();
+        if(hp>0){ctx.beginPath();ctx.roundRect(barX,barY,barW*(hp/500),12,6);ctx.fillStyle=hp<=100?"#f05252":hp<=250?"#f2b544":"#43d17a";ctx.fill();}
+        ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("❤️ "+hp+"/500",p.x,p.y+108);
+        if(ko){ctx.font="bold 24px system-ui";ctx.fillStyle="#ffdddd";ctx.fillText("💫 KO",p.x,p.y+139);}
       });
       if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/720),from=animation.from,to=animation.to;if(from&&to){
         const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress-Math.sin(progress*Math.PI)*105;
