@@ -172,7 +172,7 @@ hr{border-color:rgba(5,67,91,.12)}
 <section id="lobbyPanel" class="card">
 <div class="lobby-head"><div><div class="eyebrow">WAITING ROOM</div><h2 id="lobbyTitle" style="margin:6px 0 2px">Ruang Tunggu</h2><p class="sub" id="lobbySubtitle" style="margin:0">Menunggu peserta bergabung...</p></div><span class="status" id="lobbyStatus">MENUNGGU</span></div>
 <div class="code-box"><div><div class="eyebrow">KODE ROOM</div><strong id="roomCodeText">------</strong></div><button class="btn secondary" id="copyCode" type="button">SALIN</button></div>
-<div class="heading"><div><div class="eyebrow">PEMAIN DI DALAM ROOM</div><h2 id="playerCount">Peserta (1/6)</h2></div></div>
+<div class="heading"><div><div class="eyebrow">PEMAIN DI DALAM ROOM</div><h2 id="playerCount">Peserta (1/40)</h2></div></div>
 <div id="playersList" class="players"></div>
 
 <div id="quizEditor" class="quiz-editor" style="display:none">
@@ -189,7 +189,7 @@ hr{border-color:rgba(5,67,91,.12)}
 <div id="lobbyMessage" class="message"></div>
 <div class="lobby-actions"><button class="btn" id="startRoom" type="button">🚀 MULAI KUIS</button><button class="btn secondary" id="leaveRoom" type="button">KELUAR ROOM</button></div>
 </section>
-<div class="foot">VEXEL QUIZ • Maksimal 6 orang dalam satu room</div>
+<div class="foot">VEXEL QUIZ • Maksimal 40 orang dalam satu room</div>
 </div>
 <script>
 (() => {
@@ -268,7 +268,7 @@ hr{border-color:rgba(5,67,91,.12)}
   function renderRoom(data){
     const r=data.room,players=data.players||[];
     $("lobbyTitle").textContent=r.roomName;$("lobbySubtitle").textContent="Host: "+r.hostName;
-    $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+players.length+"/6)";
+    $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+players.length+"/40)";
     const started=r.status!=="waiting";
     $("lobbyStatus").textContent=started?"TERKUNCI":"MENUNGGU";
     $("startedNotice").style.display=started?"block":"none";
@@ -286,7 +286,7 @@ hr{border-color:rgba(5,67,91,.12)}
       if(p.role==="host"){const tag=document.createElement("span");tag.className="host-tag";tag.textContent="HOST";row.append(tag);}
       list.append(row);
     });
-    for(let i=players.length;i<6;i++){const slot=document.createElement("div");slot.className="slot";slot.textContent="Menunggu peserta "+(i)+ " bergabung...";list.append(slot);}
+    for(let i=players.length;i<40;i++){const slot=document.createElement("div");slot.className="slot";slot.textContent="Menunggu peserta "+(i)+ " bergabung...";list.append(slot);}
   }
   async function refreshCurrentRoom(){
     if(!session||busy)return;
