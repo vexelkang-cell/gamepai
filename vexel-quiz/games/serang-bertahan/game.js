@@ -9,6 +9,21 @@
     const W=1400,H=788;
     const EMO=["😎","🤠","😁","🥳","😜","🤓","😇","🥸","😈","🤩","😴","🤖","👻","👽","🐵","🐱","🐶","🦊","🐼","🐯"];
     let zoomControls={zoomIn(){},zoomOut(){},focusViewer(){}};
+    // Gelombang klik sepenuhnya lokal: tidak dikirim ke room/server.
+    let clickWaves=[],clickWaveFrame=0;
+    function showClickWave(x,y){
+      clickWaves.push({x,y,startedAt:performance.now()});
+      if(clickWaves.length>5)clickWaves.shift();
+      if(clickWaveFrame)return;
+      const tick=()=>{
+        const now=performance.now();
+        clickWaves=clickWaves.filter(w=>now-w.startedAt<950);
+        draw();
+        if(clickWaves.length)clickWaveFrame=requestAnimationFrame(tick);
+        else clickWaveFrame=0;
+      };
+      clickWaveFrame=requestAnimationFrame(tick);
+    }
     function points(players){
       const slots=[{x:430,y:350},{x:700,y:455},{x:1015,y:345},{x:320,y:610},{x:1110,y:610},{x:560,y:250},{x:850,y:250},{x:180,y:455},{x:1220,y:455}];
       return players.map((p,i)=>slots[i]||{x:700+Math.cos(-Math.PI/2+i*Math.PI*2/players.length)*430,y:430+Math.sin(-Math.PI/2+i*Math.PI*2/players.length)*260});
@@ -44,6 +59,27 @@
         ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("❤️ "+hp+"/500",p.x,p.y+108);
         if(ko){ctx.font="bold 24px system-ui";ctx.fillStyle="#ffdddd";ctx.fillText("💫 KO",p.x,p.y+139);}
       });
+      // Efek radar/energi pada karakter yang disentuh, dirender di canvas lokal.
+      if(clickWaves.length){
+        const now=performance.now();
+        clickWaves.forEach(w=>{
+          const t=Math.min(1,(now-w.startedAt)/950),ease=1-Math.pow(1-t,3);
+          ctx.save();ctx.translate(w.x,w.y-22);
+          for(let ring=0;ring<3;ring++){
+            const phase=Math.max(0,Math.min(1,t-ring*.16));
+            if(phase<=0)continue;
+            ctx.beginPath();ctx.arc(0,0,18+phase*105,0,Math.PI*2);
+            ctx.strokeStyle=ring===0?`rgba(115,220,255,${(1-phase)*.95})`:`rgba(83,150,255,${(1-phase)*.62})`;
+            ctx.lineWidth=5*(1-phase)+1;ctx.shadowColor="#63dfff";ctx.shadowBlur=18*(1-phase);ctx.stroke();
+          }
+          for(let i=0;i<14;i++){
+            const angle=i*Math.PI*2/14+t*1.8,travel=ease*82;
+            ctx.beginPath();ctx.arc(Math.cos(angle)*travel,Math.sin(angle)*travel,3.8*(1-t)+.5,0,Math.PI*2);
+            ctx.fillStyle=`rgba(150,235,255,${1-t})`;ctx.shadowColor="#70ddff";ctx.shadowBlur=12;ctx.fill();
+          }
+          ctx.restore();
+        });
+      }
       if(animation){const elapsed=performance.now()-animation.startedAt,progress=Math.min(1,elapsed/3000),from=animation.from,to=animation.to;if(from&&to){
         const controlX=(from.x+to.x)/2+(to.y-from.y)*.16,controlY=(from.y+to.y)/2-190;
         const pointAt=t=>({x:(1-t)*(1-t)*from.x+2*(1-t)*t*controlX+t*t*to.x,y:(1-t)*(1-t)*from.y+2*(1-t)*t*controlY+t*t*to.y});
@@ -84,7 +120,7 @@
         if(active.size===2&&pinch){const p=[...active.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),r=board.getBoundingClientRect();zoomAt(dist/Math.max(1,pinch.dist),(p[0].x+p[1].x)/2-r.left,(p[0].y+p[1].y)/2-r.top);pinch={dist};moved=true;}
         else if(active.size===1&&drag&&getView().zoom>1.001){const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)moved=true;if(moved){const v=getView();v.panX=drag.px+dx;v.panY=drag.py+dy;setView(v);clampPan();draw();}}});
       const finish=ev=>{active.delete(ev.pointerId);if(active.size<2)pinch=null;if(active.size===1){const p=[...active.values()][0],v=getView();drag={x:p.x,y:p.y,px:v.panX,py:v.panY};}else drag=null;
-        if(active.size===0){const wasClick=!moved;drag=null;moved=false;const state=getState();if(wasClick&&state?.canUse&&state.aiming){const r=board.getBoundingClientRect(),v=getView(),fit=Math.min(r.width/W,r.height/H),sc=fit*v.zoom,ox=(r.width-W*sc)/2+v.panX,oy=(r.height-H*sc)/2+v.panY,x=(ev.clientX-r.left-ox)/sc,y=(ev.clientY-r.top-oy)/sc,pts=points(state.players);let best=-1,dist=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;best=i;}});if(best>=0&&dist<115&&String(state.players[best].id)!==String(state.viewerId)){onAction("attack",state.milestone,String(state.players[best].id));}}}};
+        if(active.size===0){const wasClick=!moved;drag=null;moved=false;const state=getState();if(wasClick&&state?.canUse&&state.aiming){const r=board.getBoundingClientRect(),v=getView(),fit=Math.min(r.width/W,r.height/H),sc=fit*v.zoom,ox=(r.width-W*sc)/2+v.panX,oy=(r.height-H*sc)/2+v.panY,x=(ev.clientX-r.left-ox)/sc,y=(ev.clientY-r.top-oy)/sc,pts=points(state.players);let best=-1,dist=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;best=i;}});if(best>=0&&dist<115&&String(state.players[best].id)!==String(state.viewerId)){showClickWave(pts[best].x,pts[best].y);onAction("attack",state.milestone,String(state.players[best].id));}}}};
       board.addEventListener("pointerup",finish);board.addEventListener("pointercancel",finish);board.addEventListener("wheel",ev=>{ev.preventDefault();const r=board.getBoundingClientRect();zoomAt(ev.deltaY<0?1.12:.89,ev.clientX-r.left,ev.clientY-r.top);},{passive:false});clampPan();
     }
     return {draw,points,attachGestures,zoomIn(){zoomControls.zoomIn();},zoomOut(){zoomControls.zoomOut();},focusViewer(){zoomControls.focusViewer();},resetView(){setView({zoom:1,panX:0,panY:0});}};
