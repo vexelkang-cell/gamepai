@@ -888,7 +888,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   function renderRoom(data){
     const r=data.room,players=data.players||[];
     window.__vexelQuizCurrentGameMode=r.gameMode||"";
-    if(r.gameMode==="attack")prepareAttackAssets().catch(()=>{});
+    if(r.gameMode==="attack"&&session.role==="player")prepareAttackAssets().catch(()=>{});
     $("lobbyTitle").textContent=r.roomName;
     $("roomCodeText").textContent=r.code;$("playerCount").textContent="Peserta ("+Math.max(0,players.length-1)+"/40)";
     const started=r.status!=="waiting";
@@ -902,11 +902,12 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     $("quizEditor").style.display=session.role==="host"&&!started?"block":"none";
     const readinessRows=Array.isArray(data.attack?.assetReady)?data.attack.assetReady:[];
     const readyPlayerIds=new Set(readinessRows.filter(row=>row.assetVersion==="vexel-attack-assets-v1").map(row=>String(row.playerId)));
-    const attackAssetsAllReady=r.gameMode!=="attack"||(players.length>0&&players.every(player=>readyPlayerIds.has(String(player.id))));
-    $("startRoom").disabled=players.length<1||!attackAssetsAllReady;
+    const studentPlayers=players.filter(player=>player.role==="player");
+    const attackAssetsAllReady=r.gameMode!=="attack"||(studentPlayers.length>0&&studentPlayers.every(player=>readyPlayerIds.has(String(player.id))));
+    $("startRoom").disabled=studentPlayers.length<1||!attackAssetsAllReady;
     if(session.role==="host"&&r.gameMode==="attack"){
       const lobbyHint=$("lobbyMessage");
-      if(lobbyHint){lobbyHint.textContent="Kesiapan aset perangkat: "+readyPlayerIds.size+"/"+players.length+(attackAssetsAllReady?" • semua siap":" • menunggu HP pemain selesai memuat");lobbyHint.className="message show "+(attackAssetsAllReady?"ok":"");}
+      if(lobbyHint){lobbyHint.textContent="Kesiapan aset perangkat: "+readyPlayerIds.size+"/"+studentPlayers.length+(attackAssetsAllReady?" • semua siap":" • menunggu HP pemain selesai memuat");lobbyHint.className="message show "+(attackAssetsAllReady?"ok":"");}
     }
     const list=$("playersList");list.innerHTML="";
     players.forEach(p=>{
