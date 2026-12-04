@@ -159,6 +159,115 @@ body.quiz-playing .option.answer-wrong::after{
 .attack-asset-progress-track{height:6px;border-radius:99px;background:#263750;overflow:hidden}
 .attack-asset-progress-track span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#36a5ff,#55e6b0);transition:width .18s ease}
 .attack-asset-progress small{display:block;margin-top:6px;color:#91a8c8;font-size:9px}
+
+/* COLORFUL STUDENT THEME — visual-only overrides; room and quiz logic unchanged */
+:root{
+ color-scheme:light;
+ --bg:#f7f7ff;--panel:#ffffff;--line:#e5e7f4;--muted:#68718c;
+ --blue:#3478f6;--purple:#8b5cf6;--green:#16b981;--red:#f05272;
+}
+html{background:#f7f7ff}
+body{
+ background:
+  radial-gradient(circle at 8% 8%,#ffcfdf99,transparent 28%),
+  radial-gradient(circle at 94% 18%,#c8e8ffb8,transparent 30%),
+  radial-gradient(circle at 75% 92%,#e7d5ff99,transparent 32%),
+  #f7f7ff!important;
+ color:#252b45!important;
+}
+.wrap{width:min(760px,100%);padding:20px 16px 42px}
+.top{margin-bottom:18px}
+.back{
+ color:#49516d;background:#fff;border:1px solid #e5e7f4;
+ border-radius:14px;box-shadow:0 5px 16px #56608a12;
+}
+.brand{color:#26304d;font-size:16px;letter-spacing:.8px}
+.brand span{color:#7956e8}
+.card{
+ color:#252b45;background:#ffffffed;border:1px solid #e6e7f4;
+ border-radius:24px;box-shadow:0 14px 38px #6670a014;
+}
+.join-room-card{
+ position:relative;overflow:hidden;
+ background:linear-gradient(145deg,#fff 0%,#fff9fd 54%,#f1f5ff 100%)!important;
+ border:1px solid #e7ddff!important;
+ box-shadow:0 18px 45px #8b5cf61b!important;
+}
+.join-room-card:before{
+ content:"";position:absolute;inset:0 0 auto;height:7px;
+ background:linear-gradient(90deg,#ff7a9e,#ffbd59,#54c7ed,#8b75f5,#b66bdf);
+}
+.join-room-card:after{
+ content:"🎮";position:absolute;right:20px;top:45px;
+ width:48px;height:48px;display:grid;place-items:center;
+ border-radius:16px;background:#f0eaff;font-size:25px;
+ transform:rotate(8deg);
+}
+.heading h2{color:#252b45;font-size:clamp(21px,5vw,26px);font-weight:950}
+.eyebrow,.kicker{color:#7956e8;letter-spacing:1.7px}
+.sub{color:#737b95;line-height:1.7}
+.status{
+ color:#087e65;background:#d9fbef;border:1px solid #b8f1dc;
+ letter-spacing:.7px;
+}
+.field label{color:#404966;font-weight:850}
+.field input,.room-search input,.bank-row select{
+ background:#fff;color:#27304c;border:1.5px solid #dfe3f1;
+ border-radius:14px;min-height:49px;
+ box-shadow:0 3px 10px #52608a08;
+}
+.field input::placeholder,.room-search input::placeholder{color:#a1a8bc}
+.field input:focus,.room-search input:focus{
+ border-color:#9a7af5;box-shadow:0 0 0 4px #9a7af522;
+}
+.btn{
+ color:#fff;background:linear-gradient(105deg,#ff718f,#ff9d62);
+ border:0;border-radius:14px;min-height:48px;
+ box-shadow:0 7px 16px #f47d9a30;
+ transition:transform .16s ease,filter .16s ease;
+}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn.secondary{
+ color:#5c4ab0;background:linear-gradient(110deg,#f0eaff,#e6f1ff);
+ border:1px solid #ded5ff;box-shadow:none;
+}
+.btn.danger{background:#fff0f2;color:#d83e60;border:1px solid #ffd0d9;box-shadow:none}
+.note{background:#fff8e8;border:1px solid #ffe5a8;color:#806021}
+.message.error{background:#fff0f2;border:1px solid #ffcbd5;color:#b52d4c}
+.message.ok{background:#e8fff5;border:1px solid #b8f1d7;color:#087e65}
+.room-item,.player,.slot{
+ background:#fff;border:1px solid #e8e9f4;color:#303954;border-radius:15px;
+}
+.room-meta small,.player-info small,.empty,.search-count{color:#8189a1}
+.room-code{color:#7357dc}
+.avatar{background:linear-gradient(135deg,#ffe0eb,#e7e3ff);color:#6a4fba}
+.code-box{background:#f4f0ff;border:1px dashed #a993f4}
+.code-box strong{color:#6848d2}
+.quiz-editor{border-color:#e5e7f4}
+.question-card{background:#f8f8ff;border-color:#e3e2f5}
+.question-card h4{color:#6848d2}
+.question-card textarea,.question-card input[type=text]{background:#fff;color:#27304c;border-color:#dfe3f1}
+.preview-item{background:#f3f2ff;color:#39415e}
+.preview-item b{color:#6848d2}
+.foot{color:#8c92a8}
+#quizPageLoader{background:#fff8ff}
+.quiz-loader-mark{background:linear-gradient(135deg,#ff718f,#8b5cf6);box-shadow:0 8px 24px #8b5cf633}
+.quiz-loader-message{color:#4a426b}
+.quiz-loader-progress{background:#eee8ff}
+.quiz-loader-progress span{background:linear-gradient(90deg,#ff718f,#8b5cf6)}
+.return-dialog{background:#31254d88}
+.return-dialog-box{background:#fff;color:#292d49;border:1px solid #e4d9ff;box-shadow:0 24px 80px #30204b33}
+.return-dialog-box p{color:#737b95}
+.return-dialog-icon{background:#f0eaff}
+.return-no{background:#f1effa;color:#514b70;border-color:#ded9ef!important}
+.return-yes{background:linear-gradient(100deg,#ff718f,#8b5cf6)}
+@media(max-width:420px){
+ .wrap{padding:14px 12px 32px}
+ .join-room-card{border-radius:21px}
+ .join-room-card:after{right:15px;top:42px;width:39px;height:39px;font-size:21px}
+ .join-room-card .heading{padding-right:38px}
+}
+
 </style>
 <link rel="stylesheet" href="/vexel-quiz/games/serang-bertahan/style.css">
 </head>
