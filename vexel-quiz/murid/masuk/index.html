@@ -499,7 +499,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     session.currentAnswer=Number(input.value);saveSession(session);
     submitLiveQuiz();
   });
-  let fullscreenGateShown=false,gameLaunchRequested=false;
+  let fullscreenGateShown=false,gameLaunchRequested=false,attackQuestionCacheLoading=false;
   function showFullscreenGate(){
     document.body.classList.add("quiz-playing");
     if(fullscreenGateShown||document.fullscreenElement)return;
@@ -516,7 +516,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     }
     $("fullscreenGate").classList.remove("show");
     if(session?.role==="player"&&window.__vexelQuizCurrentGameMode==="attack"){
-      gameLaunchRequested=true;
+      gameLaunchRequested=true;attackQuestionCacheLoading=true;
       button.textContent="MENYIAPKAN PERMAINAN...";
       const hint=$("attackHint");if(hint)hint.textContent="⏳ Mengunduh aset arena dan seluruh soal ke HP ini...";
       try{
@@ -534,7 +534,8 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       }catch(error){
         const result=$("liveQuizResult");if(result){result.textContent="Persiapan belum selesai: "+(error.message||"Gagal memuat data.")+" Muat ulang halaman untuk mencoba lagi.";result.className="message show error";}
         const hint=$("attackHint");if(hint)hint.textContent="⚠ Persiapan gagal. Periksa koneksi lalu muat ulang halaman.";
-      }
+        gameLaunchRequested=false;
+      }finally{attackQuestionCacheLoading=false;}
     }
     button.disabled=false;button.textContent="⛶ AKTIFKAN LAYAR PENUH";
   });
@@ -957,7 +958,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
             const expected=Number(lastLiveRoomData?.questionCount||0);
             hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&(window.__vexelQuizCurrentGameMode==="attack"?!Object.prototype.hasOwnProperty.call(q,"correct"):Number.isInteger(Number(q.correct))));
           }catch(_){}
-          if(window.__vexelQuizCurrentGameMode==="attack"&&!gameLaunchRequested)roomUrl+="&deferQuestionCache=1";
+          if(window.__vexelQuizCurrentGameMode==="attack"&&(!gameLaunchRequested||attackQuestionCacheLoading))roomUrl+="&deferQuestionCache=1";
           else roomUrl+=hasQuestionCache?"&hasQuestionCache=1":"&includeQuestionCache=1";
         }
         const data=await api(roomUrl,{auth:true});
@@ -975,7 +976,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   }
   function enterRoom(data){
     if(String(session?.code||"")!==String(data.code||"")){
-      fullscreenGateShown=false;gameLaunchRequested=false;
+      fullscreenGateShown=false;gameLaunchRequested=false;attackQuestionCacheLoading=false;
       lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;attackState=null;
       if(attackAssetsAckRoomCode!==String(data.code||""))attackAssetsAcknowledged=false;
     }
