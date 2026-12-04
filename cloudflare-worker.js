@@ -1683,11 +1683,11 @@ export default {
               const params=new URL(request.url).searchParams;
               const needsCache=params.get("includeQuestionCache")==="1";
               const clientHasCache=params.get("hasQuestionCache")==="1";
-              // Kirim satu soal hanya sebagai fallback untuk perangkat yang belum memiliki cache.
-              if(!needsCache&&!clientHasCache)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
-              // Satu unduhan paket lengkap per sesi: soal, opsi, dan kunci dalam urutan khusus peserta.
-              // Server tetap memeriksa setiap pilihan jawaban sebelum progres/nilai disimpan.
-              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
+              const deferCache=params.get("deferQuestionCache")==="1";
+              // Saat belum menekan layar penuh, jangan unduh paket soal lengkap dulu.
+              if(!needsCache&&!clientHasCache&&!deferCache)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
+              // Paket lengkap berisi soal dan opsi saja. Kunci jawaban tetap di server.
+              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,room.gameMode!=="attack")).filter(Boolean);
             }
             if(room.status==="completed")questions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
           }else if(room.status==="completed"){
@@ -1699,8 +1699,7 @@ export default {
             const shieldRows=await env.DB.prepare("SELECT player_id AS playerId,shields FROM quiz_attack_state WHERE room_code=?").bind(code).all();
             const choiceRows=await env.DB.prepare("SELECT milestone,power_type AS powerType,target_id AS targetId FROM quiz_attack_choices WHERE room_code=? AND player_id=? ORDER BY milestone").bind(code,viewer.id).all();
             const eventRows=await env.DB.prepare("SELECT e.id,e.actor_id AS actorId,a.player_name AS actorName,e.target_id AS targetId,t.player_name AS targetName,e.milestone,e.event_type AS eventType,e.created_at AS createdAt FROM quiz_attack_events e JOIN quiz_room_players a ON a.id=e.actor_id JOIN quiz_room_players t ON t.id=e.target_id WHERE e.room_code=? ORDER BY e.created_at DESC LIMIT 8").bind(code).all();
-            const readyRows=await env.DB.prepare("SELECT player_id AS playerId,asset_version AS assetVersion,ready_at AS readyAt FROM quiz_attack_asset_ready WHERE room_code=?").bind(code).all().catch(()=>({results:[]}));
-            attack={shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse(),assetReady:readyRows.results||[]};
+            attack={shields:shieldRows.results||[],myChoices:choiceRows.results||[],events:(eventRows.results||[]).reverse()};
           }
           return response({success:true,room,questions,cachedQuestions,players:people,answerCount,studentCount,questionCount:allQuestions.length,myProgress,myCompleted,myScore,myGameScore,myExamScore,resultSubmitted,viewerRole:viewer.role,viewerPlayerId:viewer.id,attack},200,origin);
         }
