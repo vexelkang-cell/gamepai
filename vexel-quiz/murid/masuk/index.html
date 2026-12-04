@@ -665,7 +665,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     }catch(_){}
     return false;
   }
-  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;localAttackUsedMilestones=[...new Set([...localAttackUsedMilestones,Number(milestone)])];try{sessionStorage.setItem("vexelAttackUsed:"+String(session?.code||""),JSON.stringify(localAttackUsedMilestones));}catch(_){}if(attackState)attackState.canUse=false;const mount=$("attackActionsMount");if(mount)mount.style.display="none";$("liveQuizQuestions").style.display="block";return attackController.sendPower(powerType,milestone,targetId);}
+  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;localAttackUsedMilestones=[...new Set([...localAttackUsedMilestones,Number(milestone)])];try{sessionStorage.setItem("vexelAttackUsed:"+String(session?.code||""),JSON.stringify(localAttackUsedMilestones));}catch(_){}const mount=$("attackActionsMount");if(mount)mount.style.display="none";$("liveQuizQuestions").style.display="block";return attackController.sendPower(powerType,milestone,targetId);}
   function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){attackController.scheduleRefresh(delay,eventsOnly);}
   function refreshAttackArena(eventsOnly=false){return attackController.refresh(eventsOnly);}
   function queueAttackEvent(event){
