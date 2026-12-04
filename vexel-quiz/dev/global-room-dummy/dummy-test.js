@@ -1,0 +1,231 @@
+import { createLegacyRoomBridge } from "/vexel-quiz/core/room/legacy-room-bridge.js";
+import { createGameAdapter } from "/vexel-quiz/core/room/game-adapter.js";
+
+const $ = (selector) => document.querySelector(selector);
+const statusBox = $("#status");
+const setup = $("#setup");
+const roomPanel = $("#roomPanel");
+const gamePanel = $("#gamePanel");
+const startButton = $("#startBtn");
+const roomService = createLegacyRoomBridge();
+let session = null;
+let socket = null;
+let pollHandle = null;
+let adapter = null;
+let adapterContext = null;
+let refreshBusy = false;
+let refreshQueued = false;
+let answerBusy = false;
+let latestSnapshot = null;
+
+function showStatus(message, error = false) {
+  statusBox.textContent = message;
+  statusBox.classList.toggle("error", error);
+}
+function stopTransport() {
+  if (pollHandle) clearInterval(pollHandle);
+  pollHandle = null;
+  if (socket) {
+    try { socket.close(); } catch (_) {}
+  }
+  socket = null;
+}
+function renderGame(snapshot) {
+  const root = $("#gameRoot");
+  const { room, players, viewer } = snapshot;
+  $("#roomState").textContent = room.status === "started" ? "Permainan dimulai" : room.status;
+  $("#players").replaceChildren(...players.map((player) => {
+    const li = document.createElement("li");
+    li.textContent = (player.role === "host" ? "👑 " : "🧑 ") + player.name;
+    return li;
+  }));
+  const studentCount = players.filter((player) => player.role === "player").length;
+  startButton.disabled = viewer.role !== "host" || room.status !== "waiting" || studentCount < 1;
+  if (room.status !== "started") {
+    root.textContent = viewer.role === "host"
+      ? "Menunggu guru memulai permainan. Siswa yang bergabung akan muncul pada daftar peserta."
+      : "Berhasil masuk room. Tunggu guru memulai permainan.";
+    return;
+  }
+  if (viewer.role === "host") {
+    root.textContent = "Perintah MULAI diterima. Game Dummy aktif; peserta mengerjakan soal dari sesi masing-masing.";
+    return;
+  }
+  const question = Array.isArray(snapshot.questions) ? snapshot.questions[0] : null;
+  if (!question) {
+    root.textContent = "Permainan aktif. Soal sedang dimuat atau seluruh soal sudah selesai.";
+    return;
+  }
+  const title = document.createElement("div");
+  title.className = "small";
+  title.textContent = "Soal " + (Number(snapshot.myProgress || 0) + 1) + " · " + String(room.subject || "Kuis");
+  const prompt = document.createElement("div");
+  prompt.className = "question";
+  prompt.textContent = question.question || "Pertanyaan tidak tersedia.";
+  const choices = document.createElement("div");
+  choices.className = "answers";
+  (Array.isArray(question.options) ? question.options : []).forEach((option, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = String.fromCharCode(65 + index) + ". " + String(option);
+    button.disabled = answerBusy;
+    button.addEventListener("click", async () => {
+      if (answerBusy) return;
+      answerBusy = true;
+      choices.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+      try {
+        const result = await roomService.submitAnswer(session, index);
+        showStatus("Jawaban diterima server. Progres: " + result.progress + "/" + result.total);
+        if (result.completed) showStatus("Semua soal selesai. Nilai akhir: " + result.score);
+        await refreshRoom();
+      } catch (error) {
+        showStatus(error.message || "Jawaban gagal dikirim.", true);
+      } finally {
+        answerBusy = false;
+      }
+    });
+    choices.append(button);
+  });
+  const progress = document.createElement("p");
+  progress.className = "small";
+  progress.textContent = "Progres server: " + String(snapshot.myProgress || 0) + "/" + String(room.questionCount || "?");
+  root.replaceChildren(title, prompt, choices, progress);
+}
+
+function buildAdapter() {
+  return createGameAdapter({
+    id: "global-room-dummy",
+    mount(root, context) {
+      adapterContext = context;
+      root.textContent = "Game Dummy terpasang. Menunggu snapshot room...";
+    },
+    onRoomUpdate(snapshot) {
+      latestSnapshot = snapshot;
+      renderGame(snapshot);
+    },
+    onStart(startInfo) {
+      showStatus("Global Room mengirim status mulai: " + String(startInfo?.status || "started"));
+    },
+    onPause(reason) {
+      showStatus("Game dijeda: " + String(reason || ""));
+    },
+    onResume() {
+      showStatus("Game dilanjutkan.");
+    },
+    onEnd(resultContext) {
+      showStatus("Game menerima status akhir: " + JSON.stringify(resultContext || {}));
+    },
+    unmount() {
+      latestSnapshot = null;
+      adapterContext = null;
+      $("#gameRoot").replaceChildren();
+    }
+  });
+}
+
+async function refreshRoom() {
+  if (!session || !adapter) return;
+  if (refreshBusy) { refreshQueued = true; return; }
+  refreshBusy = true;
+  try {
+    const snapshot = await roomService.getSnapshot(session);
+    adapter.onRoomUpdate(snapshot);
+    if (snapshot.room.status === "started") adapter.onStart({ status: snapshot.room.status });
+    if (snapshot.room.status === "completed") adapter.onEnd({ room: snapshot.room, players: snapshot.players });
+  } catch (error) {
+    showStatus(error.message || "Gagal memperbarui room.", true);
+  } finally {
+    refreshBusy = false;
+    if (refreshQueued) {
+      refreshQueued = false;
+      queueMicrotask(refreshRoom);
+    }
+  }
+}
+
+function startTransport() {
+  stopTransport();
+  try {
+    socket = roomService.connect(session);
+    socket.addEventListener("message", () => refreshRoom());
+    socket.addEventListener("error", () => showStatus("WebSocket bermasalah; sinkronisasi cadangan tetap berjalan."));
+  } catch (error) {
+    showStatus(error.message || "WebSocket tidak tersedia; menggunakan sinkronisasi cadangan.");
+  }
+  pollHandle = setInterval(refreshRoom, 5000);
+}
+
+async function enterRoom(newSession) {
+  session = newSession;
+  setup.classList.add("hidden");
+  roomPanel.classList.remove("hidden");
+  gamePanel.classList.remove("hidden");
+  $("#roomCode").textContent = session.code;
+  adapter = buildAdapter();
+  adapter.mount($("#gameRoot"), { roomService, session });
+  startTransport();
+  await refreshRoom();
+}
+
+$("#createForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  showStatus("Membuat room...");
+  try {
+    const payload = {
+      hostName: form.get("hostName"),
+      roomName: form.get("roomName"),
+      packId: form.get("packId"),
+      classLevel: form.get("classLevel"),
+      subject: form.get("subject"),
+      gameMode: "race"
+    };
+    const created = await roomService.createRoom(payload, { accountToken: form.get("accountToken") });
+    await enterRoom(created.session);
+    showStatus("Room berhasil dibuat. Bagikan kode kepada siswa.");
+  } catch (error) {
+    showStatus(error.message || "Gagal membuat room.", true);
+  }
+});
+
+$("#joinForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  showStatus("Menghubungkan siswa ke room...");
+  try {
+    const joined = await roomService.joinRoom({
+      code: form.get("code"),
+      playerName: form.get("playerName")
+    }, { accountToken: form.get("accountToken") });
+    await enterRoom(joined.session);
+    showStatus("Siswa berhasil bergabung. Menunggu guru memulai.");
+  } catch (error) {
+    showStatus(error.message || "Gagal bergabung.", true);
+  }
+});
+
+startButton.addEventListener("click", async () => {
+  if (!session || session.role !== "host") return;
+  startButton.disabled = true;
+  try {
+    await roomService.startRoom(session);
+    showStatus("Guru mengirim perintah mulai ke Global Room.");
+    await refreshRoom();
+  } catch (error) {
+    showStatus(error.message || "Room gagal dimulai.", true);
+    startButton.disabled = false;
+  }
+});
+
+$("#leaveBtn").addEventListener("click", async () => {
+  if (!session) return;
+  stopTransport();
+  try { await roomService.leaveRoom(session); } catch (error) { showStatus(error.message || "Gagal keluar room.", true); }
+  if (adapter) adapter.unmount();
+  session = null;
+  adapter = null;
+  roomPanel.classList.add("hidden");
+  gamePanel.classList.add("hidden");
+  setup.classList.remove("hidden");
+  showStatus("Sesi room ditutup pada perangkat ini.");
+});
