@@ -363,10 +363,10 @@ function startLobbyWatchers(){
  if(lobbyTimer)clearInterval(lobbyTimer);
  if(lobbyHeartbeatTimer)clearInterval(lobbyHeartbeatTimer);
  if(lobbyRetryTimer)clearInterval(lobbyRetryTimer);
- // Tetap polling progres secara berkala meskipun WebSocket tersambung, agar panel guru tidak tertahan jika notifikasi realtime terlewat.
- lobbyTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible")refreshLobby();},2500);
- lobbyHeartbeatTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible")sendLobbyHeartbeat();},20000);
- lobbyRetryTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible"&&(!lobbySocket||lobbySocket.readyState===WebSocket.CLOSED))connectLobbySocket();},7000);
+ // WebSocket menjadi jalur utama. Polling hanya sebagai cadangan saat koneksi realtime terputus.
+ lobbyTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible"&&(!lobbySocket||lobbySocket.readyState!==WebSocket.OPEN))refreshLobby();},15000);
+ lobbyHeartbeatTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible")sendLobbyHeartbeat();},30000);
+ lobbyRetryTimer=setInterval(()=>{if(lobbySession&&document.visibilityState==="visible"&&(!lobbySocket||lobbySocket.readyState===WebSocket.CLOSED))connectLobbySocket();},10000);
 }
 async function sendLobbyHeartbeat(){
  if(!lobbySession||lobbyBusy)return;
