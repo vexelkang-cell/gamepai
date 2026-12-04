@@ -955,7 +955,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
           try{
             const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
             const expected=Number(lastLiveRoomData?.questionCount||0);
-            hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&(window.__vexelQuizCurrentGameMode!=="attack"||!Object.prototype.hasOwnProperty.call(q,"correct")));
+            hasQuestionCache=Array.isArray(cached)&&cached.length>0&&(!expected||cached.length===expected)&&cached.every(q=>q&&typeof q.question==="string"&&Array.isArray(q.options)&&q.options.length>=2&&(window.__vexelQuizCurrentGameMode==="attack"?!Object.prototype.hasOwnProperty.call(q,"correct"):Number.isInteger(Number(q.correct))));
           }catch(_){}
           if(window.__vexelQuizCurrentGameMode==="attack"&&!gameLaunchRequested)roomUrl+="&deferQuestionCache=1";
           else roomUrl+=hasQuestionCache?"&hasQuestionCache=1":"&includeQuestionCache=1";
@@ -975,6 +975,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   }
   function enterRoom(data){
     if(String(session?.code||"")!==String(data.code||"")){
+      fullscreenGateShown=false;gameLaunchRequested=false;
       lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;attackState=null;
       if(attackAssetsAckRoomCode!==String(data.code||""))attackAssetsAcknowledged=false;
     }
