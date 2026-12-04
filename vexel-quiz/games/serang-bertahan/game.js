@@ -47,7 +47,7 @@
         ctx.fillStyle=cols[i%cols.length];ctx.beginPath();ctx.arc(0,-22,39,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle=me?"#ffe36b":"#fff";ctx.lineWidth=me?6:4;ctx.stroke();
         ctx.font='58px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.fillText(EMO[i%EMO.length],0,-18);
-        if(shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=8;ctx.shadowColor="#65d8ff";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,-22,49,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
+        if(me&&shield){ctx.strokeStyle="#65d8ff";ctx.lineWidth=8;ctx.shadowColor="#65d8ff";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,-22,49,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
         }
         ctx.restore();
         const name=String(player.name||"Pemain")+(me?" • KAMU":"");ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";const tw=ctx.measureText(name).width;
