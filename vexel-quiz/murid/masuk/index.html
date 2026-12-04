@@ -506,6 +506,8 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     submitLiveQuiz();
   });
   let fullscreenGateShown=false,gameLaunchRequested=false,attackQuestionCacheLoading=false;
+  let localAttackProgress=0,localAttackRoomCode="",localAttackUsedMilestones=[];
+  function syncLocalAttackRoom(code){if(localAttackRoomCode===String(code||""))return;localAttackRoomCode=String(code||"");localAttackProgress=Number(session?.currentQuestionIndex||0);try{localAttackUsedMilestones=JSON.parse(sessionStorage.getItem("vexelAttackUsed:"+localAttackRoomCode)||"[]");if(!Array.isArray(localAttackUsedMilestones))localAttackUsedMilestones=[];}catch(_){localAttackUsedMilestones=[];}}
   function showFullscreenGate(){
     document.body.classList.add("quiz-playing");
     if(fullscreenGateShown||document.fullscreenElement)return;
@@ -657,13 +659,13 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   function drawAttackArena(){attackGame.draw();}
   function attachAttackArenaGestures(board){attackGame.attachGestures(board);}
   function restoreQuestionAfterPower(){
-    const index=Number(lastLiveRoomData?.myProgress||0),total=Number(lastLiveRoomData?.questionCount||0);
+    const index=Math.max(Number(lastLiveRoomData?.myProgress||0),localAttackProgress),total=Number(lastLiveRoomData?.questionCount||0);
     try{const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");
       if(Array.isArray(cached)&&cached[index]){$("liveQuizQuestions").dataset.questionKey="";renderLiveQuestion(cached[index],index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";return true;}
     }catch(_){}
     return false;
   }
-  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;return attackController.sendPower(powerType,milestone,targetId);}
+  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;localAttackUsedMilestones=[...new Set([...localAttackUsedMilestones,Number(milestone)])];try{sessionStorage.setItem("vexelAttackUsed:"+String(session?.code||""),JSON.stringify(localAttackUsedMilestones));}catch(_){}if(attackState)attackState.canUse=false;const mount=$("attackActionsMount");if(mount)mount.style.display="none";$("liveQuizQuestions").style.display="block";return attackController.sendPower(powerType,milestone,targetId);}
   function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){attackController.scheduleRefresh(delay,eventsOnly);}
   function refreshAttackArena(eventsOnly=false){return attackController.refresh(eventsOnly);}
   function queueAttackEvent(event){
@@ -707,7 +709,8 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       $("attackSettings").addEventListener("click",()=>attackGame.resetView());
       if(typeof ResizeObserver!=="undefined")new ResizeObserver(drawAttackArena).observe($("attackBoard"));
     }
-    const progress=Number(data.myProgress||0),total=Math.max(1,Number(data.questionCount||0)),milestone=Math.floor(progress*10/total),choices=data.attack?.myChoices||[],used=choices.some(x=>Number(x.milestone)===milestone),lastPower=Boolean(data.myCompleted&&milestone===10&&!used);
+    syncLocalAttackRoom(session?.code);localAttackProgress=Math.max(localAttackProgress,Number(data.myProgress||0));
+    const progress=localAttackProgress,total=Math.max(1,Number(data.questionCount||0)),milestone=Math.floor(progress*10/total),choices=data.attack?.myChoices||[],used=choices.some(x=>Number(x.milestone)===milestone)||localAttackUsedMilestones.includes(milestone),lastPower=Boolean(data.myCompleted&&milestone===10&&!used);
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
     const wasAiming=!!attackState?.aiming;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
@@ -716,7 +719,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     else if(attackAssets)$("attackHint").textContent="✓ Aset permainan siap di HP ini.";
     else $("attackHint").textContent="⚠ "+attackAssetsError;
     $("attackPlayerCount").textContent=players.length+"/5";
-    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"&&attackState.canUseWhenReady?"block":"none";
+    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"&&attackState.canUseWhenReady?"block":"none";$("liveQuizQuestions").style.display=session?.role==="player"&&attackState.canUseWhenReady?"none":"block";
     $("attackHit").disabled=!attackState.canUse||players.length<2;
     $("attackGuard").disabled=!attackState.canUse;
     $("attackHit").classList.toggle("is-aiming",!!attackState.aiming);
@@ -897,7 +900,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
         const localState=getExamLocalState(session.code,result.total||lastLiveRoomData?.questionCount||0);
         if(localState.answered<=localExamAnswer.index){localState.answered=localExamAnswer.index+1;if(localExamAnswer.isCorrect)localState.correct++;saveExamLocalState(session.code,localState);}
       }
-      session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);saveSession(session);
+      session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);if(dataRoomGameMode==="attack"){localAttackProgress=Math.max(localAttackProgress,Number(result.progress||0));if(lastLiveRoomData)renderAttackArena(lastLiveRoomData);}saveSession(session);
       if(result.completed===true&&result.success===true&&result.saved===true&&Number(result.progress)>=Number(result.total)&&Number.isFinite(Number(result.score))){
         renderQuizFinish(Math.round(getExamLocalState(session.code,result.total).correct*100/Math.max(1,result.total)),"Seluruh soal paket telah tersimpan",Number(result.score||0),false);
         if(dataRoomGameMode==="attack")await refreshAttackArena();
