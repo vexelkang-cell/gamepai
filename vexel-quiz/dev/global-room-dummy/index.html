@@ -22,7 +22,7 @@ main{max-width:850px;margin:auto;padding:24px 16px 60px}.tag{font-size:11px;lett
       <h2>Buat room (Guru)</h2>
       <div class="field"><label>Nama guru</label><input name="hostName" value="Guru Uji" maxlength="20" required></div>
       <div class="field"><label>Nama room</label><input name="roomName" value="Uji Global Room" maxlength="36"></div>
-      <div class="field"><label>Judul paket soal yang sudah ada di Bank Soal</label><input name="packTitle" placeholder="Ketik judul paket soal persis seperti di Bank Soal" maxlength="120" required></div>
+      <div class="field"><label>Pilih paket soal dari Bank Soal</label><select name="packId" id="packSelect" required><option value="">Memuat daftar paket soal...</option></select><div class="small" id="packStatus">Daftar paket dimuat otomatis dari Bank Soal.</div></div>
       <div class="field"><label>Kelas</label><input name="classLevel" value="6 SD" required></div>
       <div class="field"><label>Mata pelajaran</label><input name="subject" value="PAI" required></div>
       <div class="field"><label>Token akun guru (opsional untuk room umum)</label><input name="accountToken" autocomplete="off"></div>
