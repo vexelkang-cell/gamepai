@@ -4,14 +4,14 @@
 (function(global){
   "use strict";
   function createAttackController(d){
-    let powerSubmitting=false,refreshPromise=null,refreshTimer=null,refreshQueued=false;
+    let powerSubmitting=false,refreshPromise=null,refreshTimer=null,refreshQueued=false,refreshQueuedEventsOnly=true;
     function scheduleRefresh(delay=260,eventsOnly=false){
       if(!d.getSession()||d.getMode()!=="attack")return;
       clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(eventsOnly),delay);
     }
     async function refresh(eventsOnly=false){
       const session=d.getSession();if(!session||d.getMode()!=="attack")return;
-      if(refreshPromise){refreshQueued=true;return refreshPromise;}
+      if(refreshPromise){refreshQueued=true;refreshQueuedEventsOnly=refreshQueuedEventsOnly&&eventsOnly;return refreshPromise;}
       refreshPromise=(async()=>{
         try{
           let data;
@@ -33,7 +33,14 @@
         }
       })();
       try{return await refreshPromise;}
-      finally{refreshPromise=null;if(refreshQueued){refreshQueued=false;scheduleRefresh(100);}}
+      finally{
+        refreshPromise=null;
+        if(refreshQueued){
+          const queuedEventsOnly=refreshQueuedEventsOnly;
+          refreshQueued=false;refreshQueuedEventsOnly=true;
+          scheduleRefresh(100,queuedEventsOnly);
+        }
+      }
     }
     async function sendPower(powerType,milestone,targetId=""){
       const state=d.getState();if(powerSubmitting||!state?.canUse)return;
