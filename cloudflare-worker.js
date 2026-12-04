@@ -1955,7 +1955,6 @@ export default {
           if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
           await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
           let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
-          let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
           let eventActorId=member.id,eventTargetId=targetId,damage=0;
           if(type==="defend"){
             await env.DB.prepare("INSERT INTO quiz_attack_state(room_code,player_id,shields) VALUES(?,?,1) ON CONFLICT(room_code,player_id) DO UPDATE SET shields=shields+1").bind(code,member.id).run();
