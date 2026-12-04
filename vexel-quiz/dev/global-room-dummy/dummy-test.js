@@ -10,17 +10,32 @@ const startButton = $("#startBtn");
 const roomService = createLegacyRoomBridge();
 const API_BASE = "https://vexel-games-uploader.vexelkang.workers.dev";
 
-async function findPackIdByTitle(title) {
-  const response = await fetch(API_BASE + "/quiz/bank", { cache: "no-store" });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.success === false) throw new Error(data.error || "Bank Soal tidak bisa dibaca.");
-  const wanted = String(title || "").trim().toLocaleLowerCase("id");
-  const matches = (Array.isArray(data.packs) ? data.packs : []).filter(pack =>
-    String(pack.title || "").trim().toLocaleLowerCase("id") === wanted
-  );
-  if (!matches.length) throw new Error("Judul paket tidak ditemukan. Periksa kembali ejaan judul di Bank Soal.");
-  if (matches.length > 1) throw new Error("Ada lebih dari satu paket dengan judul sama. Judul harus dibuat unik terlebih dahulu.");
-  return matches[0].id;
+async function loadQuestionPacks() {
+  const select = $("#packSelect");
+  const info = $("#packStatus");
+  select.disabled = true;
+  select.replaceChildren(new Option("Memuat daftar paket soal...", ""));
+  try {
+    const response = await fetch(API_BASE + "/quiz/bank", { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success === false) throw new Error(data.error || "Bank Soal tidak bisa dibaca.");
+    const packs = Array.isArray(data.packs) ? data.packs : [];
+    select.replaceChildren(new Option(packs.length ? "Pilih paket soal..." : "Belum ada paket soal", ""));
+    packs.forEach((pack) => {
+      if (!pack.id || !pack.title) return;
+      const detail = [pack.classLevel, pack.subject].filter(Boolean).join(" · ");
+      select.add(new Option(detail ? pack.title + " — " + detail : pack.title, pack.id));
+    });
+    const available = select.options.length > 1;
+    select.disabled = !available;
+    info.textContent = available
+      ? packs.length + " paket tersedia. Pilih nama paket yang ingin digunakan."
+      : "Belum ada paket soal di Bank Soal.";
+  } catch (error) {
+    select.replaceChildren(new Option("Gagal memuat paket soal", ""));
+    select.disabled = true;
+    info.textContent = error.message || "Gagal memuat daftar Bank Soal.";
+  }
 }
 let session = null;
 let socket = null;
@@ -195,7 +210,7 @@ $("#createForm").addEventListener("submit", async (event) => {
     const payload = {
       hostName: form.get("hostName"),
       roomName: form.get("roomName"),
-      packId: await findPackIdByTitle(form.get("packTitle")),
+      packId: form.get("packId"),
       classLevel: form.get("classLevel"),
       subject: form.get("subject"),
       gameMode: "race"
@@ -250,3 +265,6 @@ $("#leaveBtn").addEventListener("click", async () => {
   setup.classList.remove("hidden");
   showStatus("Sesi room ditutup pada perangkat ini.");
 });
+
+
+loadQuestionPacks();
