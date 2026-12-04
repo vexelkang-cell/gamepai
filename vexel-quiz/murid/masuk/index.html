@@ -682,7 +682,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     const ko=event.eventType==="ko"||event.eventType==="reflected_ko";
     attackAnimation={from:points[fromIndex]||null,to:points[toIndex]||null,actorId:event.actorId,reflected,startedAt:performance.now()};
     $("attackEventLine").innerHTML='<div class="attack-toast '+(reflected?"blocked":"")+'">'+(reflected?"↩️ BOM DIPANTULKAN! ":ko?"💫 PEMAIN KO! ":"💥 BOM MENGENAI SASARAN! ")+escapeText(event.actorName)+" → "+escapeText(event.targetName)+(reflected?" • Bom kembali dan memberikan 50 damage":ko?" • HP habis, kembali dalam 3,5 detik":" • HP berkurang 100")+'</div>';
-    const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<3000)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
+    const animate=()=>{if(!attackAnimation)return;drawAttackArena();if(performance.now()-attackAnimation.startedAt<5000)attackAnimationFrame=requestAnimationFrame(animate);else{attackAnimation=null;attackAnimationFrame=0;drawAttackArena();if(attackEventQueue.length)playNextAttackEvent();}};
     attackAnimationFrame=requestAnimationFrame(animate);
   }
   function renderAttackArena(data){
