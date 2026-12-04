@@ -79,7 +79,7 @@ body:before{
  background-image:linear-gradient(135deg,transparent 0 48%,#08b8bd 48.2% 49%,transparent 49.2%),linear-gradient(45deg,transparent 0 68%,#fff 68.2% 69%,transparent 69.2%);
  background-size:520px 420px,430px 390px;background-position:40% 0,100% 30%;
 }
-.hero,.card,.panel,.box,.modal-box,.choice,[class*="card"],[class*="panel"],[class*="tile"],[class*="stat"],[class*="item"]{
+.hero,.card,.panel,.box,.modal-box,.choice{
  background:#fff!important;color:#073451!important;
  border-color:rgba(5,67,91,.12)!important;
  box-shadow:0 8px 24px rgba(0,83,105,.10)!important;
@@ -112,6 +112,14 @@ hr{border-color:rgba(5,67,91,.12)}
 .modal,.overlay{background:rgba(3,42,55,.48)!important}
 .modal-box{background:#fff!important;color:#073451!important}
 
+</style>
+<style id="vexel-mobile-performance">
+/* OPTIMASI RENDER MOBILE: hindari repaint background tetap dan dekorasi mahal saat scroll. */
+@media (max-width: 700px){
+ body{background-attachment:scroll!important}
+ body:before{display:none!important}
+ .hero,.card,.panel,.box,.modal-box,.choice{box-shadow:0 3px 10px rgba(0,83,105,.07)!important}
+}
 </style>
 </head>
 <body>
@@ -167,7 +175,7 @@ hr{border-color:rgba(5,67,91,.12)}
  </div>
 </section>
 <div id="homeMessage" class="message"></div>
-<div hidden aria-hidden="true"><button id="refreshRooms" type="button"></button><div id="roomList"></div></div>
+
 
 <section id="lobbyPanel" class="card">
 <div class="lobby-head"><div><div class="eyebrow">WAITING ROOM</div><h2 id="lobbyTitle" style="margin:6px 0 2px">Ruang Tunggu</h2><p class="sub" id="lobbySubtitle" style="margin:0">Menunggu peserta bergabung...</p></div><span class="status" id="lobbyStatus">MENUNGGU</span></div>
@@ -200,7 +208,7 @@ hr{border-color:rgba(5,67,91,.12)}
   const loaderMessages=["Jangan main Hp terus, tetap harus ingat waktu","Ingatlah Ibadah","Jangan lupa sarapan ya","Jangan lupa senyum hari ini","Jangan lupa bersyukur","Lagi gabut ya?","Semangat, kamu pasti bisa","Loading dulu, sabarnya jangan ikut buffering ya!","Jangan serius-serius, ini cuma game bukan sidang skripsi.","Yang dicari bukan jodoh, tapi tombol mulai game.","Kalau kalah, tenang... mungkin gamenya yang terlalu jago.","Tarik napas, tahan emosi, jangan lempar HP.","Main boleh, lupa waktu jangan. Nanti dicariin emak!","Otak sedang pemanasan, mohon jangan diganggu.","Skor tinggi itu bonus, senyum jangan sampai minus.","Jangan cuma jago pencet tombol, jago bantu orang juga ya!","Semoga harimu lancar, tidak seperti Wi-Fi tetangga."];
   function showPageLoader(messageText){$("quizLoaderMessage").textContent=messageText||loaderMessages[Math.floor(Math.random()*loaderMessages.length)];$("quizPageLoader").classList.add("show");}
   function hidePageLoader(){$("quizPageLoader").classList.remove("show");}
-  let session = null, roomTimer = null, roomSocket = null, busy = false, roomsLoading = false;
+  let session = null, roomTimer = null, roomSocket = null, busy = false;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
@@ -238,31 +246,11 @@ hr{border-color:rgba(5,67,91,.12)}
       roomSocket.addEventListener("message",event=>{
         try{
           const data=JSON.parse(event.data);
-          if(data.type==="room_update"){refreshCurrentRoom();loadRooms();}
+          if(data.type==="room_update"){refreshCurrentRoom();}
         }catch{}
       });
       roomSocket.addEventListener("close",()=>{roomSocket=null;});
     }catch{roomSocket=null;}
-  }
-  async function loadRooms(){
-    if(roomsLoading)return;roomsLoading=true;
-    try{
-      const data=await api("/quiz/rooms",{timeoutMs:9000});
-      const list=$("roomList");
-      if(!data.rooms.length){list.innerHTML='<div class="empty">Belum ada room aktif. Buat room pertama!</div>';return;}
-      list.innerHTML="";
-      data.rooms.forEach(room=>{
-        const item=document.createElement("div");item.className="room-item";
-        const meta=document.createElement("div");meta.className="room-meta";
-        const name=document.createElement("strong");name.textContent=room.roomName;
-        const detail=document.createElement("small");detail.textContent="Host: "+room.hostName+" • "+room.playerCount+"/6 pemain";
-        const code=document.createElement("div");code.className="room-code";code.textContent=room.code;
-        const join=document.createElement("button");join.className="btn";join.type="button";join.textContent="GABUNG";
-        join.addEventListener("click",()=>{$("joinCode").value=room.code;$("joinName").focus();window.scrollTo({top:0,behavior:"smooth"});});
-        meta.append(name,detail);item.append(meta,code,join);list.append(item);
-      });
-    }catch(e){$("roomList").innerHTML='<div class="empty">⚠️ '+escapeText(e.message)+'<br><br>Tekan Segarkan untuk mencoba lagi.</div>';}
-    finally{roomsLoading=false;}
   }
   function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function renderRoom(data){
@@ -274,6 +262,7 @@ hr{border-color:rgba(5,67,91,.12)}
     $("startedNotice").style.display=started?"block":"none";
     $("startRoom").style.display=session.role==="host"&&!started?"block":"none";
     $("quizEditor").style.display=session.role==="host"&&!started?"block":"none";
+    if(session.role==="host"&&!started&&!$("questionEditor").childElementCount)initEditor();
     $("startRoom").disabled=players.length<1;
     const list=$("playersList");list.innerHTML="";
     players.forEach(p=>{
@@ -286,7 +275,6 @@ hr{border-color:rgba(5,67,91,.12)}
       if(p.role==="host"){const tag=document.createElement("span");tag.className="host-tag";tag.textContent="HOST";row.append(tag);}
       list.append(row);
     });
-    for(let i=players.length;i<40;i++){const slot=document.createElement("div");slot.className="slot";slot.textContent="Menunggu peserta "+(i)+ " bergabung...";list.append(slot);}
   }
   async function refreshCurrentRoom(){
     if(!session||busy)return;
@@ -413,7 +401,7 @@ hr{border-color:rgba(5,67,91,.12)}
     busy=true;clearMessage($("homeMessage"));clearMessage($("setupMessage"));showPageLoader("Sedang membuat room VEXEL QUIZ...");
     try{
       const data=await api("/quiz/create",{method:"POST",accountAuth:true,body:JSON.stringify({hostName:$("hostName").value,roomName:$("roomName").value,packId:selectedPack.id,classLevel,subject,durationMinutes:duration})});
-      enterRoom(data);loadRooms();
+      enterRoom(data);
     }
     catch(err){message($("homeMessage"),err.message);}
     finally{busy=false;hidePageLoader();}
@@ -426,7 +414,7 @@ hr{border-color:rgba(5,67,91,.12)}
   });
   $("startRoom").addEventListener("click",async()=>{
     if(!session||session.role!=="host"||busy)return;busy=true;
-    try{await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();await loadRooms();}
+    try{await api("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:session.code})});await refreshCurrentRoom();}
     catch(e){message($("lobbyMessage"),e.message);}
     finally{busy=false;}
   });
@@ -434,13 +422,12 @@ hr{border-color:rgba(5,67,91,.12)}
     if(!session)return;const current=session;
     try{await api("/quiz/leave",{method:"POST",auth:true,body:JSON.stringify({code:current.code})});}
     catch(e){message($("lobbyMessage"),e.message);}
-    saveSession(null);showHome();loadRooms();
+    saveSession(null);showHome();
   });
   $("copyCode").addEventListener("click",async()=>{
     try{await navigator.clipboard.writeText($("roomCodeText").textContent);$("copyCode").textContent="TERSALIN";setTimeout(()=>$("copyCode").textContent="SALIN",1500);}
     catch{$("lobbyMessage").textContent="Kode room: "+$("roomCodeText").textContent;$("lobbyMessage").className="message show ok";}
   });
-  $("refreshRooms").addEventListener("click",loadRooms);
   const returnDialog=$("returnDialog");
   function closeReturnDialog(){$("returnDialog").classList.remove("show");$("backToGames").focus();}
   $("backToGames").addEventListener("click",e=>{e.preventDefault();returnDialog.classList.add("show");$("returnNo").focus();});
@@ -449,9 +436,7 @@ hr{border-color:rgba(5,67,91,.12)}
   returnDialog.addEventListener("click",e=>{if(e.target===returnDialog)closeReturnDialog();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&returnDialog.classList.contains("show"))closeReturnDialog();});
   $("joinCode").addEventListener("input",e=>e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6));
-  initEditor();
-  // Daftar room cukup dimuat sekali; pembaruan berikutnya datang dari tombol Segarkan atau WebSocket.
-  loadRooms();
+  // Editor dibuat hanya ketika host benar-benar membuka editor room.
   const existing=readSession();
   if(existing?.code&&existing?.token){session=existing;showLobby();connectRoomSocket();refreshCurrentRoom();roomTimer=setInterval(refreshCurrentRoom,15000);}
 
@@ -459,8 +444,7 @@ hr{border-color:rgba(5,67,91,.12)}
   window.addEventListener("pageshow",event=>{
     hidePageLoader();
     if(!event.persisted)return;
-    busy=false;roomsLoading=false;
-    loadRooms();
+    busy=false;
     if(session?.code&&session?.token){
       if(roomTimer)clearInterval(roomTimer);
       connectRoomSocket();refreshCurrentRoom();
