@@ -1996,18 +1996,11 @@ export default {
           const questions=JSON.parse(pack?.questions_json||"[]");
           if(!questions.length)return response({error:"Paket soal kosong."},409,origin);
           const roomMode=await env.DB.prepare("SELECT game_mode AS gameMode FROM quiz_rooms WHERE code=?").bind(code).first();
-          if(roomMode?.gameMode==="attack"){
-            const required=await env.DB.prepare("SELECT id FROM quiz_room_players WHERE room_code=? AND role='player'").bind(code).all();
-            const ready=await env.DB.prepare("SELECT player_id AS playerId,asset_version AS assetVersion FROM quiz_attack_asset_ready WHERE room_code=?").bind(code).all().catch(()=>({results:[]}));
-            const readyByPlayer=new Map((ready.results||[]).map(row=>[String(row.playerId),String(row.assetVersion)]));
-            const missing=(required.results||[]).filter(player=>readyByPlayer.get(String(player.id))!=="vexel-attack-assets-v1");
-            if(missing.length)return response({error:"Belum semua perangkat siap memuat aset Serang dan Bertahan ("+((required.results||[]).length-missing.length)+"/"+((required.results||[]).length)+"). Tunggu pemain selesai memuat aset, lalu tekan MULAI lagi.",assetsReady:(required.results||[]).length-missing.length,assetsRequired:(required.results||[]).length},409,origin);
-          }
           const startedIso=new Date().toISOString();
           // Masa aktif room diperpanjang setelah mulai; ini hanya masa simpan room,
           // bukan batas waktu pengerjaan siswa.
           const roomExpiry=new Date(Date.now()+30*24*60*60*1000).toISOString();
-          const result=await env.DB.prepare("UPDATE quiz_rooms SET status='started',started_at=?,ends_at=NULL,question_index=0,question_started_at=?,question_ends_at=NULL,expires_at=?,updated_at=? WHERE code=? AND status='waiting' AND (COALESCE(game_mode,'')<>'attack' OR NOT EXISTS (SELECT 1 FROM quiz_room_players p WHERE p.room_code=quiz_rooms.code AND p.role='player' AND NOT EXISTS (SELECT 1 FROM quiz_attack_asset_ready a WHERE a.room_code=p.room_code AND a.player_id=p.id AND a.asset_version='vexel-attack-assets-v1')))").bind(startedIso,startedIso,roomExpiry,startedIso,code).run();
+          const result=await env.DB.prepare("UPDATE quiz_rooms SET status='started',started_at=?,ends_at=NULL,question_index=0,question_started_at=?,question_ends_at=NULL,expires_at=?,updated_at=? WHERE code=? AND status='waiting' AND (COALESCE(game_mode,'')<>'attack' OR EXISTS (SELECT 1 FROM quiz_room_players p WHERE p.room_code=quiz_rooms.code AND p.role='player'))").bind(startedIso,startedIso,roomExpiry,startedIso,code).run();
           if(!result.meta?.changes) return response({error:"Room sudah dimulai atau tidak tersedia."},409,origin);
           await notifyQuizRoom(env,code,"started");
           return response({success:true,status:"started"},200,origin);
