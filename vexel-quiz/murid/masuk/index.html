@@ -211,7 +211,8 @@ body.quiz-playing .option.answer-wrong::after{
  <div id="attackArena" class="attack-stage" style="display:none"></div><div id="raceTrack" class="race-stage" style="display:none"></div><div id="liveQuizQuestions" class="quiz-editor"></div><div id="liveQuizResult" class="message"></div>
  <button class="btn full" id="submitLiveAnswers" type="button">KUMPULKAN JAWABAN</button>
 </div>
-<div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><div id="liveQuizProgressList" class="room-list"></div></div>
+<div id="attackActionsMount" class="attack-actions-mount" style="display:none"></div>
+ <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><div id="liveQuizProgressList" class="room-list"></div></div>
 
 <div id="quizEditor" class="quiz-editor" style="display:none">
  <div class="heading"><div><div class="eyebrow">EDITOR KUIS • HOST</div><h2>📝 Susun Soal</h2></div><span class="status">BANK BERSAMA</span></div>
@@ -614,7 +615,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     }catch(_){}
     return false;
   }
-  function sendAttackPower(powerType,milestone,targetId=""){return attackController.sendPower(powerType,milestone,targetId);}
+  function sendAttackPower(powerType,milestone,targetId=""){if(attackState)attackState.aiming=false;return attackController.sendPower(powerType,milestone,targetId);}
   function scheduleAttackArenaRefresh(delay=260,eventsOnly=false){attackController.scheduleRefresh(delay,eventsOnly);}
   function refreshAttackArena(eventsOnly=false){return attackController.refresh(eventsOnly);}
   function queueAttackEvent(event){
@@ -638,28 +639,40 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   function renderAttackArena(data){
     const box=$("attackArena"),room=data.room;if(!box)return;
     if(room?.gameMode==="attack"&&!attackAssets)prepareAttackAssets().catch(()=>{});
-    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";box.dataset.playersKey="";attackState=null;lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;return;}
+    if(room?.gameMode!=="attack"){box.style.display="none";box.innerHTML="";box.dataset.playersKey="";const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display="none";attackState=null;lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;return;}
     $("raceTrack").style.display="none";box.style.display="block";
     const players=(data.players||[]).filter(p=>p.role==="player"),shields=data.attack?.shields||[],key=players.map(p=>p.id).join("|");
     if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackGame.resetView();
-      box.innerHTML='<div class="attack-hud"><div class="attack-player-count"><span>👥</span><strong id="attackPlayerCount">0/5</strong><small>PEMAIN</small></div><div class="attack-title">⚔️ Serang dan Bertahan</div><div class="attack-clock"><span>⏱</span><strong>BERMAIN</strong><button type="button" aria-label="Pengaturan" id="attackSettings">⚙</button></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas><div class="attack-roster" id="attackRoster"></div><div class="attack-actions"><button type="button" class="attack-action attack-action-hit" id="attackHit">⚔️<b>Serang</b><small>Target Lawan</small></button><button type="button" class="attack-action attack-action-guard" id="attackGuard">🛡️<b>Bertahan</b><small>Aktifkan Perisai</small></button></div></div><div class="attack-status-row"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
+      box.innerHTML='<div class="attack-hud"><div class="attack-player-count"><span>👥</span><strong id="attackPlayerCount">0/5</strong><small>PEMAIN</small></div><div class="attack-title">⚔️ Serang dan Bertahan</div><div class="attack-clock"><span>⏱</span><strong>BERMAIN</strong><button type="button" aria-label="Pengaturan" id="attackSettings">⚙</button></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas><div class="attack-roster" id="attackRoster"></div><div class="attack-zoom-controls"><button type="button" id="attackZoomIn" aria-label="Perbesar">+</button><button type="button" id="attackZoomOut" aria-label="Perkecil">−</button><button type="button" id="attackZoomFocus" aria-label="Fokus ke saya">Aku</button></div></div><div class="attack-status-row"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
       attachAttackArenaGestures($("attackBoard"));
-      ["attackHit","attackGuard","attackSettings"].forEach(id=>["pointerdown","pointerup","pointercancel"].forEach(type=>$(id).addEventListener(type,event=>event.stopPropagation())));
-      $("attackHit").addEventListener("click",()=>{if(!attackState?.canUse)return;const target=attackState.players.find(p=>String(p.id)!==String(attackState.viewerId));if(target)sendAttackPower("attack",attackState.milestone,String(target.id));});
-      $("attackGuard").addEventListener("click",()=>{if(!attackState?.canUse)return;sendAttackPower("defend",attackState.milestone,String(attackState.viewerId||""));});
+       ["attackZoomIn","attackZoomOut","attackZoomFocus","attackSettings"].forEach(id=>["pointerdown","pointerup","pointercancel"].forEach(type=>$(id).addEventListener(type,event=>event.stopPropagation())));
+       $("attackZoomIn").addEventListener("click",()=>attackGame.zoomIn());
+       $("attackZoomOut").addEventListener("click",()=>attackGame.zoomOut());
+       $("attackZoomFocus").addEventListener("click",()=>attackGame.focusViewer());
+       const actionMount=$("attackActionsMount");
+       if(actionMount&&!actionMount.dataset.ready){
+         actionMount.innerHTML='<div class="attack-actions"><button type="button" class="attack-action attack-action-hit" id="attackHit">⚔️<b>Serang</b><small>Pilih target lawan</small></button><button type="button" class="attack-action attack-action-guard" id="attackGuard">🛡️<b>Bertahan</b><small>Aktifkan perisai</small></button></div>';
+         $("attackHit").addEventListener("click",()=>{if(!attackState?.canUse)return;attackState.aiming=!attackState.aiming;$("attackHit").classList.toggle("is-aiming",attackState.aiming);$("attackHit").querySelector("small").textContent=attackState.aiming?"Ketuk lawan di arena":"Pilih target lawan";$("attackHint").textContent=attackState.aiming?"🎯 PILIH PEMAIN LAWAN DI ARENA":"Tekan SERANG lalu pilih lawan, atau BERTAHAN.";drawAttackArena();});
+         actionMount.dataset.ready="true";
+       }
+       if(actionMount&&!actionMount.dataset.guardBound){$("attackGuard").addEventListener("click",()=>{if(!attackState?.canUse)return;sendAttackPower("defend",attackState.milestone,String(attackState.viewerId||""));});actionMount.dataset.guardBound="true";}
       $("attackSettings").addEventListener("click",()=>attackGame.resetView());
       if(typeof ResizeObserver!=="undefined")new ResizeObserver(drawAttackArena).observe($("attackBoard"));
     }
     const progress=Number(data.myProgress||0),total=Math.max(1,Number(data.questionCount||0)),milestone=Math.floor(progress*10/total),choices=data.attack?.myChoices||[],used=choices.some(x=>Number(x.milestone)===milestone),lastPower=Boolean(data.myCompleted&&milestone===10&&!used);
     const canUse=session?.role==="player"&&(room.status==="started"||(room.status==="completed"&&lastPower))&&(!data.myCompleted||lastPower)&&milestone>0&&milestone<=10&&!used;
+    const wasAiming=!!attackState?.aiming;
     const events=data.attack?.events||[],latest=events[events.length-1]||null;
-    attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse:canUse&&!!attackAssets,canUseWhenReady:canUse,latest};
+    attackState={players,viewerId:data.viewerPlayerId,shields,milestone,canUse:canUse&&!!attackAssets,canUseWhenReady:canUse,aiming:canUse&&wasAiming,latest};
     if(!attackAssets&&!attackAssetsError)$("attackHint").textContent="⬇ Menyiapkan aset permainan ke cache HP...";
     else if(attackAssets)$("attackHint").textContent="✓ Aset permainan siap di HP ini.";
     else $("attackHint").textContent="⚠ "+attackAssetsError;
     $("attackPlayerCount").textContent=players.length+"/5";
+    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"?"block":"none";
     $("attackHit").disabled=!attackState.canUse||players.length<2;
     $("attackGuard").disabled=!attackState.canUse;
+    $("attackHit").classList.toggle("is-aiming",!!attackState.aiming);
+    $("attackHit").querySelector("small").textContent=attackState.aiming?"Ketuk lawan di arena":"Pilih target lawan";
     const roster=$("attackRoster");roster.innerHTML="";
     const rosterColors=["#35c84a","#1b9be8","#9b5be8","#f28b20","#e94b92"];
     players.slice(0,5).forEach((p,i)=>{
@@ -680,7 +693,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       if(isAfter)queueAttackEvent({...event,scoreAlreadyApplied:true});
     });}
     $("attackProgress").textContent=progress+"/"+total+" SOAL • "+Math.min(100,Math.floor(progress*100/total))+"%";
-    $("attackHint").textContent=canUse?"⚡ KEKUATAN AKTIF — ketuk DIRIMU untuk BERTAHAN atau pemain lain untuk SERANG":"Geser arena untuk menjelajah • Jawab soal untuk membuka kekuatan";
+    if(attackState.canUse){$("attackHint").textContent=attackState.aiming?"🎯 PILIH PEMAIN LAWAN DI ARENA":"⚡ KESEMPATAN "+milestone+"/10 SIAP — tekan SERANG lalu pilih lawan, atau BERTAHAN.";}else if(canUse&&!attackAssets){$("attackHint").textContent="⬇ Menyiapkan aset lokal sebelum kemampuan digunakan...";}else if(milestone>0&&used&&milestone<10){$("attackHint").textContent="Kesempatan "+milestone+"/10 sudah digunakan. Lanjutkan soal hingga "+((milestone+1)*10)+"% untuk membuka lagi.";}else if(milestone===10&&used){$("attackHint").textContent="Semua kesempatan kekuatan sudah digunakan.";}else{$("attackHint").textContent="Selesaikan "+Math.max(0,Math.ceil((milestone+1)*total/10)-progress)+" soal lagi untuk membuka kekuatan "+Math.min(100,(milestone+1)*10)+"%.";}
     if(!latest&&!attackEventQueue.length)$("attackEventLine").textContent="Pemain berada di arena.";
     drawAttackArena();
   }
