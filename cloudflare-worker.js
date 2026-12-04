@@ -1956,11 +1956,11 @@ export default {
               const current=await env.DB.prepare("SELECT hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
               targetHp=Number(current?.hp??500);targetKoUntil=current?.koUntil||null;
             }else{
-              const current=await env.DB.prepare("SELECT hp FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
-              targetHp=Math.max(0,Number(current?.hp??500)-20);
-              targetKoUntil=targetHp===0?new Date(Date.now()+3500).toISOString():null;
+              const koAt=new Date(Date.now()+3500).toISOString();
+              const afterHit=await env.DB.prepare("UPDATE quiz_attack_health SET hp=MAX(0,hp-20),ko_until=CASE WHEN hp<=20 THEN ? ELSE NULL END WHERE room_code=? AND player_id=? RETURNING hp,ko_until AS koUntil").bind(koAt,code,targetId).first();
+              targetHp=Math.max(0,Number(afterHit?.hp??500));
+              targetKoUntil=afterHit?.koUntil||null;
               attackEventType=targetHp===0?"ko":"hit";
-              await env.DB.prepare("UPDATE quiz_attack_health SET hp=?,ko_until=? WHERE room_code=? AND player_id=?").bind(targetHp,targetKoUntil,code,targetId).run();
             }
             await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,attackEventType,now).run();
           }
