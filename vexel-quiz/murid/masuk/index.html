@@ -746,8 +746,11 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       $("liveQuizResult").textContent="Pengerjaanmu selesai dan nilainya telah tersimpan. Peserta lain tetap dapat melanjutkan.";
       return;
     }
-    if(room.gameMode==="attack"&&attackState?.canUse){
-      $("liveQuizQuestions").innerHTML='<div class="attack-instruction"><div class="attack-instruction-title">⚔️ KEKUATAN AKTIF</div><p><strong>💣 CARA MENYERANG</strong><br>Ketuk kartu pemain lain di arena untuk mengirim bom.</p><p><strong>🛡️ CARA BERTAHAN</strong><br>Ketuk kartu pemainmu sendiri untuk mengaktifkan perisai.</p><small>Pilih salah satu aksi langsung pada arena. Soal akan muncul kembali setelah aksi selesai.</small></div>';
+    if(room.gameMode==="attack"&&attackState?.canUseWhenReady){
+      const assetsReady=!!attackState.canUse;
+      $("liveQuizQuestions").innerHTML=assetsReady
+        ?'<div class="attack-instruction"><div class="attack-instruction-title">⚔️ KESEMPATAN KEKUATAN TERBUKA</div><p><strong>💣 SERANG</strong><br>Tekan tombol SERANG di bawah soal, lalu pilih lawan di arena.</p><p><strong>🛡️ BERTAHAN</strong><br>Tekan tombol BERTAHAN untuk memasang perisai.</p><small>Soal berikutnya terbuka setelah kesempatan ini digunakan.</small></div>'
+        :'<div class="attack-instruction"><div class="attack-instruction-title">⏳ MENYIAPKAN KEKUATAN</div><p>Aset arena sedang dimuat ulang di perangkat ini. Tunggu sampai tombol Serang dan Bertahan aktif.</p><small>Jangan lanjutkan soal sebelum proses ini selesai.</small></div>';
       $("liveQuizResult").textContent="";$("liveQuizResult").className="message";
       return;
     }
