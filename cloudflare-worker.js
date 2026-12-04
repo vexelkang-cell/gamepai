@@ -1683,11 +1683,11 @@ export default {
               const params=new URL(request.url).searchParams;
               const needsCache=params.get("includeQuestionCache")==="1";
               const clientHasCache=params.get("hasQuestionCache")==="1";
-              // Kirim satu soal hanya sebagai fallback untuk perangkat yang belum memiliki cache.
-              if(!needsCache&&!clientHasCache)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
-              // Satu unduhan paket lengkap per sesi: soal, opsi, dan kunci dalam urutan khusus peserta.
-              // Server tetap memeriksa setiap pilihan jawaban sebelum progres/nilai disimpan.
-              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
+              const deferCache=params.get("deferQuestionCache")==="1";
+              // Saat belum menekan layar penuh, jangan unduh paket soal lengkap dulu.
+              if(!needsCache&&!clientHasCache&&!deferCache)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
+              // Paket lengkap berisi soal dan opsi saja. Kunci jawaban tetap di server.
+              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,false)).filter(Boolean);
             }
             if(room.status==="completed")questions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
           }else if(room.status==="completed"){
