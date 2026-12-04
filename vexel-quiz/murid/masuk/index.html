@@ -152,6 +152,13 @@ body.quiz-playing .option.answer-wrong::after{
 .fullscreen-gate-card p{font-size:13px;line-height:1.7;color:#b9c9e3;margin:0 0 22px}
 #activateFullscreen{width:100%;min-height:54px;font-size:15px}
 .fullscreen-gate-note{font-size:10px!important;color:#8295b4!important;margin:13px 0 0!important}
+
+.attack-asset-progress{margin:8px auto 12px;max-width:440px;padding:9px 12px;border:1px solid #36527b;border-radius:11px;background:#101d31;color:#cfe2ff;font-size:11px;text-align:left}
+.attack-asset-progress[hidden]{display:none!important}
+.attack-asset-progress-label{font-weight:800;margin-bottom:7px}
+.attack-asset-progress-track{height:6px;border-radius:99px;background:#263750;overflow:hidden}
+.attack-asset-progress-track span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#36a5ff,#55e6b0);transition:width .18s ease}
+.attack-asset-progress small{display:block;margin-top:6px;color:#91a8c8;font-size:9px}
 </style>
 <link rel="stylesheet" href="/vexel-quiz/games/serang-bertahan/style.css">
 </head>
@@ -577,16 +584,26 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     if(attackAssets&&attackAssetsAcknowledged&&attackAssetsAckRoomCode===String(session?.code||""))return Promise.resolve(attackAssets);
     if(attackAssetsLoading)return attackAssetsLoading;
     if(!window.VexelAttackAssets)return Promise.reject(new Error("Modul cache aset tidak tersedia."));
-    attackAssetsLoading=window.VexelAttackAssets.ensure().then(async assets=>{
+    const showAssetProgress=(done,total)=>{
+      const percent=Math.max(0,Math.min(100,Math.round(done/Math.max(1,total)*100)));
+      const bar=$("attackAssetProgressFill"),label=$("attackAssetProgressLabel"),wrap=$("attackAssetProgress");
+      if(wrap)wrap.hidden=percent>=100;
+      if(bar)bar.style.width=percent+"%";
+      if(label)label.textContent="Mengunduh aset permainan: "+percent+"%";
+      const hint=$("attackHint");if(hint&&percent<100)hint.textContent="⏳ "+percent+"% — aset disiapkan di perangkat ini.";
+    };
+    attackAssetsLoading=window.VexelAttackAssets.ensure(showAssetProgress).then(async assets=>{
       if(!session?.code||!session?.token)throw new Error("Sesi room belum siap untuk mengonfirmasi cache aset.");
       await api("/quiz/attack-assets-ready",{method:"POST",auth:true,body:JSON.stringify({code:session.code,assetVersion:window.VexelAttackAssets.cacheName})});
       attackAssets=assets;attackAssetsAcknowledged=true;attackAssetsAckRoomCode=String(session.code);attackAssetsError="";
       if(attackState){attackState.canUse=!!attackState.canUseWhenReady;$("attackHit").disabled=!attackState.canUse||attackState.players.length<2;$("attackGuard").disabled=!attackState.canUse;}
+      const progress=$("attackAssetProgress");if(progress)progress.hidden=true;
       const hint=$("attackHint");if(hint)hint.textContent="✓ Aset lokal selesai dimuat dan dikonfirmasi server.";
       drawAttackArena();scheduleRoomRefresh(180);return assets;
     }).catch(error=>{
       attackAssetsError=error.message||"Aset game gagal dimuat atau konfirmasi server gagal.";
       attackAssetsAcknowledged=false;
+      const progress=$("attackAssetProgress");if(progress)progress.hidden=true;
       const hint=$("attackHint");if(hint)hint.textContent="⚠ "+attackAssetsError+" Coba muat ulang room.";
       throw error;
     }).finally(()=>{attackAssetsLoading=null;});
@@ -644,7 +661,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     $("raceTrack").style.display="none";box.style.display="block";
     const players=(data.players||[]).filter(p=>p.role==="player"),shields=data.attack?.shields||[],key=players.map(p=>p.id).join("|");
     if(box.dataset.playersKey!==key){box.dataset.playersKey=key;attackGame.resetView();
-      box.innerHTML='<div class="attack-hud"><div class="attack-player-count"><span>👥</span><strong id="attackPlayerCount">0/5</strong><small>PEMAIN</small></div><div class="attack-title">⚔️ Serang dan Bertahan</div><div class="attack-clock"><span>⏱</span><strong>BERMAIN</strong><button type="button" aria-label="Pengaturan" id="attackSettings">⚙</button></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas><div class="attack-roster" id="attackRoster"></div><div class="attack-zoom-controls"><button type="button" id="attackZoomIn" aria-label="Perbesar">+</button><button type="button" id="attackZoomOut" aria-label="Perkecil">−</button><button type="button" id="attackZoomFocus" aria-label="Fokus ke saya">Aku</button></div></div><div class="attack-status-row"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div><div class="attack-gesture-hint" id="attackHint"></div><div id="attackEventLine" class="attack-events"></div>';
+      box.innerHTML='<div class="attack-hud"><div class="attack-player-count"><span>👥</span><strong id="attackPlayerCount">0/5</strong><small>PEMAIN</small></div><div class="attack-title">⚔️ Serang dan Bertahan</div><div class="attack-clock"><span>⏱</span><strong>BERMAIN</strong><button type="button" aria-label="Pengaturan" id="attackSettings">⚙</button></div></div><div class="attack-board" id="attackBoard"><canvas class="attack-canvas" id="attackField" aria-label="Arena Serang dan Bertahan"></canvas><div class="attack-roster" id="attackRoster"></div><div class="attack-zoom-controls"><button type="button" id="attackZoomIn" aria-label="Perbesar">+</button><button type="button" id="attackZoomOut" aria-label="Perkecil">−</button><button type="button" id="attackZoomFocus" aria-label="Fokus ke saya">Aku</button></div></div><div class="attack-status-row"><strong id="attackMyScore">⭐ SKOR 0</strong><small id="attackProgress"></small></div><div class="attack-gesture-hint" id="attackHint"></div><div class="attack-asset-progress" id="attackAssetProgress"><div class="attack-asset-progress-label" id="attackAssetProgressLabel">Menyiapkan aset permainan: 0%</div><div class="attack-asset-progress-track"><span id="attackAssetProgressFill"></span></div><small>Progres dihitung di HP ini, tidak dikirim ke server.</small></div><div id="attackEventLine" class="attack-events"></div>';
       attachAttackArenaGestures($("attackBoard"));
        ["attackZoomIn","attackZoomOut","attackZoomFocus","attackSettings"].forEach(id=>["pointerdown","pointerup","pointercancel"].forEach(type=>$(id).addEventListener(type,event=>event.stopPropagation())));
        $("attackZoomIn").addEventListener("click",()=>attackGame.zoomIn());

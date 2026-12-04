@@ -21,13 +21,15 @@
       image.src=url;
     });
   }
-  async function ensure(){
-    if(loaded)return loaded;
+  async function ensure(onProgress){
+    const report=(done,total)=>{if(typeof onProgress==='function'){try{onProgress(done,total);}catch(_){}}};
+    if(loaded){report(Object.keys(FILES).length,Object.keys(FILES).length);return loaded;}
     if(pending)return pending;
     pending=(async()=>{
       const cache=global.caches?await caches.open(CACHE_NAME):null;
-      const images={};
-      for(const [key,url] of Object.entries(FILES)){
+      const images={},entries=Object.entries(FILES);let completed=0;
+      report(0,entries.length);
+      for(const [key,url] of entries){
         let response=cache?await cache.match(url):null;
         if(!response){
           response=await fetch(url,{cache:"reload",credentials:"same-origin"});
@@ -35,6 +37,7 @@
           if(cache)await cache.put(url,response.clone());
         }
         images[key]=await imageFromBlob(await response.blob());
+        completed++;report(completed,entries.length);
       }
       loaded=Object.freeze(images);
       return loaded;
