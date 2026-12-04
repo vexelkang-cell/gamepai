@@ -129,3 +129,16 @@ body.quiz-playing #liveQuizQuestions .option.selected{border:2px solid #ffdc42;b
 .attack-zoom-controls button{width:38px;height:38px;border:2px solid #fff;border-radius:11px;background:#ffffffeb;color:#18324a;font-size:21px;font-weight:1000;box-shadow:0 3px 0 #22384b88;touch-action:manipulation}
 .attack-zoom-controls button:last-child{font-size:11px}
 @media(max-width:650px){.attack-actions-mount{margin:10px 8px 3px}.attack-actions-mount .attack-actions{gap:8px}.attack-actions-mount .attack-action{min-height:62px;border-radius:14px}.attack-zoom-controls{top:6px;right:6px;gap:4px}.attack-zoom-controls button{width:32px;height:32px;border-radius:9px;font-size:18px}}
+
+/* Kekuatan muncul di tengah; panel kesempatan tekstual dihapus. */
+#attackHint{display:none!important}
+.attack-actions-mount{width:min(100% - 20px,480px);margin:14px auto 16px!important;display:none}
+.attack-actions-mount .attack-actions{display:flex!important;justify-content:center;align-items:center;gap:clamp(12px,4vw,24px);width:100%;margin:0 auto}
+.attack-actions-mount .attack-action{flex:1 1 0;width:auto!important;max-width:210px;height:clamp(96px,19vw,148px)!important;min-height:96px!important;border-radius:24px!important;padding:12px 8px!important;gap:6px!important;font-size:clamp(28px,5vw,42px);box-shadow:0 7px 0 #7a2c16,0 12px 20px #0005;transition:transform .12s ease,filter .12s ease}
+.attack-actions-mount .attack-action b{font-size:clamp(19px,3.4vw,28px)!important;letter-spacing:.4px}
+.attack-actions-mount .attack-action small{font-size:clamp(10px,1.8vw,13px)!important}
+.attack-actions-mount .attack-action-guard{box-shadow:0 7px 0 #07529c,0 12px 20px #0005}
+.attack-actions-mount .attack-action:active:not(:disabled){transform:translateY(5px);box-shadow:0 2px 0 #7a2c16,0 5px 10px #0004}
+.attack-actions-mount .attack-action-guard:active:not(:disabled){box-shadow:0 2px 0 #07529c,0 5px 10px #0004}
+.attack-actions-mount .attack-action:focus-visible{outline:4px solid #ffe36b;outline-offset:3px}
+@media(max-width:650px){.attack-actions-mount{width:calc(100% - 16px);margin:12px auto 14px!important}.attack-actions-mount .attack-actions{gap:12px}.attack-actions-mount .attack-action{height:clamp(92px,27vw,124px)!important;min-height:92px!important;border-radius:19px!important;padding:10px 5px!important}.attack-actions-mount .attack-action b{font-size:clamp(17px,5vw,22px)!important}.attack-actions-mount .attack-action small{font-size:10px!important}}
