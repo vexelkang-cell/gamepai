@@ -25,7 +25,7 @@
       if(assets?.arena)ctx.drawImage(assets.arena,0,0,W,H);
       const pts=points(state.players),cols=["#4389f5","#ed6868","#e9ad42","#9b79ed","#39b98d","#e47ac1","#57b8c9","#df8b48","#6d91ec","#d5bd48","#5fb477","#bd7ce2"];
       pts.forEach((p,i)=>{const player=state.players[i],me=String(player.id)===String(state.viewerId),shield=Number((state.shields||[]).find(x=>String(x.playerId)===String(player.id))?.shields||0);
-        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.y-394,p.x-700)+Math.PI/2);
+        ctx.save();ctx.translate(p.x,p.y);
         if(!animation||String(animation.actorId)!==String(player.id)||!assets){
         // Karakter lingkaran ber-emoji mengikuti prototipe HTML.
         ctx.fillStyle="#16351f66";ctx.beginPath();ctx.ellipse(0,18,39,12,0,0,Math.PI*2);ctx.fill();
