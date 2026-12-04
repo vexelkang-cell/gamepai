@@ -1086,6 +1086,8 @@ export default {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_choices (room_code TEXT NOT NULL, player_id TEXT NOT NULL, milestone INTEGER NOT NULL, power_type TEXT NOT NULL, target_id TEXT, created_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id,milestone))").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_state (room_code TEXT NOT NULL, player_id TEXT NOT NULL, shields INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(room_code,player_id))").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_events (id TEXT PRIMARY KEY, room_code TEXT NOT NULL, actor_id TEXT NOT NULL, target_id TEXT NOT NULL, milestone INTEGER NOT NULL, event_type TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_asset_ready (room_code TEXT NOT NULL, player_id TEXT NOT NULL, asset_version TEXT NOT NULL, ready_at TEXT NOT NULL, PRIMARY KEY(room_code,player_id))").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_attack_health (room_code TEXT NOT NULL, player_id TEXT NOT NULL, hp INTEGER NOT NULL DEFAULT 500, ko_until TEXT, PRIMARY KEY(room_code,player_id))").run();
         await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_quiz_players_room ON quiz_room_players(room_code,joined_at)").run();
         try { await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN answers_json TEXT").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN score INTEGER").run(); } catch (_) {}
