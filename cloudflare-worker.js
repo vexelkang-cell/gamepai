@@ -1687,7 +1687,7 @@ export default {
               // Saat belum menekan layar penuh, jangan unduh paket soal lengkap dulu.
               if(!needsCache&&!clientHasCache&&!deferCache)questions=[quizPresentQuestion(allQuestions,order,myProgress,false)];
               // Paket lengkap berisi soal dan opsi saja. Kunci jawaban tetap di server.
-              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,false)).filter(Boolean);
+              if(needsCache)cachedQuestions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,room.gameMode!=="attack")).filter(Boolean);
             }
             if(room.status==="completed")questions=order.questionOrder.map((_,i)=>quizPresentQuestion(allQuestions,order,i,true)).filter(Boolean);
           }else if(room.status==="completed"){
