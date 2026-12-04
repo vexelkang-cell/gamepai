@@ -8,6 +8,20 @@ const roomPanel = $("#roomPanel");
 const gamePanel = $("#gamePanel");
 const startButton = $("#startBtn");
 const roomService = createLegacyRoomBridge();
+const API_BASE = "https://vexel-games-uploader.vexelkang.workers.dev";
+
+async function findPackIdByTitle(title) {
+  const response = await fetch(API_BASE + "/quiz/bank", { cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) throw new Error(data.error || "Bank Soal tidak bisa dibaca.");
+  const wanted = String(title || "").trim().toLocaleLowerCase("id");
+  const matches = (Array.isArray(data.packs) ? data.packs : []).filter(pack =>
+    String(pack.title || "").trim().toLocaleLowerCase("id") === wanted
+  );
+  if (!matches.length) throw new Error("Judul paket tidak ditemukan. Periksa kembali ejaan judul di Bank Soal.");
+  if (matches.length > 1) throw new Error("Ada lebih dari satu paket dengan judul sama. Judul harus dibuat unik terlebih dahulu.");
+  return matches[0].id;
+}
 let session = null;
 let socket = null;
 let pollHandle = null;
@@ -181,7 +195,7 @@ $("#createForm").addEventListener("submit", async (event) => {
     const payload = {
       hostName: form.get("hostName"),
       roomName: form.get("roomName"),
-      packId: form.get("packId"),
+      packId: await findPackIdByTitle(form.get("packTitle")),
       classLevel: form.get("classLevel"),
       subject: form.get("subject"),
       gameMode: "race"
