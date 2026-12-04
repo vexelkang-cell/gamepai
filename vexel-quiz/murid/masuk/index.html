@@ -467,9 +467,10 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
             const direct=data.eventData;
             queueAttackEvent({...direct,actorName:attackState.players?.find(p=>String(p.id)===String(direct.actorId))?.name||"Pemain",targetName:attackState.players?.find(p=>String(p.id)===String(direct.targetId))?.name||"Pemain",scoreAlreadyApplied:false});
             scheduleAttackArenaRefresh(180,true);
-          }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","answer_submitted","player_completed","completed","assets_ready"].includes(eventName)){
-            scheduleAttackArenaRefresh(260,eventName==="power_action");
-            if(eventName==="assets_ready")scheduleRoomRefresh(220);
+          }else if(window.__vexelQuizCurrentGameMode==="attack"&&["power_action","assets_ready","completed"].includes(eventName)){
+            // Aksi kekuatan dan kesiapan aset cukup menyegarkan delta arena.
+            // Hanya perubahan status akhir room yang membutuhkan data arena lengkap.
+            scheduleAttackArenaRefresh(260,eventName!=="completed");
           }else if(["answer_submitted","player_completed"].includes(eventName)){
             // Jawaban peserta lain sudah tersimpan di server. Siswa tidak perlu
             // mengunduh ulang seluruh data room; respons jawaban sendiri cukup.
@@ -1044,12 +1045,12 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       session.currentAnswer=null;session.currentQuestionIndex=Number(result.progress||0);if(dataRoomGameMode==="attack"){localAttackProgress=Math.max(localAttackProgress,Number(result.progress||0));if(lastLiveRoomData)renderAttackArena(lastLiveRoomData);}saveSession(session);
       if(result.completed===true&&result.success===true&&result.saved===true&&Number(result.progress)>=Number(result.total)&&Number.isFinite(Number(result.score))){
         renderQuizFinish(Math.round(getExamLocalState(session.code,result.total).correct*100/Math.max(1,result.total)),"Seluruh soal paket telah tersimpan",Number(result.score||0),false);
-        if(dataRoomGameMode==="attack")await refreshAttackArena();
+        // Progres lokal sudah diperbarui; tidak perlu mengunduh ulang seluruh arena.
       }else{
         const index=Number(result.progress),total=Number(result.total||0);
         let cachedNext=null;
         try{const cached=JSON.parse(sessionStorage.getItem(roomQuestionCacheKey())||"null");if(Array.isArray(cached))cachedNext=cached[index]||null;}catch(_){}
-        if(cachedNext){renderLiveQuestion(cachedNext,index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";if(dataRoomGameMode==="attack")await refreshAttackArena();}
+        if(cachedNext){renderLiveQuestion(cachedNext,index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";}
         else if(result.nextQuestion){renderLiveQuestion(result.nextQuestion,index,total);$("liveQuizResult").textContent="";$("liveQuizResult").className="message";}
         else await refreshCurrentRoom();
       }
