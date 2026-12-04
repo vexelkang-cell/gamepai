@@ -216,10 +216,9 @@ body.quiz-playing .option.answer-wrong::after{
 <div class="attack-asset-progress" id="attackAssetProgress" hidden><div class="attack-asset-progress-label" id="attackAssetProgressLabel">Menyiapkan aset permainan: 0%</div><div class="attack-asset-progress-track"><span id="attackAssetProgressFill"></span></div><small>Progres dihitung di HP ini, tidak dikirim ke server.</small></div>
 <div id="liveTimer" class="started" style="display:none"></div>
 <div id="liveQuizPanel" class="card" style="display:none;margin-top:14px">
- <div id="attackArena" class="attack-stage" style="display:none"></div><div id="raceTrack" class="race-stage" style="display:none"></div><div id="liveQuizQuestions" class="quiz-editor"></div><div id="liveQuizResult" class="message"></div>
+ <div id="attackArena" class="attack-stage" style="display:none"></div><div id="raceTrack" class="race-stage" style="display:none"></div><div id="liveQuizQuestions" class="quiz-editor"></div><div id="attackActionsMount" class="attack-actions-mount" style="display:none"></div><div id="liveQuizResult" class="message"></div>
  <button class="btn full" id="submitLiveAnswers" type="button">KUMPULKAN JAWABAN</button>
 </div>
-<div id="attackActionsMount" class="attack-actions-mount" style="display:none"></div>
  <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><div id="liveQuizProgressList" class="room-list"></div></div>
 
 <div id="quizEditor" class="quiz-editor" style="display:none">
@@ -710,7 +709,8 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     else if(attackAssets)$("attackHint").textContent="✓ Aset permainan siap di HP ini.";
     else $("attackHint").textContent="⚠ "+attackAssetsError;
     $("attackPlayerCount").textContent=players.length+"/5";
-    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"?"block":"none";
+    const actionMount=$("attackActionsMount");if(actionMount)actionMount.style.display=session?.role==="player"&&attackState.canUseWhenReady?"block":"none";
+    const questionPanel=$("liveQuizQuestions");if(questionPanel)questionPanel.style.display=attackState.canUseWhenReady?"none":"";
     $("attackHit").disabled=!attackState.canUse||players.length<2;
     $("attackGuard").disabled=!attackState.canUse;
     $("attackHit").classList.toggle("is-aiming",!!attackState.aiming);
