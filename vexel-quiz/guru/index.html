@@ -151,6 +151,7 @@ hr{border-color:rgba(5,67,91,.12)}
 </section>
 <section class="card quiz-workspace">
  <div class="heading"><div><div class="eyebrow">PERSIAPAN KUIS</div><h2>Atur Kuis Terlebih Dahulu</h2></div><span class="status">AREA GURU</span></div>
+ <div class="field"><label for="roomPackSelect">Pilih Paket Soal dari Bank Soal</label><select id="roomPackSelect" class="setup-select" required><option value="">Memuat daftar paket soal...</option></select><p class="sub" style="margin:7px 0 0">Semua soal dalam paket yang dipilih akan otomatis digunakan di room.</p></div>
  <div class="field"><label>Pilih Kelas</label><div class="class-picker" id="classPicker" role="group" aria-label="Pilih kelas">
   <button type="button" class="class-option" data-value="1 SD">1 SD</button><button type="button" class="class-option" data-value="2 SD">2 SD</button><button type="button" class="class-option" data-value="3 SD">3 SD</button><button type="button" class="class-option" data-value="4 SD">4 SD</button><button type="button" class="class-option" data-value="5 SD">5 SD</button><button type="button" class="class-option" data-value="6 SD">6 SD</button>
   <button type="button" class="class-option" data-value="7 SMP">7 SMP</button><button type="button" class="class-option" data-value="8 SMP">8 SMP</button><button type="button" class="class-option" data-value="9 SMP">9 SMP</button><button type="button" class="class-option" data-value="10 SMA">10 SMA</button><button type="button" class="class-option" data-value="11 SMA">11 SMA</button><button type="button" class="class-option" data-value="12 SMA">12 SMA</button>
@@ -319,6 +320,43 @@ hr{border-color:rgba(5,67,91,.12)}
       if(!(data.packs||[]).length)select.innerHTML='<option value="">Bank Soal masih kosong</option>';
     }catch(e){message($("editorMessage"),e.message);}
   }
+  async function loadRoomPacks(){
+    const select=$("roomPackSelect");
+    select.innerHTML='<option value="">Memuat daftar paket soal...</option>';
+    try{
+      const data=await api("/quiz/bank",{timeoutMs:12000});
+      roomPacks=Array.isArray(data.packs)?data.packs:[];
+      select.innerHTML='<option value="">-- Pilih paket soal --</option>';
+      roomPacks.forEach(pack=>{
+        const option=document.createElement("option");
+        option.value=pack.id;
+        option.textContent=pack.title+(pack.classLevel?" • "+pack.classLevel:"")+(pack.subject?" • "+pack.subject:"");
+        select.append(option);
+      });
+      if(!roomPacks.length)select.innerHTML='<option value="">Bank Soal masih kosong</option>';
+    }catch(error){
+      roomPacks=[];
+      select.innerHTML='<option value="">Gagal memuat Bank Soal</option>';
+      message($("setupMessage"),error.message);
+    }
+  }
+  $("roomPackSelect").addEventListener("change",()=>{
+    const pack=roomPacks.find(item=>item.id===$("roomPackSelect").value);
+    if(!pack)return;
+    // Metadata paket menjadi sumber utama kelas dan mata pelajaran room.
+    if(pack.classLevel){
+      selectedClass=String(pack.classLevel).trim();
+      $("selectedClass").value=selectedClass;
+      $("classPicker").querySelectorAll(".class-option").forEach(button=>button.classList.toggle("active",button.dataset.value===selectedClass));
+    }
+    if(pack.subject){
+      const subjectSelect=$("selectedSubject");
+      let option=[...subjectSelect.options].find(item=>item.value===pack.subject);
+      if(!option){option=document.createElement("option");option.value=pack.subject;option.textContent=pack.subject;subjectSelect.add(option);}
+      subjectSelect.value=pack.subject;
+    }
+    clearMessage($("setupMessage"));
+  });
   $("loadBank").addEventListener("click",async()=>{
     const id=$("bankSelect").value;if(!id)return;
     try{const data=await api("/quiz/bank?id="+encodeURIComponent(id));const pack=data.pack;if(!pack)throw new Error("Paket tidak ditemukan.");
@@ -340,7 +378,7 @@ hr{border-color:rgba(5,67,91,.12)}
     finally{busy=false;$("saveQuizBank").disabled=false;}
   });
 
-  let selectedClass="";
+  let selectedClass="", roomPacks=[];
   $("classPicker").addEventListener("click",e=>{
     const btn=e.target.closest(".class-option");if(!btn)return;
     selectedClass=btn.dataset.value;$("selectedClass").value=selectedClass;
@@ -354,13 +392,19 @@ hr{border-color:rgba(5,67,91,.12)}
   });
   $("createForm").addEventListener("submit",async e=>{
     e.preventDefault();if(busy)return;
-    const subject=$("selectedSubject").value;
+    const selectedPack=roomPacks.find(pack=>pack.id===$("roomPackSelect").value);
+    const classLevel=String(selectedPack?.classLevel||selectedClass||"").trim();
+    const subject=String(selectedPack?.subject||$("selectedSubject").value||"").trim();
     const duration=$("quizDuration").value==="custom"?Number($("customDuration").value):Number($("quizDuration").value);
-    if(!selectedClass){message($("setupMessage"),"Silakan pilih kelas terlebih dahulu.");return;}
-    if(!subject){message($("setupMessage"),"Silakan pilih mata pelajaran terlebih dahulu.");return;}
+    if(!selectedPack){message($("setupMessage"),"Pilih satu paket soal dari Bank Soal terlebih dahulu.");return;}
+    if(!classLevel){message($("setupMessage"),"Paket belum memiliki jenjang kelas. Pilih kelas terlebih dahulu.");return;}
+    if(!subject){message($("setupMessage"),"Paket belum memiliki mata pelajaran. Pilih mata pelajaran terlebih dahulu.");return;}
     if(!Number.isInteger(duration)||duration<1||duration>240){message($("setupMessage"),"Masukkan waktu pengerjaan 1 sampai 240 menit.");return;}
     busy=true;clearMessage($("homeMessage"));clearMessage($("setupMessage"));showPageLoader("Sedang membuat room VEXEL QUIZ...");
-    try{const data=await api("/quiz/create",{method:"POST",accountAuth:true,body:JSON.stringify({hostName:$("hostName").value,roomName:$("roomName").value,classLevel:selectedClass,subject,durationMinutes:duration})});enterRoom(data);loadRooms();}
+    try{
+      const data=await api("/quiz/create",{method:"POST",accountAuth:true,body:JSON.stringify({hostName:$("hostName").value,roomName:$("roomName").value,packId:selectedPack.id,classLevel,subject,durationMinutes:duration})});
+      enterRoom(data);loadRooms();
+    }
     catch(err){message($("homeMessage"),err.message);}
     finally{busy=false;hidePageLoader();}
   });
@@ -395,7 +439,7 @@ hr{border-color:rgba(5,67,91,.12)}
   returnDialog.addEventListener("click",e=>{if(e.target===returnDialog)closeReturnDialog();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&returnDialog.classList.contains("show"))closeReturnDialog();});
   $("joinCode").addEventListener("input",e=>e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6));
-  initEditor();loadBank();
+  initEditor();loadBank();loadRoomPacks();
   loadRooms();listTimer=setInterval(()=>{if(!$("lobbyPanel").style.display||$("lobbyPanel").style.display==="none")loadRooms();},3500);
   const existing=readSession();
   if(existing?.code&&existing?.token){session=existing;showLobby();connectRoomSocket();refreshCurrentRoom();roomTimer=setInterval(refreshCurrentRoom,15000);}
@@ -405,7 +449,7 @@ hr{border-color:rgba(5,67,91,.12)}
     hidePageLoader();
     if(!event.persisted)return;
     busy=false;roomsLoading=false;
-    loadRooms();loadBank();
+    loadRooms();loadBank();loadRoomPacks();
     if(session?.code&&session?.token){
       if(roomTimer)clearInterval(roomTimer);
       connectRoomSocket();refreshCurrentRoom();
