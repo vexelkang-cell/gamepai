@@ -18,7 +18,11 @@
           if(eventsOnly&&d.getLastEventAt()){
             data=await d.api("/quiz/arena?code="+encodeURIComponent(session.code)+"&eventsOnly=1&since="+encodeURIComponent(d.getLastEventAt())+"&eventId="+encodeURIComponent(d.getLastEventId()),{auth:true});
             if(data.eventsOnly){
-              const state=d.getState();if(state){state.shields=data.shields||state.shields;state.myChoices=data.myChoices||state.myChoices;}
+              const state=d.getState();if(state){
+                state.shields=data.shields||state.shields;state.myChoices=data.myChoices||state.myChoices;
+                const health=new Map((data.health||[]).map(item=>[String(item.playerId),item]));
+                (state.players||[]).forEach(player=>{const hp=health.get(String(player.id));if(hp){player.hp=Number(hp.hp??500);player.koUntil=hp.koUntil||null;}});
+              }
               (data.events||[]).forEach(event=>d.queueEvent({...event,scoreAlreadyApplied:false}));d.draw();return;
             }
           }

@@ -24,9 +24,15 @@ Migrasi bertahap dari halaman room utama ke folder game mandiri.
 6. Jangan menghapus fallback/adapter room sebelum pengujian multi-HP selesai.
 7. Uji wajib: join room, pemain terlihat di arena, serang pemain lain, bertahan dengan perisai, skor berkurang/bertambah sesuai aturan, event tampil pada HP lain, dan soal kembali setelah aksi.
 
-## Batas sinkronisasi cache
+## Batas sinkronisasi cache dan event
 
-Cache dan kesiapan aset saat ini diverifikasi secara lokal di setiap HP. Perangkat yang belum selesai memuat aset tidak dapat mengirim aksi; renderer tetap memakai karakter fallback agar event dari pemain lain tidak membuat karakter menghilang. Host menunggu aset di perangkat host sebelum memulai. Penguncian MULAI sampai **semua** HP melaporkan siap belum dapat dijamin tanpa perubahan endpoint/WebSocket pada Worker server; jangan mengklaim semua perangkat siap hanya dari indikator lokal.
+- Setiap HP mengunduh aset ke Cache Storage lokal, lalu mengirim acknowledgement versi `vexel-attack-assets-v1` ke Worker.
+- Worker menyimpan status siap per room dan ID pemain. Host hanya dapat memulai jika **semua perangkat yang sudah berada di room, termasuk host, melaporkan versi aset yang tepat**.
+- Endpoint `/quiz/start` melakukan pemeriksaan kesiapan sebelum status room berubah; update status juga memakai guard SQL agar room tidak mulai jika ada perangkat yang belum siap.
+- Worker menyebarkan kode event serangan ringkas (`ATTACK`: event ID, actor ID, target ID, milestone, hit/blocked, timestamp) melalui Durable Object WebSocket. Klien memainkan animasi lokal dari cache. Polling D1 yang sudah ada tetap menjadi jalur pemulihan jika WebSocket terputus atau event terlewat.
+- Frame animasi, sprite, dan file aset tidak dikirim melalui server saat aksi berlangsung. Server tetap menyimpan keputusan hit/blocked dan skor yang ada.
+- Perangkat yang masuk setelah permainan dimulai (jika room terbuka untuk late join) tidak masuk ke barrier awal; asetnya tetap harus berhasil di-cache dan dikonfirmasi sebelum tombol aksinya aktif.
+- Fitur Worker ini berada pada branch `work/attack-assets-ready-worker`; integrasi halaman pada branch `work/serang-bertahan-ready-client`. Kedua branch harus digabungkan bersama sebelum dites di website.
 
 ## Status
 
