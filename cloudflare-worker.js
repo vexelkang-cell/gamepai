@@ -1955,27 +1955,31 @@ export default {
           if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
           await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
           let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
+          let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
+          let eventActorId=member.id,eventTargetId=targetId,damage=0;
           if(type==="defend"){
             await env.DB.prepare("INSERT INTO quiz_attack_state(room_code,player_id,shields) VALUES(?,?,1) ON CONFLICT(room_code,player_id) DO UPDATE SET shields=shields+1").bind(code,member.id).run();
           }else{
             const consumed=await env.DB.prepare("UPDATE quiz_attack_state SET shields=shields-1 WHERE room_code=? AND player_id=? AND shields>0").bind(code,targetId).run();
-            const blocked=!!consumed.meta?.changes;
+            const reflected=!!consumed.meta?.changes;
             attackEventId="qe_"+randomString(12);
-            if(blocked){
-              attackEventType="blocked";
-              const current=await env.DB.prepare("SELECT hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
-              targetHp=Number(current?.hp??500);targetKoUntil=current?.koUntil||null;
+            const damagedPlayerId=reflected?member.id:targetId;
+            damage=reflected?50:100;
+            await env.DB.prepare("INSERT INTO quiz_attack_health(room_code,player_id,hp,ko_until) VALUES(?,?,500,NULL) ON CONFLICT(room_code,player_id) DO NOTHING").bind(code,damagedPlayerId).run();
+            const koAt=new Date(Date.now()+3500).toISOString();
+            const afterHit=await env.DB.prepare("UPDATE quiz_attack_health SET hp=MAX(0,hp-?),ko_until=CASE WHEN hp<=? THEN ? ELSE NULL END WHERE room_code=? AND player_id=? RETURNING hp,ko_until AS koUntil").bind(damage,damage,koAt,code,damagedPlayerId).first();
+            targetHp=Math.max(0,Number(afterHit?.hp??500));
+            targetKoUntil=afterHit?.koUntil||null;
+            if(reflected){
+              eventActorId=targetId;eventTargetId=member.id;
+              attackEventType=targetHp===0?"reflected_ko":"reflected";
             }else{
-              const koAt=new Date(Date.now()+3500).toISOString();
-              const afterHit=await env.DB.prepare("UPDATE quiz_attack_health SET hp=MAX(0,hp-20),ko_until=CASE WHEN hp<=20 THEN ? ELSE NULL END WHERE room_code=? AND player_id=? RETURNING hp,ko_until AS koUntil").bind(koAt,code,targetId).first();
-              targetHp=Math.max(0,Number(afterHit?.hp??500));
-              targetKoUntil=afterHit?.koUntil||null;
               attackEventType=targetHp===0?"ko":"hit";
             }
-            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,member.id,targetId,milestone,attackEventType,now).run();
+            await env.DB.prepare("INSERT INTO quiz_attack_events(id,room_code,actor_id,target_id,milestone,event_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(attackEventId,code,eventActorId,eventTargetId,milestone,attackEventType,now).run();
           }
           await notifyQuizRoom(env,code,"power_action",type==="attack"?{
-            type:"ATTACK",eventId:attackEventId,actorId:member.id,targetId,milestone,eventType:attackEventType,targetHp,targetKoUntil,damage:20,createdAt:now
+            type:"ATTACK",eventId:attackEventId,actorId:eventActorId,targetId:eventTargetId,originalThrowerId:member.id,milestone,eventType:attackEventType,targetHp,targetKoUntil,damage,createdAt:now
           }:{type:"DEFEND",actorId:member.id,milestone,createdAt:now});
           return response({success:true,powerType:type,milestone,targetId:type==="attack"?targetId:null,gameScore:submittedGameScore,eventId:type==="attack"?attackEventId:null,targetHp,targetKoUntil},200,origin);
         }
