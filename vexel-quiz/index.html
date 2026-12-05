@@ -14,6 +14,8 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
 .heading{font-weight:850;font-size:clamp(30px,5vw,46px);letter-spacing:-1.5px;text-align:center;margin:clamp(120px,25vh,245px) 0 64px}
 .roles{display:flex;flex-direction:column;gap:42px;width:min(756px,100%);margin:0 auto}
 .role{position:relative;display:block;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:clamp(24px,5vw,48px);background:#2c4f91;text-decoration:none;color:#fff;isolation:isolate;box-shadow:0 8px 24px rgba(25,55,112,.12);transition:transform .18s,box-shadow .18s}
+/* Akses Guru hanya ditampilkan untuk akun yang sudah login. */
+.teacher{display:none}
 .role:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(25,55,112,.18)}
 .role:active{transform:scale(.985)}
 .role:focus-visible{outline:4px solid #f5b83d;outline-offset:4px}
@@ -67,6 +69,12 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
 <footer class="footer">VEXEL GAMES • LEARN & PLAY</footer>
 </main>
 <script>
+/* Pengunjung tanpa sesi akun hanya melihat akses Murid. */
+(()=>{
+ const accountToken=localStorage.getItem("vexel_player_session")||"";
+ const teacherCard=document.querySelector(".teacher");
+ if(accountToken && teacherCard) teacherCard.style.display="block";
+})();
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",()=>{
  document.querySelector("#pageLoader").style.display="flex";
  location.href=a.href;
