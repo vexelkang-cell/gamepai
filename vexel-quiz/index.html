@@ -1,69 +1,143 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b16"><title>VEXEL QUIZ — Pilih Peran</title>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>VEXEL QUIZ — Masuk Sebagai</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#29346a66,transparent 35%),#080b16;color:#f5f7ff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:20px}.wrap{width:min(760px,100%)}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.back{color:#dce8ff;text-decoration:none;border:1px solid #263650;padding:10px 13px;border-radius:12px;font-size:13px;font-weight:750}.brand{font-weight:950;letter-spacing:.5px}.brand span{color:#8ab8ff}.hero{padding:clamp(23px,5vw,38px);border:1px solid #638bdb55;border-radius:24px;background:radial-gradient(circle at 90% 10%,#7c4dff35,transparent 36%),linear-gradient(135deg,#17213a,#11182a);text-align:center}.kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#8dbaff}.hero h1{font-size:clamp(34px,8vw,52px);margin:12px 0}.hero h1 span{background:linear-gradient(90deg,#54b4ff,#bd8aff);-webkit-background-clip:text;color:transparent}.hero p{color:#c1cce3;line-height:1.7;font-size:14px;margin:0 auto;max-width:560px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.choice{display:block;text-decoration:none;color:white;text-align:left;padding:23px 20px;border:1px solid #30415f;border-radius:19px;background:linear-gradient(145deg,#11182a,#17213a);transition:.18s}.choice:active{transform:scale(.98)}.choice:hover{border-color:#579bff;box-shadow:0 10px 35px #1769ed22}.emoji{font-size:36px}.choice h2{margin:12px 0 7px;font-size:21px}.choice p{color:#9eacc4;font-size:12px;line-height:1.6;min-height:40px}.go{display:inline-block;margin-top:12px;padding:11px 15px;border-radius:10px;background:linear-gradient(105deg,#3988ff,#945cff);font-size:12px;font-weight:900}.foot{text-align:center;color:#71809d;font-size:10px;margin-top:18px}@media(max-width:480px){.choices{grid-template-columns:1fr}.choice{padding:19px}.choice p{min-height:0}}
-#pageLoader{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:#080b16}.loader-content{display:flex;flex-direction:column;align-items:center;gap:22px}.mark{width:68px;height:68px;border-radius:17px;display:grid;place-items:center;font:900 39px/1 Arial;color:#fff;background:#1769ed;box-shadow:0 5px 18px #1769ed44}.msg{color:#dce7ff;font-size:14px}.bar{width:116px;height:5px;border-radius:2px;background:#26344d;overflow:hidden}.bar span{display:block;width:38%;height:100%;background:#24baff;animation:move 1.8s linear infinite}@keyframes move{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
-</style><style id="vexel-home-light-theme">
-
-/* TEMA TERANG VEXEL GAME — disamakan dengan beranda */
-:root{
- color-scheme:light;
- --bg:#70f0df;--panel:#fff;--panel2:#e7fffb;
- --blue:#087db8;--purple:#05a9a4;--text:#073451;
- --muted:#397487;--line:rgba(5,67,91,.14);--border:rgba(5,67,91,.12);
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#fff;color:#101116;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh;padding:clamp(22px,5vw,48px)}
+.page{width:min(860px,100%);margin:0 auto}
+.brand{font-weight:850;font-size:clamp(26px,4vw,42px);letter-spacing:-1.3px;margin:0}
+.heading{font-weight:850;font-size:clamp(30px,5vw,46px);letter-spacing:-1.5px;text-align:center;margin:clamp(120px,25vh,245px) 0 64px}
+.roles{display:flex;flex-direction:column;gap:42px;width:min(756px,100%);margin:0 auto}
+.role{position:relative;display:block;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:clamp(24px,5vw,48px);background:#2c4f91;text-decoration:none;color:#fff;isolation:isolate;box-shadow:0 8px 24px rgba(25,55,112,.12);transition:transform .18s,box-shadow .18s}
+.role:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(25,55,112,.18)}
+.role:active{transform:scale(.985)}
+.role:focus-visible{outline:4px solid #f5b83d;outline-offset:4px}
+.role:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 20%,rgba(87,133,211,.26),transparent 50%),linear-gradient(135deg,#2d5598,#294985)}
+.role-copy{position:absolute;top:50%;transform:translateY(-50%);width:49%;z-index:2}
+.role h2{font-size:clamp(36px,8vw,78px);line-height:.98;letter-spacing:-2px;margin:0 0 12px;font-weight:900;color:#fff}
+.role p{font-size:clamp(13px,2.8vw,23px);line-height:1.34;margin:0;color:#f0f5ff;font-weight:450}
+.teacher .role-copy{left:53%;text-align:left}
+.student .role-copy{left:5%;text-align:right;width:49%}
+.illustration{position:absolute;height:100%;width:52%;bottom:0;pointer-events:none}
+.teacher .illustration{left:0}
+.student .illustration{right:0;width:51%}
+.role svg{height:100%;width:100%;display:block}
+.footer{text-align:center;color:#a1a9b8;font-size:11px;margin:26px 0 8px;letter-spacing:.5px}
+@media(max-width:540px){
+ body{padding:22px 16px}
+ .heading{margin:clamp(100px,20vh,180px) 0 42px}
+ .roles{gap:24px}
+ .role{border-radius:30px}
+ .role h2{font-size:clamp(30px,8vw,48px);letter-spacing:-1px;margin-bottom:8px}
+ .role p{font-size:clamp(11px,3vw,15px)}
+ .teacher .role-copy{left:49%;width:47%}
+ .student .role-copy{left:4%;width:50%}
+ .teacher .illustration{width:51%}
+ .student .illustration{width:49%}
 }
-html{background:#70f0df}
-body{
- color:#073451!important;
- background:
-  radial-gradient(ellipse at 12% 22%,rgba(0,194,190,.30),transparent 28%),
-  radial-gradient(ellipse at 88% 49%,rgba(0,164,181,.20),transparent 25%),
-  linear-gradient(135deg,#78f5df 0%,#6cebdc 48%,#a1fff0 100%)!important;
- background-attachment:fixed!important;
+@media(max-width:370px){
+ .role h2{font-size:28px}
+ .role p{font-size:10.5px}
 }
-body:before{
- content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.20;
- background-image:linear-gradient(135deg,transparent 0 48%,#08b8bd 48.2% 49%,transparent 49.2%),linear-gradient(45deg,transparent 0 68%,#fff 68.2% 69%,transparent 69.2%);
- background-size:520px 420px,430px 390px;background-position:40% 0,100% 30%;
-}
-.hero,.card,.panel,.box,.modal-box,.choice,[class*="card"],[class*="panel"],[class*="tile"],[class*="stat"],[class*="item"]{
- background:#fff!important;color:#073451!important;
- border-color:rgba(5,67,91,.12)!important;
- box-shadow:0 8px 24px rgba(0,83,105,.10)!important;
-}
-.hero p,.card p,.panel p,.muted,.hint,small,.description,.subtitle{color:#397487!important}
-h1,h2,h3,h4,strong,label,.brand{color:#073451}
-.brand span,.eyebrow,.kicker{color:#0783a4!important}
-a{color:#087db8}
-.back,.nav a,.top a{
- color:#08749a!important;background:rgba(255,255,255,.88);
- border:1px solid rgba(5,67,91,.12)!important;border-radius:12px;
-}
-button,.btn,.button,[type=submit],.primary,.primary-btn,.action-btn{
- color:#fff!important;background:linear-gradient(100deg,#087fb5,#08b8ad)!important;
- border:0!important;box-shadow:0 5px 14px rgba(0,131,153,.16);
-}
-button:disabled{opacity:.55}
-input,select,textarea{
- color:#073451!important;background:#f5fcff!important;
- border:1px solid #cce9e7!important;
-}
-input::placeholder,textarea::placeholder{color:#6a9aa4!important}
-table{color:#073451}
-th{background:#e7fffb!important;color:#07536c!important}
-td{border-color:rgba(5,67,91,.12)!important}
-hr{border-color:rgba(5,67,91,.12)}
-.badge,.pill,[class*="badge"],[class*="tag"]{
- background:#e3faf5!important;color:#087b91!important;border-color:#bdece4!important;
-}
-.modal,.overlay{background:rgba(3,42,55,.48)!important}
-.modal-box{background:#fff!important;color:#073451!important}
-
+#pageLoader{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:#fff}
+.loader-content{display:flex;flex-direction:column;align-items:center;gap:18px}
+.mark{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font:900 34px/1 Arial;color:#fff;background:#2d5598}
+.msg{color:#294985;font-size:14px}
+.bar{width:110px;height:5px;border-radius:3px;background:#e2e8f4;overflow:hidden}
+.bar span{display:block;width:38%;height:100%;background:#f5b83d;animation:move 1.8s linear infinite}
+@keyframes move{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
+@media(prefers-reduced-motion:reduce){.role{transition:none}.bar span{animation:none}}
 </style>
-</head><body>
-<div id="pageLoader"><div class="loader-content"><div class="mark">V</div><div class="msg">Menyiapkan halaman...</div><div class="bar"><span></span></div></div></div>
-<main class="wrap"><header class="top"><a class="back" href="/">← VEXEL GAMES</a><div class="brand">VEXEL <span>QUIZ</span></div></header>
-<section class="hero"><div class="kicker">MULTIPLAYER QUIZ • PILIH MODE</div><h1>Anda sebagai <span>apa?</span></h1><p>Pilih peran untuk masuk ke halaman yang sesuai. Guru mengelola room dan soal, sedangkan murid bergabung ke room kuis.</p></section>
-<div class="choices"><a class="choice" href="/vexel-quiz/guru/" data-go><div class="emoji">👨‍🏫</div><h2>Guru</h2><p>Buat room, atur pertanyaan, kelola Bank Soal, dan mulai permainan.</p><span class="go">MASUK SEBAGAI GURU →</span></a>
-<a class="choice" href="/vexel-quiz/murid/" data-go><div class="emoji">🎒</div><h2>Murid</h2><p>Lihat room aktif, masukkan nama dan kode, lalu bergabung dengan teman.</p><span class="go">MASUK SEBAGAI MURID →</span></a></div><div class="foot">VEXEL GAMES • VEXEL QUIZ</div></main>
-<script>document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.querySelector("#pageLoader").style.display="flex";setTimeout(()=>location.href=a.href,180)}));</script></body></html>
+</head>
+<body>
+<div id="pageLoader" aria-live="polite"><div class="loader-content"><div class="mark">V</div><div class="msg">Menyiapkan halaman...</div><div class="bar"><span></span></div></div></div>
+<main class="page">
+<header><h1 class="brand">Vexel Quiz</h1></header>
+<h2 class="heading">Masuk Sebagai</h2>
+<nav class="roles" aria-label="Pilih peran">
+<a class="role teacher" href="/vexel-quiz/guru/" data-go aria-label="Masuk sebagai Guru">
+<div class="illustration" aria-hidden="true">
+<svg viewBox="0 0 390 378" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="190" cy="355" rx="155" ry="18" fill="#1b376e" opacity=".35"/>
+<!-- friendly teacher illustration, original inline SVG -->
+<path d="M86 378 105 275 270 275 294 378Z" fill="#b77a24"/>
+<path d="M116 280Q80 300 62 350L55 378H132L160 310Z" fill="#d49a35"/>
+<path d="M218 280Q267 295 292 345L307 378H224L202 310Z" fill="#c18a2b"/>
+<path d="M106 165Q76 108 104 56 136 4 210 18 284 32 293 105L278 209 244 266 105 260 75 218Z" fill="#e7a936"/>
+<path d="M108 95Q126 28 208 30 269 44 275 115L256 180 233 225 120 211 93 165Z" fill="#f1bd52"/>
+<path d="M126 80Q143 28 206 32 239 38 253 67 214 46 182 65 151 82 126 130Z" fill="#3c2115"/>
+<path d="M119 112Q132 66 184 60 235 55 255 107L250 165Q240 208 197 220 152 216 127 177Z" fill="#ffd0b7"/>
+<path d="M112 100Q100 159 129 201L161 231 116 250Q73 222 63 171 54 109 89 58 121 12 202 15 261 20 289 82L267 109Q249 57 204 42 153 37 112 100Z" fill="#e8a832"/>
+<path d="M103 112Q84 170 128 218L161 238 139 257Q88 229 69 179 57 126 88 69Z" fill="#c88923"/>
+<path d="M118 147Q137 129 154 145" fill="none" stroke="#44251c" stroke-width="5" stroke-linecap="round"/>
+<path d="M205 144Q224 128 242 145" fill="none" stroke="#44251c" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="145" cy="158" rx="11" ry="16" fill="#fff"/><ellipse cx="226" cy="158" rx="11" ry="16" fill="#fff"/>
+<ellipse cx="147" cy="159" rx="6" ry="10" fill="#34211b"/><ellipse cx="224" cy="159" rx="6" ry="10" fill="#34211b"/>
+<circle cx="149" cy="155" r="3" fill="#fff"/><circle cx="226" cy="155" r="3" fill="#fff"/>
+<ellipse cx="126" cy="181" rx="17" ry="9" fill="#f59d99" opacity=".55"/><ellipse cx="241" cy="181" rx="17" ry="9" fill="#f59d99" opacity=".55"/>
+<path d="M165 182Q190 203 216 181 210 213 190 213 170 211 165 182Z" fill="#fff" stroke="#8e3b2c" stroke-width="4"/>
+<path d="M190 213 193 219" stroke="#c97d66" stroke-width="3" stroke-linecap="round"/>
+<!-- jacket and arm -->
+<path d="M112 230Q143 212 176 222L211 223Q253 223 271 257L291 331 264 351 222 279 215 378H104L99 285Q87 253 112 230Z" fill="#b98228"/>
+<path d="M120 235 173 223 199 250 174 278 135 267Z" fill="#d49a35"/>
+<path d="M209 235Q241 222 260 247L282 281Q292 297 275 308L252 298 227 270Z" fill="#b98228"/>
+<!-- waving hand -->
+<path d="M247 239Q242 221 245 198L248 174Q251 161 261 166 269 169 266 188L269 170Q273 157 283 163 292 167 286 188L293 174Q301 164 309 172 315 180 304 198L291 221Q277 242 261 248Z" fill="#ffd0b7"/>
+<!-- book -->
+<path d="M126 276 203 292 192 355 113 337Z" fill="#56331e"/><path d="M126 276 203 292 211 282 135 265Z" fill="#fff4d8"/><path d="M113 337 192 355 211 342 133 325Z" fill="#3f2517"/>
+<path d="M98 299Q89 320 111 333L146 344Q164 348 171 333 175 320 159 316L134 307Z" fill="#ffd0b7"/>
+</svg>
+</div>
+<div class="role-copy"><h2>Guru</h2><p>Buat room, atur pertanyaan, kelola Bank Soal, dan mulai permainan.</p></div>
+</a>
+<a class="role student" href="/vexel-quiz/murid/" data-go aria-label="Masuk sebagai Siswa">
+<div class="illustration" aria-hidden="true">
+<svg viewBox="0 0 390 378" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="205" cy="354" rx="150" ry="18" fill="#1b376e" opacity=".35"/>
+<!-- raised papers -->
+<path d="M119 42 205 17 242 107 151 137Z" fill="#f6fbff" stroke="#b8d7f0" stroke-width="4"/>
+<path d="M144 25 230 49 211 133 127 105Z" fill="#eaf7ff" stroke="#b8d7f0" stroke-width="4"/>
+<path d="M158 50 199 61M151 67 210 83M146 84 194 98" stroke="#6e91b2" stroke-width="4" stroke-linecap="round"/>
+<text x="198" y="68" font-size="22" font-weight="900" fill="#e96d65" transform="rotate(15 198 68)">A+</text>
+<!-- arm up -->
+<path d="M161 155Q149 115 142 76L136 50Q136 33 149 32 162 33 164 53L178 111Q191 132 208 149Z" fill="#ffd0b7"/>
+<!-- torso uniform -->
+<path d="M130 189Q170 161 220 181L258 233 245 330 128 333 105 241Z" fill="#f7fcff"/>
+<path d="M143 195 177 211 157 258 128 243Z" fill="#d4efff"/>
+<path d="M216 197 242 231 229 280 205 251Z" fill="#d4efff"/>
+<path d="M171 210 195 226 217 210 209 270 181 270Z" fill="#fff" stroke="#b7d8ef" stroke-width="3"/>
+<path d="M190 225 201 241 190 251 180 241Z" fill="#e66e67"/>
+<!-- head hair -->
+<path d="M135 135Q126 82 175 69 225 60 249 103L253 157 225 192 147 183Z" fill="#3d3435"/>
+<ellipse cx="193" cy="147" rx="58" ry="66" fill="#ffd0b7"/>
+<path d="M137 130Q134 81 183 72 230 68 248 111L232 105 215 91Q181 107 151 101Z" fill="#3d3435"/>
+<path d="M143 138Q157 122 174 137M211 137Q227 122 241 138" fill="none" stroke="#49302a" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="163" cy="149" rx="10" ry="14" fill="#fff"/><ellipse cx="226" cy="149" rx="10" ry="14" fill="#fff"/>
+<ellipse cx="165" cy="151" rx="6" ry="9" fill="#34211b"/><ellipse cx="224" cy="151" rx="6" ry="9" fill="#34211b"/>
+<circle cx="167" cy="147" r="3" fill="#fff"/><circle cx="226" cy="147" r="3" fill="#fff"/>
+<ellipse cx="148" cy="171" rx="16" ry="9" fill="#f59d99" opacity=".6"/><ellipse cx="241" cy="171" rx="16" ry="9" fill="#f59d99" opacity=".6"/>
+<path d="M161 166Q192 204 226 165 220 199 194 203 168 199 161 166Z" fill="#fff" stroke="#a44b43" stroke-width="4"/>
+<path d="M175 185Q193 190 210 184" fill="none" stroke="#ed8b85" stroke-width="4"/>
+<!-- trousers -->
+<path d="M130 315 247 312 260 378H192L180 341 166 378H99Z" fill="#365b88"/>
+<path d="M198 320 208 378" stroke="#29466e" stroke-width="5"/>
+<!-- other arm flexing -->
+<path d="M236 218Q263 221 273 252L291 277Q304 295 290 311L272 320Q255 322 249 301L230 266Q218 245 236 218Z" fill="#ffd0b7"/>
+<path d="M250 235Q264 229 278 247L290 273 274 288 255 270Z" fill="#e9f8ff"/>
+</svg>
+</div>
+<div class="role-copy"><h2>Siswa</h2><p>Lihat room aktif, masukkan nama dan kode, lalu bergabung dengan teman.</p></div>
+</a>
+</nav>
+<footer class="footer">VEXEL GAMES • LEARN & PLAY</footer>
+</main>
+<script>
+document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.querySelector("#pageLoader").style.display="flex";setTimeout(()=>location.href=a.href,180)}));
+</script>
+</body>
+</html>
