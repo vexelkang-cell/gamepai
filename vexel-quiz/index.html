@@ -46,7 +46,8 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
 .bar{width:110px;height:5px;border-radius:3px;background:#e2e8f4;overflow:hidden}
 .bar span{display:block;width:38%;height:100%;background:#f5b83d;animation:move 1.8s linear infinite}
 @keyframes move{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
-@keyframes bookFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(0deg)}12%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.12) rotate(var(--rot))}}\n.book-burst{position:fixed;left:0;top:0;width:0;height:0;z-index:120;pointer-events:none;font-size:clamp(23px,4vw,38px);line-height:1;animation:bookFly .82s cubic-bezier(.12,.72,.25,1) forwards;filter:drop-shadow(0 5px 4px rgba(0,0,0,.2))}\n@media(prefers-reduced-motion:reduce){.role{transition:none}.bar span{animation:none}.book-burst{display:none}}
+@keyframes bookFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(0deg)}12%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.12) rotate(var(--rot))}}
+.book-burst{position:fixed;left:0;top:0;width:0;height:0;z-index:120;pointer-events:none;font-size:clamp(23px,4vw,38px);line-height:1;animation:bookFly .82s cubic-bezier(.12,.72,.25,1) forwards;filter:drop-shadow(0 5px 4px rgba(0,0,0,.2))}\n@media(prefers-reduced-motion:reduce){.role{transition:none}.bar span{animation:none}.book-burst{display:none}}
 </style>
 </head>
 <body>
@@ -90,7 +91,7 @@ document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>
  setTimeout(()=>{
   document.querySelector("#pageLoader").style.display="flex";
   location.href=a.href;
- },reduceMotion?0:850);
+ },reduceMotion?0:1150);
 }));
 </script>
 </body>
