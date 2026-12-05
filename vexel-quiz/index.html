@@ -23,10 +23,8 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
 .role p{font-size:clamp(13px,2.8vw,23px);line-height:1.34;margin:0;color:#f0f5ff;font-weight:450}
 .teacher .role-copy{left:53%;text-align:left}
 .student .role-copy{left:5%;text-align:right;width:49%}
-.illustration{position:absolute;height:100%;width:52%;bottom:0;pointer-events:none}
-.teacher .illustration{left:0}
-.student .illustration{right:0;width:51%}
-.role svg{height:100%;width:100%;display:block}
+.illustration{position:absolute;inset:0 auto 0 0;width:48%;display:flex;align-items:center;justify-content:center;font-size:clamp(104px,19vw,190px);line-height:1;pointer-events:none;filter:drop-shadow(0 8px 5px rgba(12,30,65,.16))}
+.student .illustration{left:auto;right:0;width:48%}
 .footer{text-align:center;color:#a1a9b8;font-size:11px;margin:26px 0 8px;letter-spacing:.5px}
 @media(max-width:540px){
  body{padding:22px 16px}
@@ -37,13 +35,10 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
  .role p{font-size:clamp(11px,3vw,15px)}
  .teacher .role-copy{left:49%;width:47%}
  .student .role-copy{left:4%;width:50%}
- .teacher .illustration{width:51%}
- .student .illustration{width:49%}
+ .illustration{width:48%;font-size:clamp(88px,21vw,132px)}
+ .student .illustration{width:46%}
 }
-@media(max-width:370px){
- .role h2{font-size:28px}
- .role p{font-size:10.5px}
-}
+@media(max-width:370px){.role h2{font-size:28px}.role p{font-size:10.5px}}
 #pageLoader{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:#fff}
 .loader-content{display:flex;flex-direction:column;align-items:center;gap:18px}
 .mark{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font:900 34px/1 Arial;color:#fff;background:#2d5598}
@@ -61,76 +56,11 @@ body{min-height:100vh;padding:clamp(22px,5vw,48px)}
 <h2 class="heading">Masuk Sebagai</h2>
 <nav class="roles" aria-label="Pilih peran">
 <a class="role teacher" href="/vexel-quiz/guru/" data-go aria-label="Masuk sebagai Guru">
-<div class="illustration" aria-hidden="true">
-<svg viewBox="0 0 390 378" xmlns="http://www.w3.org/2000/svg">
-<ellipse cx="190" cy="355" rx="155" ry="18" fill="#1b376e" opacity=".35"/>
-<!-- friendly teacher illustration, original inline SVG -->
-<path d="M86 378 105 275 270 275 294 378Z" fill="#b77a24"/>
-<path d="M116 280Q80 300 62 350L55 378H132L160 310Z" fill="#d49a35"/>
-<path d="M218 280Q267 295 292 345L307 378H224L202 310Z" fill="#c18a2b"/>
-<path d="M106 165Q76 108 104 56 136 4 210 18 284 32 293 105L278 209 244 266 105 260 75 218Z" fill="#e7a936"/>
-<path d="M108 95Q126 28 208 30 269 44 275 115L256 180 233 225 120 211 93 165Z" fill="#f1bd52"/>
-<path d="M126 80Q143 28 206 32 239 38 253 67 214 46 182 65 151 82 126 130Z" fill="#3c2115"/>
-<path d="M119 112Q132 66 184 60 235 55 255 107L250 165Q240 208 197 220 152 216 127 177Z" fill="#ffd0b7"/>
-<path d="M112 100Q100 159 129 201L161 231 116 250Q73 222 63 171 54 109 89 58 121 12 202 15 261 20 289 82L267 109Q249 57 204 42 153 37 112 100Z" fill="#e8a832"/>
-<path d="M103 112Q84 170 128 218L161 238 139 257Q88 229 69 179 57 126 88 69Z" fill="#c88923"/>
-<path d="M118 147Q137 129 154 145" fill="none" stroke="#44251c" stroke-width="5" stroke-linecap="round"/>
-<path d="M205 144Q224 128 242 145" fill="none" stroke="#44251c" stroke-width="5" stroke-linecap="round"/>
-<ellipse cx="145" cy="158" rx="11" ry="16" fill="#fff"/><ellipse cx="226" cy="158" rx="11" ry="16" fill="#fff"/>
-<ellipse cx="147" cy="159" rx="6" ry="10" fill="#34211b"/><ellipse cx="224" cy="159" rx="6" ry="10" fill="#34211b"/>
-<circle cx="149" cy="155" r="3" fill="#fff"/><circle cx="226" cy="155" r="3" fill="#fff"/>
-<ellipse cx="126" cy="181" rx="17" ry="9" fill="#f59d99" opacity=".55"/><ellipse cx="241" cy="181" rx="17" ry="9" fill="#f59d99" opacity=".55"/>
-<path d="M165 182Q190 203 216 181 210 213 190 213 170 211 165 182Z" fill="#fff" stroke="#8e3b2c" stroke-width="4"/>
-<path d="M190 213 193 219" stroke="#c97d66" stroke-width="3" stroke-linecap="round"/>
-<!-- jacket and arm -->
-<path d="M112 230Q143 212 176 222L211 223Q253 223 271 257L291 331 264 351 222 279 215 378H104L99 285Q87 253 112 230Z" fill="#b98228"/>
-<path d="M120 235 173 223 199 250 174 278 135 267Z" fill="#d49a35"/>
-<path d="M209 235Q241 222 260 247L282 281Q292 297 275 308L252 298 227 270Z" fill="#b98228"/>
-<!-- waving hand -->
-<path d="M247 239Q242 221 245 198L248 174Q251 161 261 166 269 169 266 188L269 170Q273 157 283 163 292 167 286 188L293 174Q301 164 309 172 315 180 304 198L291 221Q277 242 261 248Z" fill="#ffd0b7"/>
-<!-- book -->
-<path d="M126 276 203 292 192 355 113 337Z" fill="#56331e"/><path d="M126 276 203 292 211 282 135 265Z" fill="#fff4d8"/><path d="M113 337 192 355 211 342 133 325Z" fill="#3f2517"/>
-<path d="M98 299Q89 320 111 333L146 344Q164 348 171 333 175 320 159 316L134 307Z" fill="#ffd0b7"/>
-</svg>
-</div>
+<div class="illustration" aria-hidden="true">👩</div>
 <div class="role-copy"><h2>Guru</h2><p>Buat room, atur pertanyaan, kelola Bank Soal, dan mulai permainan.</p></div>
 </a>
 <a class="role student" href="/vexel-quiz/murid/" data-go aria-label="Masuk sebagai Siswa">
-<div class="illustration" aria-hidden="true">
-<svg viewBox="0 0 390 378" xmlns="http://www.w3.org/2000/svg">
-<ellipse cx="205" cy="354" rx="150" ry="18" fill="#1b376e" opacity=".35"/>
-<!-- raised papers -->
-<path d="M119 42 205 17 242 107 151 137Z" fill="#f6fbff" stroke="#b8d7f0" stroke-width="4"/>
-<path d="M144 25 230 49 211 133 127 105Z" fill="#eaf7ff" stroke="#b8d7f0" stroke-width="4"/>
-<path d="M158 50 199 61M151 67 210 83M146 84 194 98" stroke="#6e91b2" stroke-width="4" stroke-linecap="round"/>
-<text x="198" y="68" font-size="22" font-weight="900" fill="#e96d65" transform="rotate(15 198 68)">A+</text>
-<!-- arm up -->
-<path d="M161 155Q149 115 142 76L136 50Q136 33 149 32 162 33 164 53L178 111Q191 132 208 149Z" fill="#ffd0b7"/>
-<!-- torso uniform -->
-<path d="M130 189Q170 161 220 181L258 233 245 330 128 333 105 241Z" fill="#f7fcff"/>
-<path d="M143 195 177 211 157 258 128 243Z" fill="#d4efff"/>
-<path d="M216 197 242 231 229 280 205 251Z" fill="#d4efff"/>
-<path d="M171 210 195 226 217 210 209 270 181 270Z" fill="#fff" stroke="#b7d8ef" stroke-width="3"/>
-<path d="M190 225 201 241 190 251 180 241Z" fill="#e66e67"/>
-<!-- head hair -->
-<path d="M135 135Q126 82 175 69 225 60 249 103L253 157 225 192 147 183Z" fill="#3d3435"/>
-<ellipse cx="193" cy="147" rx="58" ry="66" fill="#ffd0b7"/>
-<path d="M137 130Q134 81 183 72 230 68 248 111L232 105 215 91Q181 107 151 101Z" fill="#3d3435"/>
-<path d="M143 138Q157 122 174 137M211 137Q227 122 241 138" fill="none" stroke="#49302a" stroke-width="5" stroke-linecap="round"/>
-<ellipse cx="163" cy="149" rx="10" ry="14" fill="#fff"/><ellipse cx="226" cy="149" rx="10" ry="14" fill="#fff"/>
-<ellipse cx="165" cy="151" rx="6" ry="9" fill="#34211b"/><ellipse cx="224" cy="151" rx="6" ry="9" fill="#34211b"/>
-<circle cx="167" cy="147" r="3" fill="#fff"/><circle cx="226" cy="147" r="3" fill="#fff"/>
-<ellipse cx="148" cy="171" rx="16" ry="9" fill="#f59d99" opacity=".6"/><ellipse cx="241" cy="171" rx="16" ry="9" fill="#f59d99" opacity=".6"/>
-<path d="M161 166Q192 204 226 165 220 199 194 203 168 199 161 166Z" fill="#fff" stroke="#a44b43" stroke-width="4"/>
-<path d="M175 185Q193 190 210 184" fill="none" stroke="#ed8b85" stroke-width="4"/>
-<!-- trousers -->
-<path d="M130 315 247 312 260 378H192L180 341 166 378H99Z" fill="#365b88"/>
-<path d="M198 320 208 378" stroke="#29466e" stroke-width="5"/>
-<!-- other arm flexing -->
-<path d="M236 218Q263 221 273 252L291 277Q304 295 290 311L272 320Q255 322 249 301L230 266Q218 245 236 218Z" fill="#ffd0b7"/>
-<path d="M250 235Q264 229 278 247L290 273 274 288 255 270Z" fill="#e9f8ff"/>
-</svg>
-</div>
+<div class="illustration" aria-hidden="true">👨</div>
 <div class="role-copy"><h2>Siswa</h2><p>Lihat room aktif, masukkan nama dan kode, lalu bergabung dengan teman.</p></div>
 </a>
 </nav>
