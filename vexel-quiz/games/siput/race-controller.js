@@ -3,7 +3,7 @@
 export function createSiputRaceController({getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom,onSyncStarted=()=>{},onServerConfirmed=()=>{},onSyncFailed=()=>{}}){
   const CACHE_PREFIX="vexelQuizRaceProgress:";
   let state={code:"",progress:0,correctCount:0,pendingAnswers:[]};
-  let syncBusy=false,syncTimer=null;
+  let syncPromise=null,syncTimer=null;
   const playerIdentity=()=>String(getSession()?.playerId||"unknown");
   const cacheKey=code=>CACHE_PREFIX+String(code||"")+":"+playerIdentity();
   function getState(code,total,serverProgress){
@@ -29,30 +29,48 @@ export function createSiputRaceController({getSession,saveSession,api,getRoomDat
     try{sessionStorage.setItem(cacheKey(state.code),JSON.stringify(state));}catch(_){}
   }
   function reset(){state={code:"",identity:"",progress:0,correctCount:0,pendingAnswers:[]};}
-  async function syncAnswers(force=false){
-    const session=getSession(),room=getRoomData();
-    if(syncBusy||!session?.code||!isRaceRoom())return null;
-    const current=getState(String(session.code),Number(room?.questionCount||0),Number(room?.myProgress||0));
-    if(!current.pendingAnswers.length)return null;
-    if(!force&&current.pendingAnswers.length<1)return null;
-    syncBusy=true;
-    try{
+  function syncAnswers(force=false){
+    // Jika sinkronisasi berkala sedang berjalan ketika murid menjawab soal terakhir,
+    // pemanggilan final harus menunggu proses itu lalu mengirim sisa antrean (bukan hilang).
+    if(syncPromise){
+      return force?syncPromise.then(()=>syncAnswers(true)):syncPromise;
+    }
+    const task=(async()=>{
+      const session=getSession(),room=getRoomData();
+      if(!session?.code||!isRaceRoom())return null;
+      const current=getState(String(session.code),Number(room?.questionCount||0),Number(room?.myProgress||0));
+      if(!current.pendingAnswers.length)return null;
       if(force)onSyncStarted();
-      const result=await api("/quiz/race-sync",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answers:current.pendingAnswers.slice(0,40)})});
-      current.pendingAnswers=current.pendingAnswers.filter(item=>Number(item.index)>=Number(result.progress||0));
-      saveState();
-      session.currentQuestionIndex=Number(result.progress||0);saveSession(session);
-      if(room)renderTrack(room);
-      if(result.completed===true){
-        const correct=Number(result.correctCount),total=Number(result.total);
-        const grade=Number.isFinite(correct)&&total>0?Math.round(correct*100/total):Number(result.score||0);
-        onServerConfirmed();
-        finishQuiz(grade,"Hasil balapan telah diverifikasi server",0,true);
-        if(result.roomCompleted)await refreshRoom();
-      }
-      return result;
-    }catch(error){if(force)onSyncFailed();throw error;}
-    finally{syncBusy=false;}
+      let lastResult=null,previousServerProgress=-1;
+      do{
+        const batch=current.pendingAnswers.slice(0,40);
+        const result=await api("/quiz/race-sync",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answers:batch})});
+        lastResult=result;
+        const serverProgress=Math.max(0,Number(result.progress)||0);
+        current.pendingAnswers=current.pendingAnswers.filter(item=>Number(item.index)>=serverProgress);
+        current.progress=Math.max(current.progress,serverProgress);
+        saveState();
+        session.currentQuestionIndex=serverProgress;saveSession(session);
+        if(room)renderTrack(room);
+        if(result.completed===true){
+          const correct=Number(result.correctCount),total=Number(result.total);
+          const grade=Number.isFinite(correct)&&total>0?Math.round(correct*100/total):Number(result.score||0);
+          onServerConfirmed();
+          finishQuiz(grade,"Hasil balapan telah diverifikasi server",0,true);
+          if(result.roomCompleted)await refreshRoom();
+          break;
+        }
+        // Paksa kirim sampai antrean kosong. Jika server tidak menerima progres,
+        // hentikan dengan error agar retry berikutnya tidak membuat loop tanpa akhir.
+        if(force&&current.pendingAnswers.length&&serverProgress<=previousServerProgress){
+          throw new Error("Server belum menerima seluruh jawaban. Koneksi akan dicoba kembali.");
+        }
+        previousServerProgress=serverProgress;
+      }while(force&&current.pendingAnswers.length);
+      return lastResult;
+    })();
+    syncPromise=task.finally(()=>{syncPromise=null;});
+    return syncPromise;
   }
   function scheduleSync(){
     if(syncTimer)clearTimeout(syncTimer);
