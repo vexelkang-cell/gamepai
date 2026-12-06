@@ -245,6 +245,17 @@
     "url": "games/petualangan-harta-karun/index.html"
   },
   {
+    "name": "Piano Online",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/piano-online/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/piano-online/index.html"
+  },
+  {
     "name": "Puzzle 3x3",
     "category": "Puzzle",
     "categories": [
