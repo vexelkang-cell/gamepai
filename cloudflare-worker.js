@@ -1597,7 +1597,7 @@ export default {
           }
           const selection=await env.DB.prepare("SELECT correct_path AS correctPath,wrong_path AS wrongPath,updated_at AS updatedAt FROM quiz_room_sound_selection WHERE room_code=?").bind(code).first();
           const toUrl=path=>path?"https://vexelgamepai.pages.dev/"+path:"";
-          return response({success:true,correctAudio:toUrl(selection?.correctPath),wrongAudio:toUrl(selection?.wrongPath),updatedAt:selection?.updatedAt||""},200,origin);
+          return response({success:true,correctPath:selection?.correctPath||"",wrongPath:selection?.wrongPath||"",correctAudio:toUrl(selection?.correctPath),wrongAudio:toUrl(selection?.wrongPath),updatedAt:selection?.updatedAt||""},200,origin);
         }
 
         if (pathname === "/quiz/sound-settings" && request.method === "POST") {
