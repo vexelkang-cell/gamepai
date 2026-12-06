@@ -118,7 +118,7 @@ export function createSiputElapsedClock({getSession,getNode,getTimer,setTimer}){
 // Penanganan jawaban khusus Balapan Siput. Ketergantungan UI/server diinjeksi dari halaman room.
 export function createSiputAnswerHandler({
   getSession,getRoomData,getRoomQuestionCacheKey,getRaceLocalState,saveRaceLocalState,
-  saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack,renderLiveQuestion,
+  saveSession,api,playAnswerSound,playWrongAnswerSound,playConfiguredAnswerSound,renderTrack,renderLiveQuestion,
   renderRoom,setResult,getQuestionInputs,syncAnswers,setSubmitting
 }){
   async function submit(selected){
@@ -138,7 +138,7 @@ export function createSiputAnswerHandler({
       if(isCorrect)local.correctCount++;
       const total=Number(room?.questionCount||cached.length);
       session.currentAnswer=null;session.currentQuestionIndex=local.progress;
-      if(isCorrect)playAnswerSound();else playWrongAnswerSound();
+      if(playConfiguredAnswerSound)await playConfiguredAnswerSound(isCorrect);else if(isCorrect)playAnswerSound();else playWrongAnswerSound();
       const chosen=selected.closest(".option");
       if(chosen){chosen.classList.remove("selected");chosen.classList.add(isCorrect?"answer-correct":"answer-wrong");}
       setResult(local.progress>=total?"🏁 Balapan selesai! Mengirim seluruh jawaban untuk verifikasi server...":"",local.progress>=total?"message show ok":"message");
