@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Studio Piano Virtual — Mode Lanskap</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 75%);
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .font-mono-lcd {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Sembunyikan scrollbar pada toolbar jika layar sangat sempit */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Layar LCD Mini */
+    .lcd-screen {
+      background: linear-gradient(180deg, #06131c 0%, #0a1f2e 100%);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Area Tuts Piano: Anti-scroll & Multi-touch Ready */
+    .piano-keybed {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Tuts Putih */
+    .key-white {
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 85%, #e2e8f0 100%);
+      box-shadow: inset 0 -4px 6px rgba(15, 23, 42, 0.14), 0 3px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.04s ease, background 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .key-white:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    }
+
+    .key-white.active {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 85%, #7dd3fc 100%);
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 6px rgba(2, 132, 199, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Tuts Hitam */
+    .key-black {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 12%, #0f172a 85%, #020617 100%);
+      box-shadow: inset 0 -4px 4px rgba(255, 255, 255, 0.08), 0 6px 10px rgba(0, 0, 0, 0.65);
+      transition: transform 0.04s ease, background 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .key-black:hover {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 15%, #0f172a 100%);
+    }
+
+    .key-black.active {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 70%, #075985 100%);
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    /* ========================================================================
+       MODE LANSKAP SAJA (LANDSCAPE-ONLY ENFORCEMENT)
+       ======================================================================== */
+    #portrait-overlay {
+      display: none;
+    }
+
+    @media (orientation: portrait) {
+      #app-shell {
+        display: none !important;
+      }
+      #portrait-overlay {
+        display: flex !important;
+      }
+    }
+
+    /* Animasi Ikon Ponsel Berputar ke Lanskap */
+    @keyframes rotatePhone {
+      0%, 15% {
+        transform: rotate(0deg);
+      }
+      45%, 70% {
+        transform: rotate(-90deg);
+      }
+      90%, 100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    .animate-rotate-phone {
+      animation: rotatePhone 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body class="text-slate-100">
+
+  <!-- ========================================================================
+       OVERLAY PEMBLOKIR MODE POTRET (TAMPIL SAAT ORIENTATION: PORTRAIT)
+       ======================================================================== -->
+  <div id="portrait-overlay" class="fixed inset-0 z-50 flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-900 via-[#0b1120] to-slate-950">
+    <div class="max-w-sm w-full bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-3xl p-7 shadow-2xl flex flex-col items-center">
+      <!-- Ikon Animasi Ponsel Berputar -->
+      <div class="relative w-24 h-24 mb-5 flex items-center justify-center rounded-2xl bg-sky-500/10 border border-sky-500/25">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-14 h-14 text-sky-400 animate-rotate-phone" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" ry="2.5" />
+          <line x1="10" y1="18.5" x2="14" y2="18.5" stroke-linecap="round" />
+          <circle cx="12" cy="5.5" r="0.6" fill="currentColor" />
+        </svg>
+        <!-- Panah lengkung rotasi -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-emerald-400 absolute -top-2 -right-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </div>
+
+      <h2 class="text-xl font-bold text-white tracking-tight mb-2">
+        Putar Perangkat ke Mode Lanskap
+      </h2>
+      <p class="text-sm text-slate-400 leading-relaxed mb-6">
+        Aplikasi <span class="text-sky-400 font-semibold">Studio Piano Virtual</span> ini dirancang khusus untuk mode lanskap agar tuts lebih luas, presisi, dan nyaman dimainkan dengan kedua tangan.
+      </p>
+
+      <!-- Tombol Layar Penuh & Kunci Lanskap -->
+      <button id="btn-overlay-fullscreen" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-sky-500/25 transition flex items-center justify-center gap-2.5 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span>Masuk Layar Penuh &amp; Kunci Lanskap</span>
+      </button>
+
+      <!-- Pesan Status Fallback (Non-Alert) -->
+      <p id="overlay-status-msg" class="mt-3 text-xs text-amber-400/90 min-h-[1rem]"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ANTARMUKA UTAMA STUDIO PIANO (100dvh LANDSCAPE-OPTIMIZED)
+       ======================================================================== -->
+  <main id="app-shell" class="w-full h-[100dvh] flex flex-col overflow-hidden bg-slate-950">
+
+    <!-- Toolbar Atas: Sangat Ringkas & Rapi dalam Satu Baris -->
+    <header class="shrink-0 bg-gradient-to-b from-slate-800/95 to-slate-900 border-b border-slate-800 px-2.5 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+
+      <!-- Kiri: Logo Mini + Layar LCD Nada Aktif -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0" title="Studio Piano Virtual">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+
+        <!-- Mini LCD Real-Time -->
+        <div class="lcd-screen rounded-xl px-2.5 py-1 border border-sky-900/50 flex items-center gap-2.5 min-w-[145px] sm:min-w-[190px]">
+          <div class="flex flex-col leading-tight overflow-hidden">
+            <span class="text-[9px] uppercase tracking-wider text-sky-400/70 font-semibold">Nada Aktif</span>
+            <div id="lcd-notes" class="font-mono-lcd text-xs sm:text-sm font-bold text-sky-400/70 truncate max-w-[125px] sm:max-w-[170px]">
+              Siap
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tengah: 3 Preset Suara Halus -->
+      <div class="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800 shrink-0">
+        <button data-tone="piano-normal" type="button" class="tone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all bg-sky-500 text-white shadow-sm shadow-sky-500/25 whitespace-nowrap cursor-pointer">
+          Piano Normal
+        </button>
+        <button data-tone="piano-akustik" type="button" class="tone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer">
+          Piano Akustik
+        </button>
+        <button data-tone="string" type="button" class="tone-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer">
+          String
+        </button>
+      </div>
+
+      <!-- Kanan: Oktaf, Sustain, Volume, Label, Layar Penuh -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+
+        <!-- Geser Oktaf -->
+        <div class="flex items-center bg-slate-950/70 p-0.5 rounded-xl border border-slate-800">
+          <button id="btn-oct-down" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-bold transition flex items-center justify-center cursor-pointer" title="Turunkan Oktaf">
+            −
+          </button>
+          <span id="octave-label" class="px-2 font-mono-lcd text-[11px] font-semibold text-slate-200 whitespace-nowrap">C3–C5</span>
+          <button id="btn-oct-up" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-bold transition flex items-center justify-center cursor-pointer" title="Naikkan Oktaf">
+            +
+          </button>
+        </div>
+
+        <!-- Tombol Sustain -->
+        <button id="btn-sustain" type="button" class="h-8 px-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer" title="Tahan Nada (Spasi)">
+          <span id="sustain-dot" class="w-2 h-2 rounded-full bg-slate-500 transition-colors"></span>
+          <span>Sustain</span>
+        </button>
+
+        <!-- Slider Volume -->
+        <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1.5 rounded-xl border border-slate-800 w-20 sm:w-24">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.80" class="w-full accent-sky-500 cursor-pointer h-1 bg-slate-700 rounded-lg" aria-label="Volume" />
+        </div>
+
+        <!-- Toggle Label Nada & Key -->
+        <button id="toggle-note-labels" type="button" class="h-8 px-2 rounded-xl text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition cursor-pointer" title="Tampilkan/Sembunyikan Nama Nada">
+          Nada
+        </button>
+        <button id="toggle-key-labels" type="button" class="hidden sm:inline-flex items-center h-8 px-2 rounded-xl text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition cursor-pointer" title="Tampilkan/Sembunyikan Tombol Keyboard">
+          Key
+        </button>
+
+        <!-- Tombol Layar Penuh & Kunci Lanskap -->
+        <button id="btn-toolbar-fullscreen" type="button" class="h-8 px-2.5 rounded-xl border border-indigo-500/50 bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 text-[11px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer" title="Layar Penuh & Kunci Lanskap">
+          <svg id="fs-icon-enter" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <span id="fs-label" class="hidden md:inline">Layar Penuh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Strip Kain Merah Khas Piano Akustik -->
+    <div class="h-1.5 shrink-0 w-full bg-gradient-to-b from-red-900 via-red-700 to-red-950 shadow-inner"></div>
+
+    <!-- Area Tuts Piano: Mengisi Hampir Seluruh Sisa Tinggi Layar -->
+    <section class="flex-1 min-h-0 w-full bg-slate-950 p-1.5 sm:p-2.5 flex flex-col">
+      <div id="piano-keybed" class="piano-keybed relative flex flex-1 w-full h-full select-none">
+        <!-- 25 Tuts (2 Oktaf) dirender penuh oleh JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * LOW-CPU WARM AUDIO ENGINE (ANTI-CLICK, ANTI-POP, ANTI-CLIPPING)
+     * ============================================================================
+     */
+    class SmoothPianoEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.compressor = null;
+        this.volume = 0.80;
+        this.preset = 'piano-normal'; // 'piano-normal' | 'piano-akustik' | 'string'
+        this.sustain = false;
+
+        // Batas polifoni maksimal untuk menjaga CPU ringan & bebas distorsi
+        this.MAX_POLYPHONY = 16;
+
+        // Menyimpan voice aktif secara berurutan (untuk smooth voice stealing)
+        this.allVoices = new Map();
+        // Menyimpan voice aktif terakhir per nada MIDI
+        this.activeNoteMap = new Map();
+        // Nada yang sedang ditahan oleh pedal Sustain
+        this.sustainedNotes = new Set();
+        this.voiceCounter = 0;
+      }
+
+      /**
+       * Inisialisasi AudioContext saat interaksi pertama pengguna
+       */
+      ensureAudioContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+
+          // Master DynamicsCompressorNode sebelum destination
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+          this.compressor.knee.setValueAtTime(20, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+          this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+          this.compressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+
+          this.compressor.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+        }
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      setVolume(val) {
+        this.volume = Math.max(0, Math.min(1, val));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+        }
+      }
+
+      setPreset(presetName) {
+        this.preset = presetName;
+      }
+
+      setSustain(enabled) {
+        this.sustain = enabled;
+        if (!enabled) {
+          this.sustainedNotes.forEach((midi) => {
+            const voiceId = this.activeNoteMap.get(midi);
+            if (voiceId !== undefined) {
+              this.releaseVoice(voiceId, 0.08);
+              this.activeNoteMap.delete(midi);
+            }
+          });
+          this.sustainedNotes.clear();
+        }
+      }
+
+      midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      /**
+       * Memainkan nada baru (maks 2 oscillator + lowpass filter hangat)
+       */
+      noteOn(midi) {
+        try {
+          this.ensureAudioContext();
+          const now = this.ctx.currentTime;
+          const freq = this.midiToFreq(midi);
+
+          // Jika nada yang sama sedang berbunyi, lepaskan halus terlebih dahulu
+          if (this.activeNoteMap.has(midi)) {
+            this.releaseVoice(this.activeNoteMap.get(midi), 0.03);
+            this.activeNoteMap.delete(midi);
+          }
+          this.sustainedNotes.delete(midi);
+
+          // Smooth Voice Stealing jika polifoni mencapai batas 16 suara
+          if (this.allVoices.size >= this.MAX_POLYPHONY) {
+            const oldestVoiceId = this.allVoices.keys().next().value;
+            this.releaseVoice(oldestVoiceId, 0.03);
+          }
+
+          const voiceGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain1 = this.ctx.createGain();
+          const gain2 = this.ctx.createGain();
+
+          // Gain proporsional per nada (0.24) agar bersih untuk polifoni tinggi
+          const peakGain = 0.24;
+          let autoDecayEnd = 3.2;
+
+          if (this.preset === 'piano-normal') {
+            // 1. Piano Normal: Bersih, hangat, dan seimbang (triangle + sine lembut)
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+            gain1.gain.setValueAtTime(0.74, now);
+
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+            gain2.gain.setValueAtTime(0.26, now);
+
+            filter.Q.setValueAtTime(0.7, now);
+            filter.frequency.setValueAtTime(Math.min(freq * 5.8, 6000), now);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.8, 520), now + 1.5);
+
+            // Attack cepat tapi mulus ~0.012s, decay natural
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+            voiceGain.gain.exponentialRampToValueAtTime(peakGain * 0.36, now + 0.45);
+            voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
+            autoDecayEnd = 3.1;
+
+          } else if (this.preset === 'piano-akustik') {
+            // 2. Piano Akustik: Karakter grand piano lebih kaya, hangat & ekspresif
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+            gain1.gain.setValueAtTime(0.78, now);
+
+            osc2.type = 'sawtooth';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+            osc2.detune.setValueAtTime(2.5, now);
+            gain2.gain.setValueAtTime(0.16, now);
+
+            // Filter envelope dinamis: membuka singkat seperti pukulan palu piano lalu melunak hangat
+            filter.Q.setValueAtTime(1.15, now);
+            filter.frequency.setValueAtTime(Math.min(freq * 9.5, 8500), now);
+            filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 3.2, 2800), now + 0.14);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 480), now + 2.2);
+
+            // Attack ~0.008s bebas click, resonansi natural lebih panjang
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(peakGain * 1.05, now + 0.008);
+            voiceGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.55);
+            voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+            autoDecayEnd = 3.9;
+
+          } else if (this.preset === 'string') {
+            // 3. String: String orkestra lembut & mengalir (sawtooth + triangle dengan detune halus)
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(freq, now);
+            osc1.detune.setValueAtTime(-6, now);
+            gain1.gain.setValueAtTime(0.42, now);
+
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq, now);
+            osc2.detune.setValueAtTime(6, now);
+            gain2.gain.setValueAtTime(0.58, now);
+
+            // Lowpass filter hangat untuk meredam ketajaman sawtooth
+            filter.Q.setValueAtTime(0.6, now);
+            filter.frequency.setValueAtTime(Math.min(freq * 2.2, 1400), now);
+            filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 4.2, 3000), now + 0.35);
+
+            // Attack lambat ~0.18s agar halus, sustain tinggi
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(peakGain * 0.85, now + 0.18);
+            autoDecayEnd = 0; // Bertahan selama tuts ditekan
+          }
+
+          // Sambungkan node audio
+          osc1.connect(gain1);
+          osc2.connect(gain2);
+          gain1.connect(filter);
+          gain2.connect(filter);
+          filter.connect(voiceGain);
+          voiceGain.connect(this.compressor);
+
+          osc1.start(now);
+          osc2.start(now);
+
+          const voiceId = ++this.voiceCounter;
+          const voice = {
+            id: voiceId,
+            midi,
+            oscs: [osc1, osc2],
+            nodes: [osc1, osc2, gain1, gain2, filter, voiceGain],
+            voiceGain,
+            released: false,
+            cleanupTimer: null
+          };
+
+          if (autoDecayEnd > 0) {
+            voice.cleanupTimer = setTimeout(() => {
+              this.cleanupVoice(voiceId);
+            }, (autoDecayEnd + 0.15) * 1000);
+          }
+
+          this.allVoices.set(voiceId, voice);
+          this.activeNoteMap.set(midi, voiceId);
+        } catch (err) {
+          console.error('AudioEngine noteOn error:', err);
+        }
+      }
+
+      /**
+       * Melepas nada saat tuts diangkat
+       */
+      noteOff(midi) {
+        if (this.sustain) {
+          if (this.activeNoteMap.has(midi)) {
+            this.sustainedNotes.add(midi);
+          }
+          return;
+        }
+
+        const voiceId = this.activeNoteMap.get(midi);
+        if (voiceId !== undefined) {
+          const releaseTau = this.preset === 'string' ? 0.16 : (this.preset === 'piano-akustik' ? 0.095 : 0.08);
+          this.releaseVoice(voiceId, releaseTau);
+          this.activeNoteMap.delete(midi);
+        }
+      }
+
+      /**
+       * Pelepasan eksponensial halus anti-pop dengan setTargetAtTime(0.0001, now, tau)
+       */
+      releaseVoice(voiceId, timeConstant = 0.08) {
+        const voice = this.allVoices.get(voiceId);
+        if (!voice || voice.released || !this.ctx) return;
+
+        voice.released = true;
+        if (voice.cleanupTimer) {
+          clearTimeout(voice.cleanupTimer);
+          voice.cleanupTimer = null;
+        }
+
+        const now = this.ctx.currentTime;
+        const gainParam = voice.voiceGain.gain;
+
+        try {
+          const currentGain = Math.max(gainParam.value, 0.0001);
+          gainParam.cancelScheduledValues(now);
+          gainParam.setValueAtTime(currentGain, now);
+          gainParam.setTargetAtTime(0.0001, now, timeConstant);
+        } catch (e) {}
+
+        // Hentikan & bersihkan node setelah envelope benar-benar senyap
+        const silenceDelayMs = Math.ceil(timeConstant * 6.5 * 1000);
+        voice.cleanupTimer = setTimeout(() => {
+          this.cleanupVoice(voiceId);
+        }, silenceDelayMs);
+      }
+
+      /**
+       * Menghentikan oscillator dan memutus semua node untuk mencegah kebocoran memori
+       */
+      cleanupVoice(voiceId) {
+        const voice = this.allVoices.get(voiceId);
+        if (!voice) return;
+
+        if (voice.cleanupTimer) {
+          clearTimeout(voice.cleanupTimer);
+          voice.cleanupTimer = null;
+        }
+
+        voice.oscs.forEach((osc) => {
+          try { osc.stop(); } catch (e) {}
+        });
+
+        voice.nodes.forEach((node) => {
+          try { node.disconnect(); } catch (e) {}
+        });
+
+        this.allVoices.delete(voiceId);
+        if (this.activeNoteMap.get(voice.midi) === voiceId) {
+          this.activeNoteMap.delete(voice.midi);
+        }
+      }
+
+      stopAll() {
+        this.allVoices.forEach((_, voiceId) => {
+          this.releaseVoice(voiceId, 0.03);
+        });
+        this.activeNoteMap.clear();
+        this.sustainedNotes.clear();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * KONFIGURASI TUTS, KEYBOARD MAPPING & ANTARMUKA
+     * ============================================================================
+     */
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const BLACK_NOTE_INDICES = new Set([1, 3, 6, 8, 10]);
+
+    // Mapping 25 tombol QWERTY untuk 2 oktaf (C..B, C..B, C)
+    const KEYBOARD_MAP = [
+      'z', 's', 'x', 'd', 'c', 'v', 'g', 'b', 'h', 'n', 'j', 'm', // Oktaf bawah
+      'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u', // Oktaf atas
+      'i' // C tertinggi
+    ];
+
+    // State Aplikasi
+    const engine = new SmoothPianoEngine();
+    let baseOctave = 3; // Default 2 oktaf: C3 - C5
+    let showNoteLabels = true;
+    let showKeyLabels = true;
+
+    const pressedNotes = new Set();
+    const activePointers = new Map();     // pointerId -> midi
+    const activeKeyboardKeys = new Map(); // keyChar -> midi
+
+    // Elemen DOM
+    const keybedEl = document.getElementById('piano-keybed');
+    const lcdNotesEl = document.getElementById('lcd-notes');
+    const octaveLabelEl = document.getElementById('octave-label');
+    const btnOctDown = document.getElementById('btn-oct-down');
+    const btnOctUp = document.getElementById('btn-oct-up');
+    const btnSustain = document.getElementById('btn-sustain');
+    const sustainDot = document.getElementById('sustain-dot');
+    const volumeSlider = document.getElementById('volume-slider');
+    const toggleNoteLabelsBtn = document.getElementById('toggle-note-labels');
+    const toggleKeyLabelsBtn = document.getElementById('toggle-key-labels');
+    const toneBtns = document.querySelectorAll('.tone-btn');
+    const btnOverlayFullscreen = document.getElementById('btn-overlay-fullscreen');
+    const btnToolbarFullscreen = document.getElementById('btn-toolbar-fullscreen');
+    const fsLabelEl = document.getElementById('fs-label');
+    const overlayStatusMsg = document.getElementById('overlay-status-msg');
+
+    function midiToName(midi) {
+      const note = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${note}${octave}`;
+    }
+
+    function updateLCD() {
+      if (pressedNotes.size === 0) {
+        lcdNotesEl.textContent = engine.sustain ? 'Sustain' : 'Siap';
+        lcdNotesEl.classList.remove('text-sky-300');
+        lcdNotesEl.classList.add('text-sky-400/70');
+      } else {
+        const sorted = Array.from(pressedNotes).sort((a, b) => a - b);
+        lcdNotesEl.textContent = sorted.map(midiToName).join(' • ');
+        lcdNotesEl.classList.add('text-sky-300');
+        lcdNotesEl.classList.remove('text-sky-400/70');
+      }
+      octaveLabelEl.textContent = `C${baseOctave}–C${baseOctave + 2}`;
+    }
+
+    function triggerNoteOn(midi) {
+      engine.noteOn(midi);
+      pressedNotes.add(midi);
+      const keyEl = keybedEl.querySelector(`[data-midi="${midi}"]`);
+      if (keyEl) keyEl.classList.add('active');
+      updateLCD();
+    }
+
+    function triggerNoteOff(midi) {
+      engine.noteOff(midi);
+      pressedNotes.delete(midi);
+      const keyEl = keybedEl.querySelector(`[data-midi="${midi}"]`);
+      if (keyEl) keyEl.classList.remove('active');
+      updateLCD();
+    }
+
+    function releaseAllActiveVisuals() {
+      engine.stopAll();
+      pressedNotes.clear();
+      activePointers.clear();
+      activeKeyboardKeys.clear();
+      document.querySelectorAll('.key-white.active, .key-black.active').forEach((el) => {
+        el.classList.remove('active');
+      });
+      updateLCD();
+    }
+
+    /**
+     * Render 25 tuts piano (2 oktaf: C hingga C) mengisi 100% lebar & tinggi keybed
+     */
+    function renderPiano() {
+      releaseAllActiveVisuals();
+      keybedEl.innerHTML = '';
+
+      const startMidi = (baseOctave + 1) * 12; // C3 = 48
+      const totalKeys = 25;
+      const whiteKeyCount = 15;
+      const whiteKeyWidthPct = 100 / whiteKeyCount;
+
+      let whiteIndex = 0;
+
+      for (let i = 0; i < totalKeys; i++) {
+        const midi = startMidi + i;
+        const noteIdx = midi % 12;
+        const isBlack = BLACK_NOTE_INDICES.has(noteIdx);
+        const noteName = midiToName(midi);
+        const keyChar = KEYBOARD_MAP[i] ? KEYBOARD_MAP[i].toUpperCase() : '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.midi = midi;
+        btn.setAttribute('aria-label', `Nada ${noteName}`);
+
+        if (!isBlack) {
+          btn.className = 'key-white relative flex-1 h-full rounded-b-xl border border-slate-300/90 flex flex-col justify-end items-center pb-2 sm:pb-3 cursor-pointer focus:outline-none z-0';
+          btn.innerHTML = `
+            <span class="key-shortcut-label text-[9px] sm:text-[10px] font-mono-lcd font-bold text-slate-400 mb-0.5 ${showKeyLabels ? '' : 'hidden'}">${keyChar}</span>
+            <span class="note-name-label text-[10px] sm:text-xs font-bold text-slate-700 ${showNoteLabels ? '' : 'hidden'}">${noteName}</span>
+          `;
+          keybedEl.appendChild(btn);
+          whiteIndex++;
+        } else {
+          const blackWidthPct = whiteKeyWidthPct * 0.62;
+          const leftPct = (whiteIndex * whiteKeyWidthPct) - (blackWidthPct / 2);
+
+          btn.className = 'key-black absolute top-0 h-[60%] rounded-b-lg border border-slate-950 flex flex-col justify-end items-center pb-1.5 sm:pb-2 cursor-pointer focus:outline-none z-10';
+          btn.style.width = `${blackWidthPct}%`;
+          btn.style.left = `${leftPct}%`;
+          btn.innerHTML = `
+            <span class="key-shortcut-label text-[8px] sm:text-[9px] font-mono-lcd font-bold text-sky-400/90 mb-0.5 ${showKeyLabels ? '' : 'hidden'}">${keyChar}</span>
+            <span class="note-name-label text-[9px] sm:text-[10px] font-semibold text-slate-300 ${showNoteLabels ? '' : 'hidden'}">${noteName}</span>
+          `;
+          keybedEl.appendChild(btn);
+        }
+
+        // Pointer Events untuk Mouse & Multi-Touch Akor tanpa delay
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          activePointers.set(e.pointerId, midi);
+          triggerNoteOn(midi);
+        });
+      }
+
+      updateLCD();
+    }
+
+    /**
+     * Dukungan Glissando (geser jari/mouse antar tuts) & Pelepasan Multi-Touch
+     */
+    keybedEl.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const keyBtn = el ? el.closest('[data-midi]') : null;
+      const prevMidi = activePointers.get(e.pointerId);
+
+      if (keyBtn) {
+        const nextMidi = parseInt(keyBtn.dataset.midi, 10);
+        if (nextMidi !== prevMidi) {
+          triggerNoteOff(prevMidi);
+          activePointers.set(e.pointerId, nextMidi);
+          triggerNoteOn(nextMidi);
+        }
+      }
+    });
+
+    function handlePointerEnd(e) {
+      if (activePointers.has(e.pointerId)) {
+        const releasedMidi = activePointers.get(e.pointerId);
+        activePointers.delete(e.pointerId);
+        triggerNoteOff(releasedMidi);
+      }
+    }
+
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+
+    /**
+     * ============================================================================
+     * FULLSCREEN API & ORIENTATION LOCK (LANDSCAPE)
+     * ============================================================================
+     */
+    async function enterFullscreenAndLockLandscape(fromOverlay = false) {
+      try {
+        const docEl = document.documentElement;
+        const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+        if (!isFullscreen) {
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            await docEl.webkitRequestFullscreen();
+          }
+        } else if (!fromOverlay) {
+          // Jika diklik dari toolbar saat sudah fullscreen, keluar dari fullscreen
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (e) {}
+          }
+          return;
+        }
+
+        // Coba kunci orientasi ke lanskap jika browser mendukung
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          try {
+            await screen.orientation.lock('landscape');
+            if (overlayStatusMsg) overlayStatusMsg.textContent = '';
+          } catch (lockErr) {
+            if (fromOverlay && overlayStatusMsg) {
+              overlayStatusMsg.textContent = 'Browser ini tidak mendukung kunci otomatis. Silakan putar perangkat Anda secara manual ke posisi mendatar.';
+            }
+          }
+        } else if (fromOverlay && overlayStatusMsg) {
+          overlayStatusMsg.textContent = 'Silakan putar perangkat Anda secara manual ke posisi lanskap.';
+        }
+      } catch (err) {
+        if (fromOverlay && overlayStatusMsg) {
+          overlayStatusMsg.textContent = 'Silakan putar perangkat Anda secara manual ke posisi lanskap.';
+        }
+      }
+    }
+
+    function updateFullscreenButtonUI() {
+      const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (fsLabelEl) {
+        fsLabelEl.textContent = isFullscreen ? 'Keluar' : 'Layar Penuh';
+      }
+    }
+
+    btnOverlayFullscreen.addEventListener('click', () => enterFullscreenAndLockLandscape(true));
+    btnToolbarFullscreen.addEventListener('click', () => enterFullscreenAndLockLandscape(false));
+    document.addEventListener('fullscreenchange', updateFullscreenButtonUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButtonUI);
+
+    // Hentikan suara secara halus jika perangkat diputar ke mode potret
+    const portraitMedia = window.matchMedia('(orientation: portrait)');
+    const handleOrientationChange = (e) => {
+      if (e.matches) {
+        releaseAllActiveVisuals();
+      }
+    };
+    if (portraitMedia.addEventListener) {
+      portraitMedia.addEventListener('change', handleOrientationChange);
+    } else {
+      window.addEventListener('resize', () => {
+        if (window.innerHeight > window.innerWidth) {
+          releaseAllActiveVisuals();
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * EVENT LISTENER KONTROL & KEYBOARD KOMPUTER
+     * ============================================================================
+     */
+
+    // Pilihan Preset Suara
+    toneBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.tone;
+        engine.setPreset(selected);
+
+        toneBtns.forEach((b) => {
+          b.classList.remove('bg-sky-500', 'text-white', 'shadow-sm', 'shadow-sky-500/25');
+          b.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-slate-800');
+        });
+        btn.classList.add('bg-sky-500', 'text-white', 'shadow-sm', 'shadow-sky-500/25');
+        btn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-slate-800');
+      });
+    });
+
+    // Geser Oktaf (C1 hingga C6)
+    btnOctDown.addEventListener('click', () => {
+      if (baseOctave > 1) {
+        baseOctave--;
+        renderPiano();
+      }
+    });
+
+    btnOctUp.addEventListener('click', () => {
+      if (baseOctave < 6) {
+        baseOctave++;
+        renderPiano();
+      }
+    });
+
+    // Toggle Sustain
+    function toggleSustainState(forceState) {
+      const nextState = typeof forceState === 'boolean' ? forceState : !engine.sustain;
+      engine.setSustain(nextState);
+
+      if (nextState) {
+        btnSustain.classList.add('bg-emerald-500/20', 'border-emerald-500/60', 'text-emerald-300');
+        btnSustain.classList.remove('bg-slate-800/80', 'border-slate-700', 'text-slate-300');
+        sustainDot.classList.add('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+        sustainDot.classList.remove('bg-slate-500');
+      } else {
+        btnSustain.classList.remove('bg-emerald-500/20', 'border-emerald-500/60', 'text-emerald-300');
+        btnSustain.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-300');
+        sustainDot.classList.remove('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+        sustainDot.classList.add('bg-slate-500');
+      }
+      updateLCD();
+    }
+
+    btnSustain.addEventListener('click', () => toggleSustainState());
+
+    // Volume Slider
+    volumeSlider.addEventListener('input', (e) => {
+      engine.setVolume(parseFloat(e.target.value));
+    });
+
+    // Toggle Label Nama Nada
+    toggleNoteLabelsBtn.addEventListener('click', () => {
+      showNoteLabels = !showNoteLabels;
+      document.querySelectorAll('.note-name-label').forEach((el) => {
+        el.classList.toggle('hidden', !showNoteLabels);
+      });
+      toggleNoteLabelsBtn.classList.toggle('bg-sky-500/20', showNoteLabels);
+      toggleNoteLabelsBtn.classList.toggle('text-sky-300', showNoteLabels);
+      toggleNoteLabelsBtn.classList.toggle('border-sky-500/40', showNoteLabels);
+      toggleNoteLabelsBtn.classList.toggle('bg-slate-800', !showNoteLabels);
+      toggleNoteLabelsBtn.classList.toggle('text-slate-400', !showNoteLabels);
+      toggleNoteLabelsBtn.classList.toggle('border-slate-700', !showNoteLabels);
+    });
+
+    // Toggle Label Tombol Keyboard
+    toggleKeyLabelsBtn.addEventListener('click', () => {
+      showKeyLabels = !showKeyLabels;
+      document.querySelectorAll('.key-shortcut-label').forEach((el) => {
+        el.classList.toggle('hidden', !showKeyLabels);
+      });
+      toggleKeyLabelsBtn.classList.toggle('bg-sky-500/20', showKeyLabels);
+      toggleKeyLabelsBtn.classList.toggle('text-sky-300', showKeyLabels);
+      toggleKeyLabelsBtn.classList.toggle('border-sky-500/40', showKeyLabels);
+      toggleKeyLabelsBtn.classList.toggle('bg-slate-800', !showKeyLabels);
+      toggleKeyLabelsBtn.classList.toggle('text-slate-400', !showKeyLabels);
+      toggleKeyLabelsBtn.classList.toggle('border-slate-700', !showKeyLabels);
+    });
+
+    // Input Keyboard Komputer (hanya aktif saat mode lanskap)
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || window.innerHeight > window.innerWidth) return;
+      const key = e.key.toLowerCase();
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleSustainState();
+        return;
+      }
+
+      const idx = KEYBOARD_MAP.indexOf(key);
+      if (idx !== -1 && !activeKeyboardKeys.has(key)) {
+        const midi = (baseOctave + 1) * 12 + idx;
+        activeKeyboardKeys.set(key, midi);
+        triggerNoteOn(midi);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      if (activeKeyboardKeys.has(key)) {
+        const midi = activeKeyboardKeys.get(key);
+        activeKeyboardKeys.delete(key);
+        triggerNoteOff(midi);
+      }
+    });
+
+    // Lepaskan semua nada jika jendela kehilangan fokus
+    window.addEventListener('blur', releaseAllActiveVisuals);
+
+    // Render awal
+    renderPiano();
+  </script>
+<script src="/vexel-leaderboard.js" data-game-id="piano-online" defer></script></body>
+</html>
