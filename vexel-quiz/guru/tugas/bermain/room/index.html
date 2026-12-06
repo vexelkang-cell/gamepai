@@ -173,6 +173,15 @@ input:focus,select:focus{border-color:#579bff;box-shadow:0 0 0 3px #3988ff22}
  <div class="card" style="margin-top:12px;padding:14px"><div class="eyebrow">🔗 LINK KHUSUS MURID</div><div id="shareLinkText" style="overflow-wrap:anywhere;margin:8px 0;color:#9fcaff;font-size:13px">Memuat link permainan...</div><button class="btn secondary" id="copyShareLink" type="button" style="width:100%">SALIN LINK PERMAINAN</button><p class="selected-meta" style="margin:8px 0 0">Bagikan link ini. Murid cukup membuka link dan mengisi nama.</p></div>
  <div class="section-head"><div><div class="eyebrow">PESERTA BERGABUNG</div><h2 id="playerCount">Peserta (0/40)</h2></div></div>
  <div class="players" id="playersList"></div>
+  <section class="card" id="roomSoundPanel" style="margin-top:14px;padding:16px">
+   <div class="eyebrow">🎵 KREATIF MODE • KHUSUS GURU</div><h3 style="margin:7px 0;font-size:16px">Atur Sound Effect Room</h3>
+   <p class="selected-meta" style="margin:0 0 12px">Pilih suara dari Pustaka Kreatif Mode. Suara ini digunakan semua siswa di room ini.</p>
+   <div class="field"><label for="roomCorrectSound">✅ Suara jawaban benar</label><select id="roomCorrectSound"><option value="">Gunakan suara bawaan</option></select></div>
+   <div class="field"><label for="roomWrongSound">❌ Suara jawaban salah</label><select id="roomWrongSound"><option value="">Gunakan suara bawaan</option></select></div>
+   <div class="lobby-actions"><button class="btn secondary" id="previewRoomCorrect" type="button">▶ Preview Benar</button><button class="btn secondary" id="previewRoomWrong" type="button">▶ Preview Salah</button><button class="btn" id="saveRoomSounds" type="button">💾 SIMPAN SOUND ROOM</button></div>
+   <div class="selected-meta" id="roomSoundStatus" style="margin-top:9px">Memuat pustaka sound effect...</div>
+   <a href="/vexel-quiz/guru/kreatif-mode/" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:#9fcaff;font-size:11px;font-weight:800">＋ Kelola Pustaka Sound Effect</a>
+  </section>
 <div id="liveTimer" class="started" style="display:none"></div>
 <div id="liveQuizProgress" class="card" style="display:none;margin-top:14px"><h3>📊 Progres Peserta</h3><p id="liveQuizStatus" class="selected-meta"></p><div id="liveQuizProgressList" class="players"></div><div id="liveQuizFinal" class="detail-list"></div></div>
  <div id="startedNotice" class="started">🎮 <b>Permainan sudah dimulai, room tetap terbuka.</b><br>Pemain baru masih bisa bergabung selama room belum selesai.</div>
@@ -357,7 +366,43 @@ async function lobbyApi(path,options={}){
  if(!response.ok||data.success===false)throw Error(data.error||"Permintaan room gagal.");
  return data;
 }
-function enterLobby(data){
+
+ async function loadRoomSoundLibrary(){
+  const status=$("roomSoundStatus");
+  try{
+   const accountToken=localStorage.getItem("vexel_player_session")||"";
+   if(!accountToken)throw new Error("Sesi akun guru tidak ditemukan. Login kembali agar pustaka sound dapat dibaca.");
+   const response=await fetch(API+"/quiz/sound-library",{headers:{Authorization:"Bearer "+accountToken},cache:"no-store"});
+   const library=await response.json();if(!response.ok||library.success===false)throw new Error(library.error||"Pustaka sound gagal dimuat.");
+   const files=library.files||[];
+   for(const id of ["roomCorrectSound","roomWrongSound"]){
+    const select=$(id),selected=select.value;select.innerHTML='<option value="">Gunakan suara bawaan</option>';
+    files.forEach(file=>{const option=document.createElement("option");option.value=file.path;option.textContent=file.name;select.append(option)});
+    if(selected&&files.some(file=>file.path===selected))select.value=selected;
+   }
+   const current=await lobbyApi("/quiz/room-sounds?code="+encodeURIComponent(lobbySession.code),{auth:true});
+   $("roomCorrectSound").value=current.correctPath||"";$("roomWrongSound").value=current.wrongPath||"";
+   status.textContent=files.length?files.length+" sound effect tersedia. Pilihan berlaku untuk room ini.":"Pustaka masih kosong. Unggah suara melalui Kreatif Mode.";
+  }catch(e){status.textContent=e.message}
+ }
+ async function saveRoomSounds(){
+  const button=$("saveRoomSounds");button.disabled=true;button.textContent="MENYIMPAN...";
+  try{
+   await lobbyApi("/quiz/room-sounds?code="+encodeURIComponent(lobbySession.code),{method:"POST",auth:true,body:JSON.stringify({correctPath:$("roomCorrectSound").value,wrongPath:$("roomWrongSound").value})});
+   $("roomSoundStatus").textContent="✓ Sound effect room berhasil disimpan. Siswa akan menggunakan pilihan ini.";
+  }catch(e){$("roomSoundStatus").textContent=e.message}
+  finally{button.disabled=false;button.textContent="💾 SIMPAN SOUND ROOM"}
+ }
+ function previewRoomSound(kind){
+  const path=$(kind==="correct"?"roomCorrectSound":"roomWrongSound").value;
+  if(!path){$("roomSoundStatus").textContent="Pilihan masih menggunakan suara bawaan.";return}
+  const audio=new Audio("https://vexelgamepai.pages.dev/"+path);audio.play().catch(()=>$("roomSoundStatus").textContent="Browser belum mengizinkan audio. Tekan Preview lagi.");
+ }
+ $("saveRoomSounds").addEventListener("click",saveRoomSounds);
+ $("previewRoomCorrect").addEventListener("click",()=>previewRoomSound("correct"));
+ $("previewRoomWrong").addEventListener("click",()=>previewRoomSound("wrong"));
+
+ function enterLobby(data){
  const roomSession={code:data.code,token:data.token,role:data.role};
  sessionStorage.setItem(LOBBY_STORE,JSON.stringify(roomSession));
  window.location.href="/vexel-quiz/guru/tugas/bermain/room/";
@@ -509,6 +554,7 @@ try{
  if(saved&&saved.code&&saved.token&&saved.role==="host"){
   lobbySession=saved;$("lobbyPanel").style.display="block";
   connectLobbySocket();refreshLobby();sendLobbyHeartbeat();startLobbyWatchers();
+   loadRoomSoundLibrary();
  }else{
   $("lobbyPanel").style.display="block";$("lobbyTitle").textContent="Room belum tersedia";
   $("lobbyMessage").textContent="Sesi room tidak ditemukan. Kembali ke halaman Bermain untuk membuat room.";
