@@ -995,19 +995,29 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       oscillator.onended=()=>audio.close();
     }catch(error){}
   }
-  let customAnswerSounds={correct:"",wrong:""},soundSettingsPromise=null,soundSettingsRoom="";
+  let customAnswerSounds={correct:"",wrong:""},soundSettingsPromise=null,soundSettingsRoom="",soundSettingsLoadedAt=0;
   async function loadRoomSoundSettings(){
     if(!session?.code||!session?.token)return;
-    if(soundSettingsRoom===String(session.code)&&soundSettingsPromise)return soundSettingsPromise;
-    soundSettingsRoom=String(session.code);customAnswerSounds={correct:"",wrong:""};
+    const roomCode=String(session.code);
+    if(soundSettingsRoom!==roomCode){
+      soundSettingsRoom=roomCode;customAnswerSounds={correct:"",wrong:""};soundSettingsPromise=null;soundSettingsLoadedAt=0;
+    }
+    // Hindari request berulang: sound (base64) diperbarui maksimal sekali per 45 detik.
+    if(soundSettingsPromise&&soundSettingsLoadedAt===0)return soundSettingsPromise;
+    if(soundSettingsLoadedAt&&Date.now()-soundSettingsLoadedAt<45000)return;
     soundSettingsPromise=(async()=>{
       try{
         const data=await api("/quiz/sound-settings?code="+encodeURIComponent(session.code),{auth:true,timeoutMs:8000});
         customAnswerSounds={correct:String(data.correctAudio||""),wrong:String(data.wrongAudio||"")};
       }catch(_){}
+      finally{soundSettingsLoadedAt=Date.now();}
     })();
     return soundSettingsPromise;
   }
+  // Siswa yang sudah berada di room juga menerima perubahan sound guru tanpa keluar-masuk.
+  setInterval(()=>{
+    if(session?.code&&session?.token&&document.visibilityState==="visible")loadRoomSoundSettings();
+  },15000);
   function playConfiguredAnswerSound(isCorrect){
     const custom=customAnswerSounds[isCorrect?"correct":"wrong"];
     if(custom){
