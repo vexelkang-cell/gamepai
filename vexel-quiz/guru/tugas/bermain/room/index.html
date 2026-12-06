@@ -389,7 +389,7 @@ async function lobbyApi(path,options={}){
   const button=$("saveRoomSounds");button.disabled=true;button.textContent="MENYIMPAN...";
   try{
    await lobbyApi("/quiz/room-sounds?code="+encodeURIComponent(lobbySession.code),{method:"POST",auth:true,body:JSON.stringify({correctPath:$("roomCorrectSound").value,wrongPath:$("roomWrongSound").value})});
-   $("roomSoundStatus").textContent="✓ Sound effect room berhasil disimpan. Siswa akan menggunakan pilihan ini.";
+   $("roomSoundStatus").textContent="✓ Sound effect room berhasil disimpan. Siswa akan menggunakan pilihan ini.";return true;
   }catch(e){$("roomSoundStatus").textContent=e.message}
   finally{button.disabled=false;button.textContent="💾 SIMPAN SOUND ROOM"}
  }
@@ -539,7 +539,7 @@ $("copyCode").addEventListener("click",async()=>{
 });
 $("startRoom").addEventListener("click",async()=>{
  if(!lobbySession||lobbyBusy)return;lobbyBusy=true;$("startRoom").disabled=true;
- try{await lobbyApi("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:lobbySession.code})});await refreshLobby();lobbyMsg("Kuis berhasil dimulai. Room sekarang terkunci.",true)}
+ try{if(await saveRoomSounds()===false)throw new Error("Sound effect belum berhasil disimpan. Periksa pengaturan suara sebelum memulai.");await lobbyApi("/quiz/start",{method:"POST",auth:true,body:JSON.stringify({code:lobbySession.code})});await refreshLobby();lobbyMsg("Kuis berhasil dimulai. Room sekarang terkunci.",true)}
  catch(e){lobbyMsg(e.message)}
  finally{lobbyBusy=false}
 });
