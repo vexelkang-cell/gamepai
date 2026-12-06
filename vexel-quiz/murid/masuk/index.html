@@ -646,7 +646,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     if(!input||liveQuizSubmitting)return;
     $("liveQuizQuestions").querySelectorAll(".option").forEach(option=>option.classList.remove("selected"));
     input.closest(".option")?.classList.add("selected");
-    if(window.__vexelQuizCurrentGameMode!=="race")playAnswerSound();
+    // Sound diputar setelah server mengonfirmasi hasil jawaban.
     session.currentAnswer=Number(input.value);saveSession(session);
     submitLiveQuiz();
   });
@@ -995,6 +995,26 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       oscillator.onended=()=>audio.close();
     }catch(error){}
   }
+  let customAnswerSounds={correct:"",wrong:""},soundSettingsPromise=null,soundSettingsRoom="";
+  async function loadRoomSoundSettings(){
+    if(!session?.code||!session?.token)return;
+    if(soundSettingsRoom===String(session.code)&&soundSettingsPromise)return soundSettingsPromise;
+    soundSettingsRoom=String(session.code);customAnswerSounds={correct:"",wrong:""};
+    soundSettingsPromise=(async()=>{
+      try{
+        const data=await api("/quiz/sound-settings?code="+encodeURIComponent(session.code),{auth:true,timeoutMs:8000});
+        customAnswerSounds={correct:String(data.correctAudio||""),wrong:String(data.wrongAudio||"")};
+      }catch(_){}
+    })();
+    return soundSettingsPromise;
+  }
+  function playConfiguredAnswerSound(isCorrect){
+    const custom=customAnswerSounds[isCorrect?"correct":"wrong"];
+    if(custom){
+      try{const audio=new Audio(custom);audio.preload="auto";audio.volume=1;const play=audio.play();if(play&&typeof play.catch==="function")play.catch(()=>{if(isCorrect)playAnswerSound();else playWrongAnswerSound();});return;}catch(_){}
+    }
+    if(isCorrect)playAnswerSound();else playWrongAnswerSound();
+  }
   function playWrongAnswerSound(){
     try{
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -1033,6 +1053,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value),useQuestionCache:true})});
       if(result.saved===true)lastRoomActivityAt=Date.now();
       if(result.saved===true&&typeof result.isCorrect==="boolean"){
+        playConfiguredAnswerSound(result.isCorrect);
         localExamAnswer={index:currentAnswerIndex,isCorrect:result.isCorrect};
         const chosen=selected.closest(".option");
         if(chosen){chosen.classList.remove("selected");chosen.classList.add(localExamAnswer.isCorrect?"answer-correct":"answer-wrong");}
@@ -1132,7 +1153,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       lastAttackEventId="";lastAttackEventAt="";attackEventQueue=[];attackAnimation=null;attackAnimationFrame=0;attackState=null;
       if(attackAssetsAckRoomCode!==String(data.code||""))attackAssetsAcknowledged=false;
     }
-    saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();
+    saveSession({code:data.code,token:data.token,role:data.role,name:data.playerName||"",playerId:data.playerId||""});showLobby();loadRoomSoundSettings();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();
   }
 
   const LETTERS=["A","B","C","D"];
@@ -1221,7 +1242,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
     loadRooms();listTimer=setInterval(()=>{if(!session&&document.visibilityState==="visible"&&(!$("lobbyPanel").style.display||$("lobbyPanel").style.display==="none"))loadRooms();},12000);
   }
   const existing=readSession();
-  if(existing?.code&&existing?.token){session=existing;showLobby();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();}
+  if(existing?.code&&existing?.token){session=existing;showLobby();loadRoomSoundSettings();restoreCachedLiveQuestion();connectRoomSocket();refreshCurrentRoom();sendRoomHeartbeat();startRoomWatchers();}
 
   // Pulihkan tampilan dan data saat halaman dikembalikan dari back-forward cache.
   window.addEventListener("pageshow",event=>{
