@@ -5,7 +5,7 @@ import { createSiputGame, createSiputAnswerHandler } from "./game.js";
 
 export function createSiputRoomBridge({
   $,getSession,saveSession,api,getRoomData,isRaceRoom,renderTrack,finishQuiz,refreshRoom,
-  escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,
+  escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,playConfiguredAnswerSound,
   getQuestionInputs,setSubmitting,getQuestionCacheKey
 }){
   let saveProgressTimer=null,saveProgress=0,game=null,answerHandler=null;
@@ -38,7 +38,7 @@ export function createSiputRoomBridge({
   function renderGame(data){if(game){game.render(data);return;}gameReady.then(instance=>{if(instance&&getRoomData()===data)instance.render(data);});}
   function hideGame(){game?.hide();gameReady.then(instance=>instance?.hide());}
   const answerReady=Promise.resolve().then(()=>{
-    answerHandler=createSiputAnswerHandler({getSession,getRoomData,getRoomQuestionCacheKey:getQuestionCacheKey,getRaceLocalState:(code,total,progress)=>race.getState(code,total,progress),saveRaceLocalState:()=>race.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,renderTrack:data=>{const latest=getRoomData();if(latest)requestAnimationFrame(()=>renderTrack(latest));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs,syncAnswers:force=>race.syncAnswers(force),setSubmitting});
+    answerHandler=createSiputAnswerHandler({getSession,getRoomData,getRoomQuestionCacheKey:getQuestionCacheKey,getRaceLocalState:(code,total,progress)=>race.getState(code,total,progress),saveRaceLocalState:()=>race.saveState(),saveSession,api,playAnswerSound,playWrongAnswerSound,playConfiguredAnswerSound,renderTrack:data=>{const latest=getRoomData();if(latest)requestAnimationFrame(()=>renderTrack(latest));},renderLiveQuestion,renderRoom,setResult:(message,kind="message")=>{$("liveQuizResult").textContent=message;$("liveQuizResult").className=kind;},getQuestionInputs,syncAnswers:force=>race.syncAnswers(force),setSubmitting});
     return answerHandler;
   });
   function isRaceData(data){
