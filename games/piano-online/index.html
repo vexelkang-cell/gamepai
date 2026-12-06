@@ -293,7 +293,7 @@
       ensureAudioContext() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AudioCtx({ latencyHint: 'interactive', sampleRate: 44100 });
+          this.ctx = new AudioCtx({ latencyHint: 'interactive' });
 
           // Master DynamicsCompressorNode sebelum destination
           this.compressor = this.ctx.createDynamicsCompressor();
@@ -378,12 +378,13 @@
           } else if (this.preset === 'piano-akustik') {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, now);
+            osc.detune.setValueAtTime(-3, now);
           } else {
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, now);
           }
 
-          const peakGain = this.preset === 'string' ? 0.17 : 0.23;
+          const peakGain = this.preset === 'string' ? 0.17 : (this.preset === 'piano-akustik' ? 0.21 : 0.23);
           voiceGain.gain.setValueAtTime(0.0001, now);
           voiceGain.gain.linearRampToValueAtTime(peakGain, now + 0.006);
           if (this.preset === 'string') {
@@ -413,7 +414,7 @@
         }
       }
 
-            /**
+      /**
        * Melepas nada saat tuts diangkat
        */
       noteOff(midi) {
