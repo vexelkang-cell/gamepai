@@ -995,26 +995,29 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       oscillator.onended=()=>audio.close();
     }catch(error){}
   }
-  let customAnswerSounds={correct:"",wrong:""},soundSettingsPromise=null,soundSettingsRoom="",soundSettingsLoadedAt=0;
+  let customAnswerSounds={correct:"",wrong:""},soundSettingsPromise=null,soundSettingsRoom="",soundSettingsLoadedAt=0,soundSettingsVersion="";
   async function loadRoomSoundSettings(){
     if(!session?.code||!session?.token)return;
     const roomCode=String(session.code);
     if(soundSettingsRoom!==roomCode){
-      soundSettingsRoom=roomCode;customAnswerSounds={correct:"",wrong:""};soundSettingsPromise=null;soundSettingsLoadedAt=0;
+      soundSettingsRoom=roomCode;customAnswerSounds={correct:"",wrong:""};soundSettingsPromise=null;soundSettingsLoadedAt=0;soundSettingsVersion="";
     }
-    // Hindari request berulang: sound (base64) diperbarui maksimal sekali per 45 detik.
     if(soundSettingsPromise&&soundSettingsLoadedAt===0)return soundSettingsPromise;
-    if(soundSettingsLoadedAt&&Date.now()-soundSettingsLoadedAt<45000)return;
+    if(soundSettingsLoadedAt&&Date.now()-soundSettingsLoadedAt<15000)return;
     soundSettingsPromise=(async()=>{
       try{
-        const data=await api("/quiz/sound-settings?code="+encodeURIComponent(session.code),{auth:true,timeoutMs:8000});
-        customAnswerSounds={correct:String(data.correctAudio||""),wrong:String(data.wrongAudio||"")};
+        const url="/quiz/sound-settings?code="+encodeURIComponent(session.code)+(soundSettingsVersion?"&since="+encodeURIComponent(soundSettingsVersion):"");
+        const data=await api(url,{auth:true,timeoutMs:8000});
+        if(!data.unchanged){
+          customAnswerSounds={correct:String(data.correctAudio||""),wrong:String(data.wrongAudio||"")};
+          soundSettingsVersion=String(data.updatedAt||"");
+        }
       }catch(_){}
-      finally{soundSettingsLoadedAt=Date.now();}
+      finally{soundSettingsLoadedAt=Date.now();soundSettingsPromise=null;}
     })();
     return soundSettingsPromise;
   }
-  // Siswa yang sudah berada di room juga menerima perubahan sound guru tanpa keluar-masuk.
+  // Poll metadata ringan; audio base64 hanya dikirim saat guru mengubah file.
   setInterval(()=>{
     if(session?.code&&session?.token&&document.visibilityState==="visible")loadRoomSoundSettings();
   },15000);
