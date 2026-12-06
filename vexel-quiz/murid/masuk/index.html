@@ -400,7 +400,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   let lastLiveRoomData = window.lastLiveRoomData;
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(STORE)||"null"); } catch { return null; } };
   const saveSession = value => { session=value; if(value) sessionStorage.setItem(STORE,JSON.stringify(value)); else sessionStorage.removeItem(STORE); };
-  const siputBridge=createSiputRoomBridge({$:id=>$(id),getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,getQuestionInputs:()=>$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),setSubmitting:value=>{liveQuizSubmitting=value;},getQuestionCacheKey:roomQuestionCacheKey});
+  const siputBridge=createSiputRoomBridge({$:id=>$(id),getSession:()=>session,saveSession,api,getRoomData:()=>lastLiveRoomData,isRaceRoom:()=>isRaceRoom(),renderTrack:data=>renderRaceTrack(data),finishQuiz:(...args)=>renderQuizFinish(...args),refreshRoom:()=>refreshCurrentRoom(),escapeText,renderLiveQuestion,renderRoom,playAnswerSound,playWrongAnswerSound,playConfiguredAnswerSound,getQuestionInputs:()=>$("liveQuizQuestions").querySelectorAll('input[name="live-answer-current"]'),setSubmitting:value=>{liveQuizSubmitting=value;},getQuestionCacheKey:roomQuestionCacheKey});
   // Bersihkan sesi versi lama yang tersimpan global dan bisa membuat tab akun lain ikut menjadi host.
   try { localStorage.removeItem(STORE); } catch {}
   function message(el,text,type="error"){el.textContent=text;el.className="message show "+type;}
@@ -1021,10 +1021,19 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
   setInterval(()=>{
     if(session?.code&&session?.token&&document.visibilityState==="visible")loadRoomSoundSettings();
   },15000);
-  function playConfiguredAnswerSound(isCorrect){
+  async function playConfiguredAnswerSound(isCorrect){
+    // Pastikan pengaturan guru sudah dimuat sebelum efek jawaban Siput diputar.
+    if(!customAnswerSounds.correct&&!customAnswerSounds.wrong)await loadRoomSoundSettings();
     const custom=customAnswerSounds[isCorrect?"correct":"wrong"];
     if(custom){
-      try{const audio=new Audio(custom);audio.preload="auto";audio.volume=1;const play=audio.play();if(play&&typeof play.catch==="function")play.catch(()=>{if(isCorrect)playAnswerSound();else playWrongAnswerSound();});return;}catch(_){}
+      try{
+        const audio=new Audio(custom);audio.preload="auto";audio.volume=1;
+        await audio.play();
+        return;
+      }catch(error){
+        console.warn("[VEXEL QUIZ] Audio Kreatif Mode gagal diputar:",error);
+        return;
+      }
     }
     if(isCorrect)playAnswerSound();else playWrongAnswerSound();
   }
