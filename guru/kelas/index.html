@@ -80,6 +80,53 @@ hr{border-color:rgba(5,67,91,.12)}
 }
 </style>
 
+
+<style id="vexel-chat-final-polish">
+/* Final WhatsApp-like visual layer: neutral chat canvas, clean class rows */
+:root{color-scheme:light!important}
+html,body{background:#fff!important;background-image:none!important;color:#111b21!important}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;background:#fff!important}
+body:before{display:none!important}
+.wrap{width:min(620px,100%)!important;background:#fff!important;padding:0 0 96px!important;min-height:100dvh!important;box-shadow:0 0 1px #dce2e5}
+.wa-header{height:64px!important;padding:0 18px!important;border-bottom:1px solid #f0f2f3!important;background:#fff!important}
+.wa-brand{font-size:23px!important;letter-spacing:-.7px!important;color:#00a884!important;font-weight:750!important}
+.wa-actions{gap:13px!important}.wa-actions button,.wa-menu summary{color:#54656e!important;font-size:25px!important;border-radius:50%!important;transition:background .15s}
+.wa-actions button:hover,.wa-menu summary:hover{background:#f1f4f5!important}
+.wa-search{margin:10px 14px 8px!important;width:calc(100% - 28px)!important;height:42px!important;border-radius:10px!important;background:#f1f3f5!important;padding:0 14px!important;color:#111b21!important;font-size:13px!important}
+.wa-class-section{padding:3px 0 25px!important}
+.wa-section-title{padding:15px 18px 10px!important;color:#008f72!important;font-size:10px!important;letter-spacing:1.35px!important;font-weight:800!important}
+.class-list{display:flex!important;flex-direction:column!important;gap:0!important}
+.class-card{display:grid!important;grid-template-columns:52px minmax(0,1fr) 30px!important;align-items:center!important;gap:12px!important;min-height:84px!important;padding:12px 16px!important;background:#fff!important;border:0!important;border-bottom:1px solid #edf0f1!important;border-radius:0!important;box-shadow:none!important;transition:background .15s!important;contain:layout style!important}
+.class-card:hover{background:#f8fafb!important}
+.wa-avatar{width:50px!important;height:50px!important;border-radius:50%!important;background:#dff5ec!important;color:#087e63!important;font-size:23px!important;box-shadow:none!important}
+.wa-chat-copy{min-width:0!important}
+.wa-class-open{display:block!important;text-decoration:none!important;color:#111b21!important;min-width:0!important}
+.wa-class-open h3{font-size:15px!important;font-weight:600!important;line-height:1.35!important;margin:0 0 4px!important;color:#111b21!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.wa-class-meta{font-size:12px!important;color:#667781!important;line-height:1.4!important}
+.wa-preview{font-size:11px!important;color:#86949b!important;line-height:1.4!important;margin-top:3px!important}
+.class-options summary{border-radius:50%!important;transition:background .15s!important;color:#667781!important}
+.class-options summary:hover{background:#f0f2f5!important}
+.class-options-pop,.wa-menu-pop{background:#fff!important;border:1px solid #e5e9eb!important;border-radius:12px!important;box-shadow:0 6px 24px #00000016!important}
+.wa-menu-pop button{color:#263238!important;font-size:13px!important}
+.wa-fab{width:56px!important;height:56px!important;right:max(18px,calc((100vw - 580px)/2))!important;bottom:20px!important;border-radius:16px!important;background:#00a884!important;color:white!important;box-shadow:0 3px 12px #00000025!important;font-size:32px!important;transition:transform .15s,box-shadow .15s!important}
+.wa-fab:hover{transform:translateY(-2px)!important;box-shadow:0 6px 16px #00000024!important}
+.empty{margin:12px 16px!important;border:1px dashed #d8e1e4!important;border-radius:12px!important;background:#fafcfc!important;color:#73818a!important;padding:25px 16px!important;font-size:13px!important}
+.create-modal{border:1px solid #e1e8e9!important;border-radius:18px!important;background:#fff!important;box-shadow:0 16px 55px #0002!important;padding:22px!important}
+.create-modal .eyebrow{color:#00a884!important;letter-spacing:1.2px!important}
+.create-modal h2{font-size:20px!important;font-weight:650!important;color:#111b21!important}
+.create-modal .sub{font-size:13px!important;line-height:1.55!important;color:#667781!important}
+.create-modal .field label{font-size:12px!important;color:#34454d!important;font-weight:650!important}
+.create-modal input,.create-modal select{background:#f7f9fa!important;border:1px solid #dce4e6!important;border-radius:10px!important;color:#111b21!important;min-height:44px!important}
+.create-modal input:focus,.create-modal select:focus{border-color:#00a884!important;box-shadow:0 0 0 2px #00a88418!important}
+.create-modal .btn{border-radius:10px!important;background:#00a884!important;box-shadow:none!important;font-size:12px!important;letter-spacing:.2px!important}
+.create-modal .btn.secondary{background:#f0f2f5!important;color:#34454d!important;border:1px solid #e0e5e7!important}
+.create-modal .btn.danger{background:#d9485f!important;color:#fff!important}
+.modal-close{border:0!important;background:#f0f2f5!important;color:#54656e!important;border-radius:50%!important}
+.message{border-radius:10px!important}
+.hidden{display:none!important}
+@media(max-width:620px){.wrap{width:100%!important}.class-card{min-height:78px!important;padding:11px 14px!important}.wa-section-title{padding-left:16px!important}.wa-fab{right:18px!important;bottom:18px!important}.create-modal{padding:19px!important}}
+@media(min-width:700px){.wa-fab{right:calc((100vw - 580px)/2 + 18px)!important}}
+</style>
 </head><body><main class="wrap">
 <header class="wa-header"><a class="wa-brand" href="/vexel-quiz/guru/">VEXEL CHAT</a><div class="wa-actions"><button type="button" id="teacherSearchToggle" aria-label="Cari kelas">⌕</button><details class="wa-menu"><summary aria-label="Menu">⋮</summary><div class="wa-menu-pop"><button type="button" id="teacherRefresh">Muat ulang kelas</button><button type="button" id="teacherCreateMenu">＋ Buat kelas</button></div></details></div></header><input id="teacherSearch" class="wa-search hidden" type="search" placeholder="Cari nama kelas..." autocomplete="off"><button class="wa-fab" id="openCreate" type="button" aria-label="Buat kelas">＋</button>
 <section class="hero"><div class="hero-head"><div><div class="eyebrow">RUANG BELAJAR BERSAMA</div><h1>🏫 Kelas Saya</h1></div></div><p>Buat ruang kelas digital, bagikan password kepada murid, lalu pantau siapa saja yang sudah bergabung. Murid yang masuk akan tercatat menggunakan akun VEXEL GAMES mereka.</p></section>
