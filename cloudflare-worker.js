@@ -1528,6 +1528,78 @@ export default {
           return response({success:true,id,message:"Paket soal berhasil disimpan ke Bank Soal."},201,origin);
         }
 
+
+        // Pustaka sound effect: file audio disimpan sebagai aset statis di GitHub.
+        if (pathname === "/quiz/sound-library") {
+          const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
+          if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Login akun guru diperlukan."},401,origin);
+          if(!env.GITHUB_TOKEN)return response({error:"GITHUB_TOKEN belum dipasang pada Cloudflare Worker."},500,origin);
+          const basePath="vexel-quiz/assets/sounds";
+          const headers={"Authorization":`Bearer ${env.GITHUB_TOKEN}`,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"VEXEL-QUIZ-Sounds"};
+          const apiUrl="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/";
+          const safeAudioName=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90);
+          if(request.method==="GET"){
+            const r=await fetch(apiUrl+basePath+"?ref="+BRANCH,{headers});
+            if(r.status===404)return response({success:true,files:[]},200,origin);
+            const d=await r.json().catch(()=>[]);
+            if(!r.ok)return response({error:d.message||"Pustaka suara gagal dibaca dari GitHub."},502,origin);
+            const files=(Array.isArray(d)?d:[]).filter(x=>x.type==="file"&&/\\.(mp3|wav|ogg|webm)$/i.test(x.name)).map(x=>({name:x.name,path:x.path,url:"https://vexelgamepai.pages.dev/"+x.path,size:x.size||0}));
+            return response({success:true,files},200,origin);
+          }
+          if(request.method==="POST"){
+            const body=await request.json().catch(()=>({}));
+            const original=String(body.name||"").trim();
+            const name=safeAudioName(original);
+            const encoded=String(body.contentBase64||"").replace(/^data:audio\\/[^;]+;base64,/i,"");
+            const ext=(name.match(/\\.(mp3|wav|ogg|webm)$/i)||[])[1];
+            const bytes=Math.floor(encoded.length*3/4);
+            if(!name||!ext||!encoded||bytes<1||bytes>300*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return response({error:"File harus MP3, WAV, OGG, atau WebM dan maksimal 300 KB."},400,origin);
+            const path=basePath+"/"+name,encodedPath=path.split("/").map(encodeURIComponent).join("/");
+            const existing=await fetch(apiUrl+encodedPath+"?ref="+BRANCH,{headers});
+            let sha=null;if(existing.ok){const old=await existing.json();sha=old.sha;}else if(existing.status!==404)return response({error:"Tidak dapat memeriksa file di GitHub."},502,origin);
+            const put={message:"quiz: "+(sha?"perbarui":"tambah")+" sound effect "+name,content:encoded,branch:BRANCH};if(sha)put.sha=sha;
+            const saved=await fetch(apiUrl+encodedPath,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(put)});
+            const result=await saved.json().catch(()=>({}));
+            if(!saved.ok)return response({error:result.message||"Upload ke GitHub gagal."},502,origin);
+            return response({success:true,file:{name,path,url:"https://vexelgamepai.pages.dev/"+path,size:bytes}},200,origin);
+          }
+          if(request.method==="DELETE"){
+            const body=await request.json().catch(()=>({}));
+            const path=String(body.path||"");
+            if(!path.startsWith(basePath+"/")||path.includes("..")||! /\\.(mp3|wav|ogg|webm)$/i.test(path))return response({error:"File sound tidak valid."},400,origin);
+            const encodedPath=path.split("/").map(encodeURIComponent).join("/");
+            const existing=await fetch(apiUrl+encodedPath+"?ref="+BRANCH,{headers});
+            const old=await existing.json().catch(()=>({}));
+            if(existing.status===404)return response({success:true},200,origin);
+            if(!existing.ok||!old.sha)return response({error:"File tidak dapat dibaca dari GitHub."},502,origin);
+            const deleted=await fetch(apiUrl+encodedPath,{method:"DELETE",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({message:"quiz: hapus sound effect "+old.name,sha:old.sha,branch:BRANCH})});
+            const result=await deleted.json().catch(()=>({}));
+            if(!deleted.ok)return response({error:result.message||"File gagal dihapus dari GitHub."},502,origin);
+            return response({success:true},200,origin);
+          }
+        }
+        if (pathname === "/quiz/room-sounds" && (request.method==="GET"||request.method==="POST")) {
+          const code=String(new URL(request.url).searchParams.get("code")||"").replace(/[^0-9]/g,"").slice(0,6);
+          const roomToken=String(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+          if(!/^\\d{6}$/.test(code)||!roomToken)return response({error:"Sesi room tidak valid."},400,origin);
+          const member=await env.DB.prepare("SELECT p.role,r.owner_sub AS ownerSub FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,roomToken).first();
+          if(!member)return response({error:"Sesi room tidak valid."},403,origin);
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_sound_selection (room_code TEXT PRIMARY KEY,correct_path TEXT,wrong_path TEXT,updated_at TEXT NOT NULL)").run();
+          if(request.method==="POST"){
+            if(member.role!=="host")return response({error:"Hanya guru pemilik room yang dapat memilih sound effect."},403,origin);
+            const body=await request.json().catch(()=>({}));
+            const validPath=value=>!value||(String(value).startsWith("vexel-quiz/assets/sounds/")&&!String(value).includes("..")&&/\\.(mp3|wav|ogg|webm)$/i.test(String(value)));
+            const correct=String(body.correctPath||""),wrong=String(body.wrongPath||"");
+            if(!validPath(correct)||!validPath(wrong))return response({error:"Pilihan sound effect tidak valid."},400,origin);
+            const now=new Date().toISOString();
+            await env.DB.prepare("INSERT INTO quiz_room_sound_selection(room_code,correct_path,wrong_path,updated_at) VALUES(?,?,?,?) ON CONFLICT(room_code) DO UPDATE SET correct_path=excluded.correct_path,wrong_path=excluded.wrong_path,updated_at=excluded.updated_at").bind(code,correct||null,wrong||null,now).run();
+            return response({success:true,updatedAt:now},200,origin);
+          }
+          const selection=await env.DB.prepare("SELECT correct_path AS correctPath,wrong_path AS wrongPath,updated_at AS updatedAt FROM quiz_room_sound_selection WHERE room_code=?").bind(code).first();
+          const toUrl=path=>path?"https://vexelgamepai.pages.dev/"+path:"";
+          return response({success:true,correctAudio:toUrl(selection?.correctPath),wrongAudio:toUrl(selection?.wrongPath),updatedAt:selection?.updatedAt||""},200,origin);
+        }
+
         if (pathname === "/quiz/sound-settings" && request.method === "POST") {
           const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
           if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Login akun guru diperlukan untuk menyimpan sound effect."},401,origin);
