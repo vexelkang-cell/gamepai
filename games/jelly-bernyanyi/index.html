@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jelly Seriosa Choir - Ultra Responsif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 25%, #2b194d 0%, #130b26 65%, #070312 100%);
+      color: #ffffff;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #stage.grabbing {
+      cursor: grabbing;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header & Kontrol Responsif -->
+  <header class="relative z-10 w-full px-4 pt-4 sm:pt-6 flex flex-col items-center pointer-events-none">
+    <div class="w-full max-w-2xl flex items-center justify-between gap-2">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2 pointer-events-auto shadow-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-pink-400 animate-pulse"></span>
+        <span id="audio-status" class="text-xs sm:text-sm font-medium text-pink-100">Sentuh Jelly untuk Mulai</span>
+      </div>
+
+      <!-- Pilihan Karakter Suara Seriosa -->
+      <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 pointer-events-auto shadow-lg">
+        <button data-voice="soprano" class="voice-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow">
+          Soprano
+        </button>
+        <button data-voice="tenor" class="voice-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-purple-200 hover:text-white">
+          Tenor
+        </button>
+        <button data-voice="bass" class="voice-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-purple-200 hover:text-white">
+          Bass
+        </button>
+      </div>
+    </div>
+
+    <!-- Judul & Indikator Nada -->
+    <div class="mt-4 sm:mt-6 text-center">
+      <h1 class="text-2xl sm:text-4xl font-bold tracking-wide bg-gradient-to-r from-pink-300 via-rose-200 to-indigo-300 bg-clip-text text-transparent drop-shadow">
+        Jelly Seriosa Choir
+      </h1>
+      <p class="mt-1 text-xs sm:text-sm text-purple-200/90">
+        Tarik kepala jelly ke atas untuk bernyanyi • Geser ke samping untuk ekspresi vokal
+      </p>
+
+      <div class="mt-3 inline-flex items-center gap-3 glass-panel rounded-full px-4 py-1.5 shadow-md">
+        <span id="note-display" class="font-display text-sm sm:text-base font-semibold text-pink-200">
+          Nada: Siap
+        </span>
+        <span class="h-3.5 w-px bg-white/20"></span>
+        <span id="vowel-display" class="text-xs sm:text-sm font-medium text-indigo-200">
+          Vokal: —
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panduan Visual Samping (Skala Nada) -->
+  <div id="pitch-guide" class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-end gap-3 opacity-60 transition-opacity duration-300">
+    <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-pink-300">
+      <span>Tinggi (Aah)</span>
+      <span class="w-2.5 h-0.5 bg-pink-400 rounded"></span>
+    </div>
+    <div class="w-1 h-32 sm:h-44 rounded-full bg-gradient-to-b from-pink-400 via-purple-400 to-indigo-500/30 relative overflow-hidden">
+      <div id="pitch-indicator-bar" class="absolute bottom-0 left-0 right-0 bg-white rounded-full transition-all duration-75" style="height: 0%;"></div>
+    </div>
+    <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-indigo-300">
+      <span>Rendah (Ooh)</span>
+      <span class="w-2.5 h-0.5 bg-indigo-400 rounded"></span>
+    </div>
+  </div>
+
+  <!-- Canvas Utama -->
+  <canvas id="stage"></canvas>
+
+  <!-- Footer Petunjuk Sentuh -->
+  <footer class="relative z-10 mt-auto pb-4 px-4 text-center pointer-events-none">
+    <div id="drag-prompt" class="inline-flex items-center gap-2 glass-panel rounded-full px-4 py-1.5 text-xs text-purple-100 animate-float">
+      <span>☝️</span>
+      <span>Tahan & tarik kepala boneka ke atas</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. INISIALISASI CANVAS & SKALA RESPONSIF
+     * ============================================================================
+     */
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const noteDisplay = document.getElementById('note-display');
+    const vowelDisplay = document.getElementById('vowel-display');
+    const audioStatus = document.getElementById('audio-status');
+    const pitchBar = document.getElementById('pitch-indicator-bar');
+    const dragPrompt = document.getElementById('drag-prompt');
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Menghitung ukuran proporsional berdasarkan layar (Mobile vs Tablet vs Desktop)
+    function getLayoutMetrics() {
+      const minDim = Math.min(width, height);
+      const baseWidth = Math.max(130, Math.min(200, minDim * 0.34));
+      const baseHeight = Math.max(145, Math.min(215, minDim * 0.36));
+      const baseX = width * 0.5;
+      const baseY = height * 0.84;
+      const maxStretch = Math.max(160, height * 0.52);
+      return { baseWidth, baseHeight, baseX, baseY, maxStretch };
+    }
+
+    /**
+     * ============================================================================
+     * 2. MESIN AUDIO WEB AUDIO API (SERIOSA CHOIR FORMANT SYNTH)
+     * ============================================================================
+     */
+    const VOICE_PROFILES = {
+      soprano: {
+        label: 'Soprano',
+        minFreq: 261.63, // C4
+        maxFreq: 1046.50, // C6
+        colorTop: '#ff85b3',
+        colorMid: '#ff5c8a',
+        colorBot: '#8b5cf6'
+      },
+      tenor: {
+        label: 'Tenor',
+        minFreq: 146.83, // D3
+        maxFreq: 587.33, // D5
+        colorTop: '#60a5fa',
+        colorMid: '#3b82f6',
+        colorBot: '#6366f1'
+      },
+      bass: {
+        label: 'Bass',
+        minFreq: 82.41,  // E2
+        maxFreq: 329.63, // E4
+        colorTop: '#34d399',
+        colorMid: '#10b981',
+        colorBot: '#0f766e'
+      }
+    };
+
+    let currentProfile = VOICE_PROFILES.soprano;
+    let audioCtx = null;
+    let masterGain = null;
+    let choirVoices = [];
+    let formantFilters = [];
+    let vibratoOsc = null;
+    let vibratoGain = null;
+    let isAudioReady = false;
+
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    function freqToNote(freq) {
+      const midi = Math.round(12 * Math.log2(freq / 440) + 69);
+      const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${name}${octave}`;
+    }
+
+    // Reverb Ruang Konser Opera Ringan (Stereo Feedback Delay - Bebas Buffer Underrun)
+    function createOperaReverb(ctx) {
+      const input = ctx.createGain();
+      const output = ctx.createGain();
+
+      const delayL = ctx.createDelay(1.0);
+      const delayR = ctx.createDelay(1.0);
+      delayL.delayTime.value = 0.043;
+      delayR.delayTime.value = 0.059;
+
+      const feedbackL = ctx.createGain();
+      const feedbackR = ctx.createGain();
+      feedbackL.gain.value = 0.42;
+      feedbackR.gain.value = 0.42;
+
+      const dampL = ctx.createBiquadFilter();
+      const dampR = ctx.createBiquadFilter();
+      dampL.type = 'lowpass';
+      dampR.type = 'lowpass';
+      dampL.frequency.value = 2400;
+      dampR.frequency.value = 2400;
+
+      const merger = ctx.createChannelMerger(2);
+
+      input.connect(delayL);
+      input.connect(delayR);
+
+      delayL.connect(dampL);
+      dampL.connect(feedbackL);
+      feedbackL.connect(delayR); // Cross-feedback stereo
+
+      delayR.connect(dampR);
+      dampR.connect(feedbackR);
+      feedbackR.connect(delayL);
+
+      dampL.connect(merger, 0, 0);
+      dampR.connect(merger, 0, 1);
+      merger.connect(output);
+
+      return { input, output };
+    }
+
+    function initAudioEngine() {
+      if (isAudioReady) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext({ latencyHint: 'interactive' });
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+
+        // Limiter lembut untuk mencegah distorsi
+        const limiter = audioCtx.createDynamicsCompressor();
+        limiter.threshold.value = -12;
+        limiter.knee.value = 10;
+        limiter.ratio.value = 8;
+        limiter.attack.value = 0.005;
+        limiter.release.value = 0.15;
+
+        const reverb = createOperaReverb(audioCtx);
+        const wetGain = audioCtx.createGain();
+        const dryGain = audioCtx.createGain();
+        wetGain.gain.value = 0.48;
+        dryGain.gain.value = 0.52;
+
+        // Filter pelembut harmonik kasar sebelum masuk ke formant vokal
+        const warmthFilter = audioCtx.createBiquadFilter();
+        warmthFilter.type = 'lowpass';
+        warmthFilter.frequency.value = 2800;
+        warmthFilter.Q.value = 0.5;
+
+        // 3 Filter Formant Vokal Seriosa yang halus
+        const formantConfigs = [
+          { freq: 500,  Q: 2.6, gain: 0.90 },
+          { freq: 1000, Q: 3.0, gain: 0.70 },
+          { freq: 2600, Q: 3.5, gain: 0.40 }
+        ];
+
+        const formantBus = audioCtx.createGain();
+        formantBus.gain.value = 0.34;
+
+        formantFilters = formantConfigs.map(cfg => {
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = cfg.freq;
+          filter.Q.value = cfg.Q;
+
+          const fGain = audioCtx.createGain();
+          fGain.gain.value = cfg.gain;
+
+          filter.connect(fGain);
+          fGain.connect(formantBus);
+          return filter;
+        });
+
+        // Vibrato LFO (5.5 Hz)
+        vibratoOsc = audioCtx.createOscillator();
+        vibratoOsc.type = 'sine';
+        vibratoOsc.frequency.value = 5.5;
+
+        vibratoGain = audioCtx.createGain();
+        vibratoGain.gain.value = 0;
+        vibratoOsc.connect(vibratoGain);
+        vibratoOsc.start();
+
+        // Paduan Suara 4 lapis bersih (ringan di CPU, bulat di telinga)
+        const ensemble = [
+          { type: 'sawtooth', detune: -8, mult: 1.0, vol: 0.14 },
+          { type: 'triangle', detune: -3, mult: 1.0, vol: 0.26 },
+          { type: 'triangle', detune: 4,  mult: 1.0, vol: 0.26 },
+          { type: 'sine',     detune: 0,  mult: 2.0, vol: 0.12 }
+        ];
+
+        choirVoices = ensemble.map(item => {
+          const osc = audioCtx.createOscillator();
+          const vGain = audioCtx.createGain();
+          osc.type = item.type;
+          osc.detune.value = item.detune;
+          osc.frequency.value = currentProfile.minFreq * item.mult;
+          vGain.gain.value = item.vol;
+
+          vibratoGain.connect(osc.frequency);
+          osc.connect(vGain);
+          vGain.connect(warmthFilter);
+
+          osc.start();
+          return { osc, mult: item.mult };
+        });
+
+        formantFilters.forEach(f => warmthFilter.connect(f));
+
+        formantBus.connect(masterGain);
+        masterGain.connect(dryGain);
+        masterGain.connect(reverb.input);
+        reverb.output.connect(wetGain);
+
+        dryGain.connect(limiter);
+        wetGain.connect(limiter);
+        limiter.connect(audioCtx.destination);
+
+        isAudioReady = true;
+        audioStatus.textContent = `Audio Aktif (${currentProfile.label})`;
+      } catch (err) {
+        console.error('Gagal memuat Web Audio API:', err);
+        audioStatus.textContent = 'Audio Tidak Didukung';
+      }
+    }
+
+    let lastAudioUpdate = 0;
+    function updateChoirSound(stretchNorm, sideNorm, active) {
+      if (!isAudioReady) return;
+      const now = audioCtx.currentTime;
+
+      // Batasi pembaruan parameter audio setiap ~30ms agar tidak memicu zipper noise
+      if (now - lastAudioUpdate < 0.03) return;
+      lastAudioUpdate = now;
+
+      if (!active || stretchNorm <= 0.015) {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(0.0001, now, 0.06);
+        vibratoGain.gain.cancelScheduledValues(now);
+        vibratoGain.gain.setTargetAtTime(0, now, 0.06);
+        noteDisplay.textContent = 'Nada: Siap';
+        vowelDisplay.textContent = 'Vokal: —';
+        pitchBar.style.height = '0%';
+        return;
+      }
+
+      const clampedY = Math.max(0, Math.min(1, stretchNorm));
+      const freq = currentProfile.minFreq * Math.pow(currentProfile.maxFreq / currentProfile.minFreq, clampedY);
+      const rampEnd = now + 0.045;
+
+      choirVoices.forEach(v => {
+        v.osc.frequency.cancelScheduledValues(now);
+        v.osc.frequency.linearRampToValueAtTime(freq * v.mult, rampEnd);
+      });
+
+      const sideShift = sideNorm * 150;
+      const f1 = 380 + clampedY * 430;
+      const f2 = Math.max(600, 820 + clampedY * 440 + sideShift);
+
+      formantFilters[0].frequency.cancelScheduledValues(now);
+      formantFilters[0].frequency.linearRampToValueAtTime(f1, rampEnd);
+      formantFilters[1].frequency.cancelScheduledValues(now);
+      formantFilters[1].frequency.linearRampToValueAtTime(f2, rampEnd);
+
+      const targetGain = 0.32 + clampedY * 0.36;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.linearRampToValueAtTime(targetGain, rampEnd);
+
+      vibratoGain.gain.cancelScheduledValues(now);
+      vibratoGain.gain.linearRampToValueAtTime(freq * (0.010 + clampedY * 0.014), now + 0.1);
+
+      noteDisplay.textContent = `Nada: ${freqToNote(freq)} (${Math.round(freq)} Hz)`;
+      vowelDisplay.textContent = clampedY > 0.55 ? 'Vokal: "Aah" Megah' : (clampedY > 0.22 ? 'Vokal: "Ooh" Hangat' : 'Vokal: "Mmm" Lembut');
+      pitchBar.style.height = `${Math.round(clampedY * 100)}%`;
+    }
+
+    // Tombol ganti suara (Soprano / Tenor / Bass)
+    document.querySelectorAll('.voice-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const key = e.currentTarget.dataset.voice;
+        if (!VOICE_PROFILES[key]) return;
+        currentProfile = VOICE_PROFILES[key];
+
+        document.querySelectorAll('.voice-btn').forEach(b => {
+          b.className = 'voice-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-purple-200 hover:text-white';
+        });
+        e.currentTarget.className = 'voice-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow';
+
+        if (isAudioReady) {
+          audioStatus.textContent = `Audio Aktif (${currentProfile.label})`;
+        }
+      });
+    });
+
+    /**
+     * ============================================================================
+     * 3. FISIKA JELLY KENYAL & PELACAKAN SENTUHAN ULTRA-RESPONSIF
+     * ============================================================================
+     */
+    const jelly = {
+      stretchY: 0,
+      velY: 0,
+      targetStretchY: 0,
+      offsetX: 0,
+      velX: 0,
+      targetOffsetX: 0,
+      squish: 0,
+      velSquish: 0,
+      isDragging: false,
+      grabOffsetY: 0,
+      grabOffsetX: 0,
+      activePointerId: null,
+      blinkTimer: 0,
+      isBlinking: false,
+      idlePhase: 0
+    };
+
+    function getJellyGeometry() {
+      const m = getLayoutMetrics();
+      const headX = m.baseX + jelly.offsetX;
+      const headY = m.baseY - m.baseHeight - jelly.stretchY + 52 + jelly.squish * 18;
+      return { ...m, headX, headY };
+    }
+
+    // Deteksi sentuhan di area jelly yang luas dan ramah jari
+    function isPointInsideJelly(px, py) {
+      const g = getJellyGeometry();
+      const hitRadiusX = g.baseWidth * 0.85;
+      const topBound = g.headY - 95;
+      const bottomBound = g.baseY + 25;
+      return Math.abs(px - g.headX) <= hitRadiusX && py >= topBound && py <= bottomBound;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (jelly.isDragging) return;
+      initAudioEngine();
+
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (isPointInsideJelly(px, py)) {
+        jelly.isDragging = true;
+        jelly.activePointerId = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.classList.add('grabbing');
+        dragPrompt.style.opacity = '0';
+
+        const g = getJellyGeometry();
+        // Simpan selisih titik pegang agar tarikan 1:1 tanpa melompat
+        jelly.grabOffsetY = py - g.headY;
+        jelly.grabOffsetX = px - g.headX;
+        jelly.velY = 0;
+        jelly.velX = 0;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!jelly.isDragging || e.pointerId !== jelly.activePointerId) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      const m = getLayoutMetrics();
+      const desiredHeadY = py - jelly.grabOffsetY;
+      const rawStretch = (m.baseY - m.baseHeight + 52) - desiredHeadY;
+
+      // Kurva elastis lembut jika melewati batas atas/bawah
+      if (rawStretch > m.maxStretch) {
+        const extra = rawStretch - m.maxStretch;
+        jelly.targetStretchY = m.maxStretch + Math.tanh(extra / 120) * 35;
+      } else if (rawStretch < -25) {
+        const extra = rawStretch + 25;
+        jelly.targetStretchY = -25 + Math.tanh(extra / 60) * 15;
+      } else {
+        jelly.targetStretchY = rawStretch;
+      }
+
+      const maxSide = Math.min(130, width * 0.28);
+      const rawSide = (px - jelly.grabOffsetX) - m.baseX;
+      jelly.targetOffsetX = Math.max(-maxSide, Math.min(maxSide, rawSide * 0.75));
+    });
+
+    function releaseJelly(e) {
+      if (!jelly.isDragging) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== jelly.activePointerId) return;
+
+      jelly.isDragging = false;
+      jelly.activePointerId = null;
+      canvas.classList.remove('grabbing');
+
+      // Efek memantul kenyal ke bawah saat dilepas dari ketinggian
+      const m = getLayoutMetrics();
+      const releaseEnergy = Math.max(0, jelly.stretchY / m.maxStretch);
+      jelly.velSquish = releaseEnergy * 0.35;
+    }
+
+    canvas.addEventListener('pointerup', releaseJelly);
+    canvas.addEventListener('pointercancel', releaseJelly);
+
+    // Partikel Not Musik
+    const particles = [];
+    const NOTES_CHAR = ['♪', '♫', '♬', '♩', '✨'];
+
+    function spawnNoteParticle(x, y, norm) {
+      if (Math.random() > 0.28) return;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 80,
+        y: y - 45,
+        vx: (Math.random() - 0.5) * 1.8,
+        vy: -1.6 - norm * 2.6,
+        size: 16 + norm * 14,
+        alpha: 1,
+        char: NOTES_CHAR[Math.floor(Math.random() * NOTES_CHAR.length)],
+        rot: (Math.random() - 0.5) * 0.4
+      });
+    }
+
+    function stepPhysics() {
+      const m = getLayoutMetrics();
+      jelly.idlePhase += 0.045;
+
+      if (jelly.isDragging) {
+        // Pelacakan super cepat & mulus saat ditarik (respons tinggi)
+        jelly.stretchY += (jelly.targetStretchY - jelly.stretchY) * 0.48;
+        jelly.offsetX += (jelly.targetOffsetX - jelly.offsetX) * 0.42;
+        jelly.squish += (0 - jelly.squish) * 0.3;
+      } else {
+        // Fisika pegas kenyal (Spring Physics) saat dilepas
+        const k = 0.16;
+        const damp = 0.76;
+
+        const forceY = (0 - jelly.stretchY) * k;
+        jelly.velY = (jelly.velY + forceY) * damp;
+        jelly.stretchY += jelly.velY;
+
+        const forceX = (0 - jelly.offsetX) * 0.18;
+        jelly.velX = (jelly.velX + forceX) * 0.74;
+        jelly.offsetX += jelly.velX;
+
+        const forceSquish = (0 - jelly.squish) * 0.22;
+        jelly.velSquish = (jelly.velSquish + forceSquish) * 0.72;
+        jelly.squish += jelly.velSquish;
+      }
+
+      // Kedip mata alami
+      jelly.blinkTimer++;
+      if (!jelly.isBlinking && jelly.blinkTimer > 170 && !jelly.isDragging) {
+        jelly.isBlinking = true;
+        jelly.blinkTimer = 0;
+      } else if (jelly.isBlinking && jelly.blinkTimer > 9) {
+        jelly.isBlinking = false;
+        jelly.blinkTimer = 0;
+      }
+
+      const stretchNorm = Math.max(0, Math.min(1, jelly.stretchY / m.maxStretch));
+      const sideNorm = jelly.offsetX / Math.max(1, Math.min(130, width * 0.28));
+      const isSinging = jelly.isDragging && jelly.stretchY > 6;
+
+      updateChoirSound(stretchNorm, sideNorm, isSinging);
+
+      if (isSinging) {
+        const g = getJellyGeometry();
+        spawnNoteParticle(g.headX, g.headY, stretchNorm);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.016;
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 4. RENDER VISUAL BONEKA JELLY LUCU & PANGGUNG CAHAYA
+     * ============================================================================
+     */
+    function renderScene() {
+      if (width <= 0 || height <= 0) {
+        resizeCanvas();
+        if (width <= 0 || height <= 0) return;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      const g = getJellyGeometry();
+      const stretchNorm = Math.max(0, Math.min(1.15, jelly.stretchY / Math.max(1, g.maxStretch)));
+      const idleBreath = jelly.isDragging ? 0 : Math.sin(jelly.idlePhase) * 3.5;
+
+      // Efek sorotan panggung dinamis di belakang jelly
+      const glowRadius = Math.max(20, g.baseWidth * (1.3 + stretchNorm * 0.6));
+      const stageGlow = ctx.createRadialGradient(g.headX, g.headY, 10, g.baseX, g.baseY - 60, glowRadius * 1.6);
+      stageGlow.addColorStop(0, `rgba(255, 130, 180, ${0.14 + stretchNorm * 0.22})`);
+      stageGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = stageGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      // Pelestarian volume jelly (melar ke atas = pinggang mengecil, tertekan = melebar)
+      const squishFactor = 1 + jelly.squish * 0.45;
+      const bottomHalfW = (g.baseWidth * 0.56) * (1 - Math.min(0.22, stretchNorm * 0.18)) * squishFactor;
+      const topHalfW = (g.baseWidth * 0.47) * (1 - Math.min(0.28, stretchNorm * 0.24)) * squishFactor + idleBreath * 0.4;
+      const waistHalfW = topHalfW * (1 - Math.min(0.36, stretchNorm * 0.30));
+
+      // Bayangan Lantai Panggung
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(g.baseX, g.baseY + 8, bottomHalfW * 1.18, 15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      ctx.fill();
+      ctx.restore();
+
+      // Gradasi Tubuh Jelly sesuai profil suara
+      const bodyGrad = ctx.createLinearGradient(g.headX, g.headY - 60, g.baseX, g.baseY);
+      bodyGrad.addColorStop(0, currentProfile.colorTop);
+      bodyGrad.addColorStop(0.52, currentProfile.colorMid);
+      bodyGrad.addColorStop(1, currentProfile.colorBot);
+
+      const topY = g.headY - 56 + idleBreath;
+      const midY = (topY + g.baseY) * 0.52;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(g.baseX - bottomHalfW, g.baseY);
+
+      // Kurva sisi kiri
+      ctx.bezierCurveTo(
+        g.baseX - bottomHalfW, midY + 26,
+        g.headX - waistHalfW, midY - 24,
+        g.headX - topHalfW, g.headY
+      );
+
+      // Kubah kepala
+      ctx.bezierCurveTo(
+        g.headX - topHalfW, topY,
+        g.headX + topHalfW, topY,
+        g.headX + topHalfW, g.headY
+      );
+
+      // Kurva sisi kanan
+      ctx.bezierCurveTo(
+        g.headX + waistHalfW, midY - 24,
+        g.baseX + bottomHalfW, midY + 26,
+        g.baseX + bottomHalfW, g.baseY
+      );
+
+      // Alas bawah melengkung kenyal
+      ctx.quadraticCurveTo(g.baseX, g.baseY + 14, g.baseX - bottomHalfW, g.baseY);
+      ctx.closePath();
+
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+
+      // Pantulan Cahaya Kenyal (Glossy Highlight)
+      ctx.beginPath();
+      ctx.ellipse(
+        g.headX - topHalfW * 0.48,
+        g.headY - 16,
+        9 * (1 - stretchNorm * 0.15),
+        22 + stretchNorm * 20,
+        -0.24,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.fill();
+
+      // Pantulan kecil sekunder
+      ctx.beginPath();
+      ctx.arc(g.headX - topHalfW * 0.34, g.headY + 16 + stretchNorm * 12, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fill();
+
+      // --- EKSPRESI WAJAH BONEKA JELLY ---
+      const eyeOffsetX = (g.baseWidth * 0.16) * (1 - stretchNorm * 0.15);
+      const eyeY = g.headY - 6 + idleBreath * 0.5;
+      const eyeRadius = Math.max(7, g.baseWidth * 0.055) + stretchNorm * 3.8;
+
+      [-1, 1].forEach(dir => {
+        const ex = g.headX + dir * eyeOffsetX;
+
+        // Alis ekspresif naik saat bernyanyi nada tinggi
+        if (jelly.isDragging && jelly.stretchY > 10) {
+          ctx.beginPath();
+          const browLift = stretchNorm * 7;
+          ctx.moveTo(ex - dir * 8, eyeY - eyeRadius - 6 - browLift);
+          ctx.quadraticCurveTo(ex, eyeY - eyeRadius - 10 - browLift, ex + dir * 8, eyeY - eyeRadius - 5 - browLift);
+          ctx.strokeStyle = 'rgba(35, 12, 46, 0.65)';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        if (jelly.isBlinking && !jelly.isDragging) {
+          ctx.beginPath();
+          ctx.moveTo(ex - 8, eyeY);
+          ctx.quadraticCurveTo(ex, eyeY + 5, ex + 8, eyeY);
+          ctx.strokeStyle = '#230c2e';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, eyeRadius, 0, Math.PI * 2);
+          ctx.fillStyle = '#230c2e';
+          ctx.fill();
+
+          // Kilau mata besar & kecil
+          ctx.beginPath();
+          ctx.arc(ex - eyeRadius * 0.32, eyeY - eyeRadius * 0.32, eyeRadius * 0.36, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(ex + eyeRadius * 0.25, eyeY + eyeRadius * 0.25, eyeRadius * 0.16, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.8)';
+          ctx.fill();
+        }
+
+        // Pipi merona
+        ctx.beginPath();
+        ctx.ellipse(ex + dir * 11, eyeY + 14, 9.5, 5.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 30, 86, 0.36)';
+        ctx.fill();
+      });
+
+      // Mulut Penyanyi Opera
+      const mouthY = eyeY + 19 + stretchNorm * 7;
+      if (jelly.isDragging && jelly.stretchY > 6) {
+        const mouthW = 9 + stretchNorm * 12;
+        const mouthH = 11 + stretchNorm * 24;
+
+        ctx.beginPath();
+        ctx.ellipse(g.headX, mouthY, mouthW, mouthH, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#420622';
+        ctx.fill();
+
+        // Lidah di dalam mulut
+        ctx.beginPath();
+        ctx.ellipse(g.headX, mouthY + mouthH * 0.44, mouthW * 0.65, mouthH * 0.38, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff6b8b';
+        ctx.fill();
+      } else {
+        // Senyum kucing imut saat diam
+        ctx.beginPath();
+        ctx.arc(g.headX - 5, mouthY - 2, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.arc(g.headX + 5, mouthY - 2, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.strokeStyle = '#230c2e';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Render Partikel Not Balok
+      particles.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.font = `bold ${Math.round(p.size)}px 'Fredoka', sans-serif`;
+        ctx.fillStyle = '#ffd6e7';
+        ctx.fillText(p.char, 0, 0);
+        ctx.restore();
+      });
+    }
+
+    function animate() {
+      stepPhysics();
+      renderScene();
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+<script src="/vexel-leaderboard.js" data-game-id="jelly-bernyanyi" defer></script></body>
+</html>
