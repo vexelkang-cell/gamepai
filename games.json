@@ -114,6 +114,17 @@
     "url": "games/hutan-serigala/index.html"
   },
   {
+    "name": "Jelly Bernyanyi",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/jelly-bernyanyi/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/jelly-bernyanyi/index.html"
+  },
+  {
     "name": "Kerang Ajaib",
     "category": "Lainnya",
     "categories": [
