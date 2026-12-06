@@ -33,6 +33,17 @@
     "url": "games/basket-ball/index.html"
   },
   {
+    "name": "Batok Kelapa",
+    "category": "Game Score",
+    "categories": [
+      "Game Score"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/batok-kelapa/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/batok-kelapa/index.html"
+  },
+  {
     "name": "Block puzzle",
     "category": "Game Score",
     "categories": [
