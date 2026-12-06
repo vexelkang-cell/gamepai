@@ -1799,7 +1799,11 @@ export default {
           if(!all.length)return response({error:"Paket soal tidak ditemukan."},404,origin);
           if(member.submittedAt){
             const saved=await env.DB.prepare("SELECT COUNT(*) AS answered,SUM(is_correct) AS correct FROM quiz_question_answers WHERE room_code=? AND player_id=?").bind(code,member.id).first();
-            return response({success:true,saved:true,progress:Number(saved?.answered||0),total:all.length,completed:true,score:Number(member.score??member.gameScore??0),correctCount:Number(saved?.correct||0),roomCompleted:member.status==="completed"},200,origin);
+            // Jangan menganggap hasil final valid jika penanda submitted_at tersimpan
+            // tetapi sebagian jawaban belum masuk. Izinkan sinkronisasi melengkapi data.
+            if(Number(saved?.answered||0)>=all.length){
+              return response({success:true,saved:true,progress:Number(saved?.answered||0),total:all.length,completed:true,score:Number(member.score??member.gameScore??0),correctCount:Number(saved?.correct||0),roomCompleted:member.status==="completed"},200,origin);
+            }
           }
           await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_room_settings (room_code TEXT PRIMARY KEY, question_order TEXT NOT NULL DEFAULT 'ordered')").run();
           const setting=await env.DB.prepare("SELECT question_order AS questionOrder FROM quiz_room_settings WHERE room_code=?").bind(code).first();
@@ -1829,7 +1833,7 @@ export default {
             await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN exam_score INTEGER").run().catch(()=>{});
             await env.DB.prepare("ALTER TABLE quiz_room_players ADD COLUMN result_submitted_at TEXT").run().catch(()=>{});
             score=Math.round(Number(savedCount?.correct||0)*100/all.length);
-            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,exam_score=?,result_submitted_at=COALESCE(result_submitted_at,?),submitted_at=? WHERE id=? AND submitted_at IS NULL").bind(now,score,score,score,now,now,member.id).run();
+            await env.DB.prepare("UPDATE quiz_room_players SET last_seen=?,score=?,game_score=?,exam_score=?,result_submitted_at=COALESCE(result_submitted_at,?),submitted_at=COALESCE(submitted_at,?) WHERE id=?").bind(now,score,score,score,now,now,member.id).run();
             const persisted=await env.DB.prepare("SELECT score,submitted_at AS submittedAt FROM quiz_room_players WHERE id=?").bind(member.id).first();
             if(!persisted?.submittedAt||Number(persisted.score)!==score)return response({success:false,progress,total:all.length,error:"Jawaban tersimpan, tetapi konfirmasi nilai server belum berhasil. Sinkronisasi akan dicoba kembali."},503,origin);
             completed=true;
