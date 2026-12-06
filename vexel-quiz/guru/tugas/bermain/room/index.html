@@ -500,4 +500,21 @@ $("startRoom").addEventListener("click",async()=>{
 });
 $("leaveRoom").addEventListener("click",async()=>{
  if(!lobbySession)return;const current=lobbySession;
- try{await lobbyApi("/quiz/leave",{method:"POST",auth:true,body:JSON.stringify({code:current.code})})}catch(e){lobbyMsg(e.message)}
+ try{await lobbyApi("/quiz/leave",{method:"POST",auth:true,body:JSON.stringify({code:current.code})})}catch(e){lobbyMsg(e.message)} 
+ leaveLobbyView(true);
+});
+
+try{
+ const saved=JSON.parse(sessionStorage.getItem(LOBBY_STORE)||"null");
+ if(saved&&saved.code&&saved.token&&saved.role==="host"){
+  lobbySession=saved;$("lobbyPanel").style.display="block";
+  connectLobbySocket();refreshLobby();sendLobbyHeartbeat();startLobbyWatchers();
+ }else{
+  $("lobbyPanel").style.display="block";$("lobbyTitle").textContent="Room belum tersedia";
+  $("lobbyMessage").textContent="Sesi room tidak ditemukan. Kembali ke halaman Bermain untuk membuat room.";
+  $("lobbyMessage").className="lobby-message show";$("startRoom").style.display="none";
+ }
+}catch(error){$("lobbyPanel").style.display="block";lobbyMsg("Sesi room tidak dapat dibaca.");}
+</script>
+</body>
+</html>
