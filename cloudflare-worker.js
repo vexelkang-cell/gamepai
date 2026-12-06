@@ -1079,6 +1079,7 @@ export default {
       try {
 
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_question_bank (id TEXT PRIMARY KEY, title TEXT NOT NULL, questions_json TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_sound_settings (owner_sub TEXT PRIMARY KEY, correct_audio TEXT, wrong_audio TEXT, correct_name TEXT, wrong_name TEXT, updated_at TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS quiz_rooms (code TEXT PRIMARY KEY, room_name TEXT NOT NULL, host_name TEXT NOT NULL, host_token TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, expires_at TEXT NOT NULL, pack_id TEXT, class_level TEXT, subject TEXT, duration_minutes INTEGER, owner_sub TEXT, share_token TEXT)").run();
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN share_token TEXT").run(); } catch (_) {}
         try { await env.DB.prepare("ALTER TABLE quiz_rooms ADD COLUMN selected_questions_json TEXT").run(); } catch (_) {}
@@ -1525,6 +1526,35 @@ export default {
           const now=new Date().toISOString(),id="qb_"+randomString(12),author=account.nickname||account.displayName||session.email;
           await env.DB.prepare("INSERT INTO quiz_question_bank(id,title,questions_json,author,created_at,updated_at,class_level,subject) VALUES(?,?,?,?,?,?,?,?)").bind(id,title,JSON.stringify(questions),author,now,now,classLevel,subject).run();
           return response({success:true,id,message:"Paket soal berhasil disimpan ke Bank Soal."},201,origin);
+        }
+
+        if (pathname === "/quiz/sound-settings" && request.method === "POST") {
+          const accountSession=await verifyGoogleSession(suppliedToken,env.AUTH_SECRET);
+          if(!accountSession||!["player","admin"].includes(accountSession.role))return response({error:"Login akun guru diperlukan untuk menyimpan sound effect."},401,origin);
+          const body=await request.json().catch(()=>({}));
+          const correctAudio=String(body.correctAudio||"");
+          const wrongAudio=String(body.wrongAudio||"");
+          const validAudio=value=>!value||(/^data:audio\/(?:mpeg|mp3|wav|x-wav|ogg|webm);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)&&value.length<=420000);
+          if(!validAudio(correctAudio)||!validAudio(wrongAudio))return response({error:"File audio tidak valid atau melebihi batas 300 KB per file."},400,origin);
+          const correctName=String(body.correctName||"").replace(/[<>]/g,"").slice(0,120);
+          const wrongName=String(body.wrongName||"").replace(/[<>]/g,"").slice(0,120);
+          const now=new Date().toISOString();
+          if(!correctAudio&&!wrongAudio){
+            await env.DB.prepare("DELETE FROM quiz_sound_settings WHERE owner_sub=?").bind(accountSession.sub).run();
+          }else{
+            await env.DB.prepare("INSERT INTO quiz_sound_settings(owner_sub,correct_audio,wrong_audio,correct_name,wrong_name,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(owner_sub) DO UPDATE SET correct_audio=excluded.correct_audio,wrong_audio=excluded.wrong_audio,correct_name=excluded.correct_name,wrong_name=excluded.wrong_name,updated_at=excluded.updated_at").bind(accountSession.sub,correctAudio||null,wrongAudio||null,correctName,wrongName,now).run();
+          }
+          return response({success:true,message:"Pengaturan sound effect berhasil disimpan."},200,origin);
+        }
+        if (pathname === "/quiz/sound-settings" && request.method === "GET") {
+          const code=String(new URL(request.url).searchParams.get("code")||"").replace(/[^0-9]/g,"").slice(0,6);
+          const token=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+          if(!/^\d{6}$/.test(code)||!token)return response({error:"Sesi room tidak valid."},400,origin);
+          const member=await env.DB.prepare("SELECT p.role,r.owner_sub AS ownerSub FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
+          if(!member)return response({error:"Sesi room tidak valid."},403,origin);
+          if(!member.ownerSub)return response({success:true,correctAudio:"",wrongAudio:"",correctName:"",wrongName:""},200,origin);
+          const settings=await env.DB.prepare("SELECT correct_audio AS correctAudio,wrong_audio AS wrongAudio,correct_name AS correctName,wrong_name AS wrongName FROM quiz_sound_settings WHERE owner_sub=?").bind(member.ownerSub).first();
+          return response({success:true,...(settings||{correctAudio:"",wrongAudio:"",correctName:"",wrongName:""})},200,origin);
         }
 
         if (pathname === "/quiz/rooms" && request.method === "GET") {
