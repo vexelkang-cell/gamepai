@@ -276,7 +276,7 @@
         this.sustain = false;
 
         // Batas polifoni maksimal untuk menjaga CPU ringan & bebas distorsi
-        this.MAX_POLYPHONY = 16;
+        this.MAX_POLYPHONY = 24;
 
         // Menyimpan voice aktif secara berurutan (untuk smooth voice stealing)
         this.allVoices = new Map();
@@ -293,7 +293,7 @@
       ensureAudioContext() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+          this.ctx = new AudioCtx({ latencyHint: 'interactive', sampleRate: 44100 });
 
           // Master DynamicsCompressorNode sebelum destination
           this.compressor = this.ctx.createDynamicsCompressor();
@@ -310,7 +310,7 @@
           this.masterGain.connect(this.ctx.destination);
         }
 
-        if (this.ctx.state === 'suspended') {
+        if (this.ctx.state !== 'running') {
           this.ctx.resume().catch(() => {});
         }
       }
@@ -353,128 +353,59 @@
           const now = this.ctx.currentTime;
           const freq = this.midiToFreq(midi);
 
-          // Jika nada yang sama sedang berbunyi, lepaskan halus terlebih dahulu
+          // Nada yang sama: putuskan voice lama dengan cepat agar re-attack terasa responsif.
           if (this.activeNoteMap.has(midi)) {
-            this.releaseVoice(this.activeNoteMap.get(midi), 0.03);
+            this.releaseVoice(this.activeNoteMap.get(midi), 0.018);
             this.activeNoteMap.delete(midi);
           }
           this.sustainedNotes.delete(midi);
 
-          // Smooth Voice Stealing jika polifoni mencapai batas 16 suara
-          if (this.allVoices.size >= this.MAX_POLYPHONY) {
-            const oldestVoiceId = this.allVoices.keys().next().value;
-            this.releaseVoice(oldestVoiceId, 0.03);
+          // Hitung hanya voice yang masih aktif. Voice yang sedang release tidak boleh
+          // terus memicu voice-stealing berulang.
+          const activeVoices = Array.from(this.allVoices.values()).filter(v => !v.released);
+          if (activeVoices.length >= this.MAX_POLYPHONY) {
+            const oldest = activeVoices[0];
+            if (oldest) this.releaseVoice(oldest.id, 0.018);
           }
 
+          // Jalur suara ringan: 1 oscillator + 1 gain per nada (sebelumnya 2 oscillator,
+          // 2 gain, filter, dan voice gain). Mengurangi node audio saat akor dimainkan.
+          const osc = this.ctx.createOscillator();
           const voiceGain = this.ctx.createGain();
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-
-          const osc1 = this.ctx.createOscillator();
-          const osc2 = this.ctx.createOscillator();
-          const gain1 = this.ctx.createGain();
-          const gain2 = this.ctx.createGain();
-
-          // Gain proporsional per nada (0.24) agar bersih untuk polifoni tinggi
-          const peakGain = 0.24;
-          let autoDecayEnd = 3.2;
-
-          if (this.preset === 'piano-normal') {
-            // 1. Piano Normal: Bersih, hangat, dan seimbang (triangle + sine lembut)
-            osc1.type = 'triangle';
-            osc1.frequency.setValueAtTime(freq, now);
-            gain1.gain.setValueAtTime(0.74, now);
-
-            osc2.type = 'sine';
-            osc2.frequency.setValueAtTime(freq * 2, now);
-            gain2.gain.setValueAtTime(0.26, now);
-
-            filter.Q.setValueAtTime(0.7, now);
-            filter.frequency.setValueAtTime(Math.min(freq * 5.8, 6000), now);
-            filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.8, 520), now + 1.5);
-
-            // Attack cepat tapi mulus ~0.012s, decay natural
-            voiceGain.gain.setValueAtTime(0.0001, now);
-            voiceGain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
-            voiceGain.gain.exponentialRampToValueAtTime(peakGain * 0.36, now + 0.45);
-            voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
-            autoDecayEnd = 3.1;
-
+          if (this.preset === 'string') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
           } else if (this.preset === 'piano-akustik') {
-            // 2. Piano Akustik: Karakter grand piano lebih kaya, hangat & ekspresif
-            osc1.type = 'triangle';
-            osc1.frequency.setValueAtTime(freq, now);
-            gain1.gain.setValueAtTime(0.78, now);
-
-            osc2.type = 'sawtooth';
-            osc2.frequency.setValueAtTime(freq * 2, now);
-            osc2.detune.setValueAtTime(2.5, now);
-            gain2.gain.setValueAtTime(0.16, now);
-
-            // Filter envelope dinamis: membuka singkat seperti pukulan palu piano lalu melunak hangat
-            filter.Q.setValueAtTime(1.15, now);
-            filter.frequency.setValueAtTime(Math.min(freq * 9.5, 8500), now);
-            filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 3.2, 2800), now + 0.14);
-            filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 480), now + 2.2);
-
-            // Attack ~0.008s bebas click, resonansi natural lebih panjang
-            voiceGain.gain.setValueAtTime(0.0001, now);
-            voiceGain.gain.linearRampToValueAtTime(peakGain * 1.05, now + 0.008);
-            voiceGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.55);
-            voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
-            autoDecayEnd = 3.9;
-
-          } else if (this.preset === 'string') {
-            // 3. String: String orkestra lembut & mengalir (sawtooth + triangle dengan detune halus)
-            osc1.type = 'sawtooth';
-            osc1.frequency.setValueAtTime(freq, now);
-            osc1.detune.setValueAtTime(-6, now);
-            gain1.gain.setValueAtTime(0.42, now);
-
-            osc2.type = 'triangle';
-            osc2.frequency.setValueAtTime(freq, now);
-            osc2.detune.setValueAtTime(6, now);
-            gain2.gain.setValueAtTime(0.58, now);
-
-            // Lowpass filter hangat untuk meredam ketajaman sawtooth
-            filter.Q.setValueAtTime(0.6, now);
-            filter.frequency.setValueAtTime(Math.min(freq * 2.2, 1400), now);
-            filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 4.2, 3000), now + 0.35);
-
-            // Attack lambat ~0.18s agar halus, sustain tinggi
-            voiceGain.gain.setValueAtTime(0.0001, now);
-            voiceGain.gain.linearRampToValueAtTime(peakGain * 0.85, now + 0.18);
-            autoDecayEnd = 0; // Bertahan selama tuts ditekan
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+          } else {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
           }
 
-          // Sambungkan node audio
-          osc1.connect(gain1);
-          osc2.connect(gain2);
-          gain1.connect(filter);
-          gain2.connect(filter);
-          filter.connect(voiceGain);
-          voiceGain.connect(this.compressor);
+          const peakGain = this.preset === 'string' ? 0.17 : 0.23;
+          voiceGain.gain.setValueAtTime(0.0001, now);
+          voiceGain.gain.linearRampToValueAtTime(peakGain, now + 0.006);
+          if (this.preset === 'string') {
+            voiceGain.gain.setTargetAtTime(peakGain * 0.72, now + 0.08, 0.22);
+          } else {
+            voiceGain.gain.exponentialRampToValueAtTime(peakGain * 0.38, now + 0.42);
+            voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+          }
 
-          osc1.start(now);
-          osc2.start(now);
+          osc.connect(voiceGain);
+          voiceGain.connect(this.compressor);
+          osc.start(now);
 
           const voiceId = ++this.voiceCounter;
           const voice = {
-            id: voiceId,
-            midi,
-            oscs: [osc1, osc2],
-            nodes: [osc1, osc2, gain1, gain2, filter, voiceGain],
-            voiceGain,
-            released: false,
-            cleanupTimer: null
+            id: voiceId, midi, oscs: [osc], nodes: [osc, voiceGain],
+            voiceGain, released: false, cleanupTimer: null
           };
 
-          if (autoDecayEnd > 0) {
-            voice.cleanupTimer = setTimeout(() => {
-              this.cleanupVoice(voiceId);
-            }, (autoDecayEnd + 0.15) * 1000);
+          if (this.preset !== 'string') {
+            voice.cleanupTimer = setTimeout(() => this.cleanupVoice(voiceId), 2950);
           }
-
           this.allVoices.set(voiceId, voice);
           this.activeNoteMap.set(midi, voiceId);
         } catch (err) {
@@ -482,7 +413,7 @@
         }
       }
 
-      /**
+            /**
        * Melepas nada saat tuts diangkat
        */
       noteOff(midi) {
@@ -590,6 +521,7 @@
     const pressedNotes = new Set();
     const activePointers = new Map();     // pointerId -> midi
     const activeKeyboardKeys = new Map(); // keyChar -> midi
+    const keyElements = new Map(); // MIDI -> elemen tuts, hindari query DOM berulang
 
     // Elemen DOM
     const keybedEl = document.getElementById('piano-keybed');
@@ -631,7 +563,7 @@
     function triggerNoteOn(midi) {
       engine.noteOn(midi);
       pressedNotes.add(midi);
-      const keyEl = keybedEl.querySelector(`[data-midi="${midi}"]`);
+      const keyEl = keyElements.get(midi);
       if (keyEl) keyEl.classList.add('active');
       updateLCD();
     }
@@ -639,7 +571,7 @@
     function triggerNoteOff(midi) {
       engine.noteOff(midi);
       pressedNotes.delete(midi);
-      const keyEl = keybedEl.querySelector(`[data-midi="${midi}"]`);
+      const keyEl = keyElements.get(midi);
       if (keyEl) keyEl.classList.remove('active');
       updateLCD();
     }
@@ -661,6 +593,7 @@
     function renderPiano() {
       releaseAllActiveVisuals();
       keybedEl.innerHTML = '';
+      keyElements.clear();
 
       const startMidi = (baseOctave + 1) * 12; // C3 = 48
       const totalKeys = 25;
@@ -703,6 +636,8 @@
           keybedEl.appendChild(btn);
         }
 
+        keyElements.set(midi, btn);
+
         // Pointer Events untuk Mouse & Multi-Touch Akor tanpa delay
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
@@ -719,8 +654,7 @@
      */
     keybedEl.addEventListener('pointermove', (e) => {
       if (!activePointers.has(e.pointerId)) return;
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const keyBtn = el ? el.closest('[data-midi]') : null;
+      const keyBtn = e.target && e.target.closest ? e.target.closest('[data-midi]') : null;
       const prevMidi = activePointers.get(e.pointerId);
 
       if (keyBtn) {
