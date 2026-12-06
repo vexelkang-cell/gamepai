@@ -1552,9 +1552,12 @@ export default {
           if(!/^\d{6}$/.test(code)||!token)return response({error:"Sesi room tidak valid."},400,origin);
           const member=await env.DB.prepare("SELECT p.role,r.owner_sub AS ownerSub FROM quiz_room_players p JOIN quiz_rooms r ON r.code=p.room_code WHERE p.room_code=? AND p.session_token=?").bind(code,token).first();
           if(!member)return response({error:"Sesi room tidak valid."},403,origin);
-          if(!member.ownerSub)return response({success:true,correctAudio:"",wrongAudio:"",correctName:"",wrongName:""},200,origin);
-          const settings=await env.DB.prepare("SELECT correct_audio AS correctAudio,wrong_audio AS wrongAudio,correct_name AS correctName,wrong_name AS wrongName FROM quiz_sound_settings WHERE owner_sub=?").bind(member.ownerSub).first();
-          return response({success:true,...(settings||{correctAudio:"",wrongAudio:"",correctName:"",wrongName:""})},200,origin);
+          if(!member.ownerSub)return response({success:true,updatedAt:"",correctAudio:"",wrongAudio:"",correctName:"",wrongName:""},200,origin);
+          const settings=await env.DB.prepare("SELECT correct_audio AS correctAudio,wrong_audio AS wrongAudio,correct_name AS correctName,wrong_name AS wrongName,updated_at AS updatedAt FROM quiz_sound_settings WHERE owner_sub=?").bind(member.ownerSub).first();
+          if(!settings)return response({success:true,updatedAt:"",correctAudio:"",wrongAudio:"",correctName:"",wrongName:""},200,origin);
+          const since=String(new URL(request.url).searchParams.get("since")||"");
+          if(since&&since===String(settings.updatedAt||""))return response({success:true,unchanged:true,updatedAt:settings.updatedAt},200,origin);
+          return response({success:true,...settings},200,origin);
         }
 
         if (pathname === "/quiz/rooms" && request.method === "GET") {
