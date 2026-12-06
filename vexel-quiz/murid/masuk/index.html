@@ -1075,7 +1075,7 @@ import "/vexel-quiz/games/serang-bertahan/controller.js";
       const result=await api("/quiz/answer",{method:"POST",auth:true,body:JSON.stringify({code:session.code,answer:Number(selected.value),useQuestionCache:true})});
       if(result.saved===true)lastRoomActivityAt=Date.now();
       if(result.saved===true&&typeof result.isCorrect==="boolean"){
-        playConfiguredAnswerSound(result.isCorrect);
+        await playConfiguredAnswerSound(result.isCorrect);
         localExamAnswer={index:currentAnswerIndex,isCorrect:result.isCorrect};
         const chosen=selected.closest(".option");
         if(chosen){chosen.classList.remove("selected");chosen.classList.add(localExamAnswer.isCorrect?"answer-correct":"answer-wrong");}
