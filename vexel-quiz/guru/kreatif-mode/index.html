@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#70f0df">
+<title>VEXEL QUIZ — Kreatif Mode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,Arial,sans-serif;color:#073451;background:radial-gradient(ellipse at 12% 18%,#00c2be44,transparent 30%),linear-gradient(135deg,#78f5df,#a1fff0)}.wrap{width:min(760px,100%);margin:auto;padding:16px 14px 42px}.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}.back{padding:10px 13px;border:1px solid #0a718333;border-radius:12px;color:#08749a;text-decoration:none;font-size:12px;font-weight:850;background:#ffffff9c}.brand{font-weight:950;letter-spacing:.5px}.brand span{color:#078c9d}.hero{padding:25px;border-radius:23px;background:linear-gradient(130deg,#123f59,#234b79);color:white;box-shadow:0 12px 30px #07546a22;margin-bottom:16px}.eyebrow{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#8cebd0}.hero h1{font-size:clamp(29px,7vw,40px);margin:9px 0}.hero p{font-size:13px;line-height:1.7;color:#d4e7f3;margin:0}.card{padding:20px;border-radius:19px;background:#fff;box-shadow:0 8px 24px #00536918;margin-bottom:14px}.card h2{font-size:18px;margin:0 0 7px}.muted{font-size:12px;line-height:1.65;color:#557887;margin:0 0 15px}.sound-row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:13px;align-items:start;padding:15px 0;border-top:1px solid #e4eff0}.sound-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:23px}.good .sound-icon{background:#e0f8ed}.bad .sound-icon{background:#ffebee}.sound-copy h3{font-size:15px;margin:2px 0 4px}.sound-copy p{font-size:11px;line-height:1.5;color:#64808a;margin:0 0 10px}.file-input{width:100%;font-size:12px;color:#365f6c}.file-input::file-selector-button{border:0;border-radius:9px;padding:10px 12px;margin-right:9px;background:#e9f4f4;color:#07556b;font-weight:800}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btn{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(100deg,#078b9e,#1775c7);color:white;font-weight:900;font-size:11px;cursor:pointer}.btn.secondary{background:#edf4f5;color:#245768;border:1px solid #d4e4e8}.btn:disabled{opacity:.55;cursor:wait}.file-name{font-size:11px;color:#54717d;margin-top:7px;overflow-wrap:anywhere}.note{padding:13px;border-radius:12px;background:#eff9fa;color:#376574;font-size:11px;line-height:1.65}.status{display:none;padding:12px 14px;border-radius:11px;font-size:12px;line-height:1.5;margin:12px 0}.status.show{display:block}.status.ok{background:#e3f8ed;color:#17633d}.status.error{background:#fff0f0;color:#a32e3c}.save{width:100%;padding:15px;font-size:13px;margin-top:15px}.foot{text-align:center;color:#397487;font-size:10px;padding:15px}@media(max-width:480px){.hero{padding:21px}.card{padding:16px}.sound-row{grid-template-columns:43px minmax(0,1fr);gap:10px}.sound-icon{width:41px;height:41px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><a class="back" href="/vexel-quiz/guru/">← KEMBALI</a><div class="brand">VEXEL <span>QUIZ</span></div></header>
+<section class="hero"><div class="eyebrow">PENGATURAN PENGALAMAN BERMAIN</div><h1>🎨 Kreatif Mode</h1><p>Buat pengalaman kuis lebih hidup dengan suara pilihanmu sendiri. Efek suara akan diputar di HP siswa setelah jawaban berhasil diverifikasi server.</p></section>
+<section class="card">
+<h2>🔊 Sound Effect Jawaban</h2><p class="muted">Unggah suara untuk jawaban benar dan salah. Format MP3, WAV, OGG, atau WebM. Maksimal 300 KB per file agar tetap ringan.</p>
+<div class="sound-row good"><div class="sound-icon">✅</div><div class="sound-copy"><h3>Jawaban Benar</h3><p>Diputar pada perangkat siswa saat jawabannya benar.</p><input class="file-input" id="correctFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/webm"><div class="file-name" id="correctName">Belum ada file dipilih</div><div class="actions"><button class="btn secondary" id="previewCorrect" type="button">▶ Preview</button><button class="btn secondary" id="clearCorrect" type="button">Hapus pilihan</button></div></div></div>
+<div class="sound-row bad"><div class="sound-icon">❌</div><div class="sound-copy"><h3>Jawaban Salah</h3><p>Diputar pada perangkat siswa saat jawabannya salah.</p><input class="file-input" id="wrongFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/webm"><div class="file-name" id="wrongName">Belum ada file dipilih</div><div class="actions"><button class="btn secondary" id="previewWrong" type="button">▶ Preview</button><button class="btn secondary" id="clearWrong" type="button">Hapus pilihan</button></div></div></div>
+<div id="status" class="status" role="status"></div>
+<button class="btn save" id="save" type="button">💾 SIMPAN PENGATURAN SUARA</button>
+</section>
+<div class="note">ℹ️ Pengaturan ini mengikuti akun guru dan digunakan oleh room real-time yang dibuat dengan akun tersebut. Suara diputar secara lokal di perangkat siswa, bukan dikirim melalui server saat setiap jawaban.</div>
+<div class="foot">VEXEL QUIZ • KREATIF MODE</div>
+</main>
+<script>
+(()=>{
+const API="https://vexel-games-uploader.vexelkang.workers.dev";
+const $=id=>document.getElementById(id);
+const state={correct:null,wrong:null};
+const saved={correct:null,wrong:null};
+let loaded=false;
+function show(text,type="error"){$("status").textContent=text;$("status").className="status show "+type}
+function token(){return localStorage.getItem("vexel_player_session")||""}
+function audioType(file){return /^(audio\/(mpeg|mp3|wav|x-wav|ogg|webm))$/i.test(file.type||"")}
+function readFile(file){return new Promise((resolve,reject)=>{if(!file)return resolve("");if(!audioType(file))return reject(new Error("Format audio tidak didukung. Gunakan MP3, WAV, OGG, atau WebM."));if(file.size>300*1024)return reject(new Error("Ukuran file maksimal 300 KB."));const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("File audio gagal dibaca."));reader.readAsDataURL(file)})}
+function refreshNames(){$("correctName").textContent=state.correct?.name||saved.correct?.name||"Belum ada file tersimpan";$("wrongName").textContent=state.wrong?.name||saved.wrong?.name||"Belum ada file tersimpan"}
+async function load(){if(!token()){show("Sesi akun guru tidak ditemukan. Silakan masuk kembali ke VEXEL GAMES lalu buka Kreatif Mode.","error");return}try{const r=await fetch(API+"/quiz/sound-settings",{headers:{Authorization:"Bearer "+token()},cache:"no-store"});const d=await r.json();if(!r.ok||d.success===false)throw new Error(d.error||"Pengaturan suara gagal dimuat.");saved.correct=d.correctAudio?{data:d.correctAudio,name:d.correctName||"Sound benar tersimpan"}:null;saved.wrong=d.wrongAudio?{data:d.wrongAudio,name:d.wrongName||"Sound salah tersimpan"}:null;loaded=true;refreshNames();}catch(e){show(e.message,"error")}}
+async function preview(kind){try{const file=state[kind];const data=file?await readFile(file):saved[kind]?.data;if(!data){show("Pilih atau simpan file audio terlebih dahulu.","error");return}const audio=new Audio(data);audio.play().catch(()=>show("Browser belum mengizinkan pemutaran audio. Tekan Preview sekali lagi.","error"))}catch(e){show(e.message,"error")}}
+$("correctFile").addEventListener("change",e=>{state.correct=e.target.files?.[0]||null;refreshNames()});
+$("wrongFile").addEventListener("change",e=>{state.wrong=e.target.files?.[0]||null;refreshNames()});
+$("previewCorrect").addEventListener("click",()=>preview("correct"));
+$("previewWrong").addEventListener("click",()=>preview("wrong"));
+$("clearCorrect").addEventListener("click",()=>{$("correctFile").value="";state.correct=null;saved.correct=null;refreshNames()});
+$("clearWrong").addEventListener("click",()=>{$("wrongFile").value="";state.wrong=null;saved.wrong=null;refreshNames()});
+$("save").addEventListener("click",async()=>{const button=$("save");if(!token()){show("Sesi akun guru tidak ditemukan. Silakan masuk kembali.","error");return}button.disabled=true;button.textContent="MENYIMPAN...";try{const correctAudio=state.correct?await readFile(state.correct):saved.correct?.data||"";const wrongAudio=state.wrong?await readFile(state.wrong):saved.wrong?.data||"";const body={correctAudio,wrongAudio,correctName:state.correct?.name||saved.correct?.name||"",wrongName:state.wrong?.name||saved.wrong?.name||""};const r=await fetch(API+"/quiz/sound-settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token()},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||d.success===false)throw new Error(d.error||"Pengaturan suara gagal disimpan.");saved.correct=correctAudio?{data:correctAudio,name:body.correctName}:null;saved.wrong=wrongAudio?{data:wrongAudio,name:body.wrongName}:null;state.correct=null;state.wrong=null;$("correctFile").value="";$("wrongFile").value="";refreshNames();show("Pengaturan sound effect berhasil disimpan. Room berikutnya akan menggunakan suara ini.","ok")}catch(e){show(e.message,"error")}finally{button.disabled=false;button.textContent="💾 SIMPAN PENGATURAN SUARA"}});
+load();
+})();
+</script>
+</body>
+</html>
