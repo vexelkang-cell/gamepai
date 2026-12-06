@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>VEXEL GAME — TEBAK BOLA MERAH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background:#06201c;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",sans-serif;color:#fff8e1;touch-action:manipulation}
+.app{position:relative;height:100dvh;width:min(100vw,calc(100dvh*9/16));margin:0 auto;overflow:hidden;container-type:inline-size;
+ background:linear-gradient(#0e7c7b 0%,#3cc6c0 22%,#f3d9a0 30%,#5a3a1e 31%,#7b5128 100%);display:flex;flex-direction:column;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app::before{content:"";position:absolute;right:10cqw;top:3cqw;width:16cqw;height:16cqw;border-radius:50%;background:radial-gradient(#fff6c2,#ffd24a 60%,transparent 72%);opacity:.8}
+header{position:relative;text-align:center;padding:3cqw 4cqw 0}
+.brand{font-weight:900;font-size:6cqw;letter-spacing:.35em;color:#ffd24a;text-shadow:0 .5cqw 0 #7a4a00,0 0 3cqw rgba(255,210,74,.5)}
+.title{font-size:4.2cqw;font-weight:800;letter-spacing:.12em;color:#fff;text-shadow:0 .4cqw 0 #064a46}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:2cqw;margin:2.5cqw 3cqw 0;padding:2cqw 3cqw;border-radius:4cqw;background:rgba(3,40,36,.72);border:.5cqw solid rgba(255,210,74,.5)}
+.stat{text-align:center;line-height:1.1}.stat small{display:block;font-size:2.6cqw;color:#9fe7e0}.stat b{font-size:5cqw;color:#ffd24a}
+.hearts{font-size:5.4cqw;letter-spacing:.5cqw}.hearts .off{filter:grayscale(1);opacity:.3}
+.stage{position:relative;flex:1;--cw:27cqw;--ch:28cqw;margin-top:2cqw}
+.table{position:absolute;left:-6cqw;right:-6cqw;top:12%;bottom:0;transform:perspective(90cqw) rotateX(16deg);transform-origin:top;border-radius:6cqw 6cqw 0 0;
+ background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 .4cqw,transparent .4cqw 9cqw),linear-gradient(#a8742f,#6e4318);box-shadow:inset 0 2cqw 6cqw rgba(255,226,150,.35)}
+.cup{position:absolute;left:0;top:50%;width:var(--cw);height:var(--ch);margin-top:calc(var(--ch)/-2);will-change:transform;touch-action:manipulation}
+.cup .sh{position:absolute;left:8%;right:8%;bottom:-6%;height:16%;border-radius:50%;background:rgba(0,0,0,.4);filter:blur(1.2cqw);z-index:0}
+.ball{position:absolute;left:50%;bottom:8%;width:calc(var(--cw)*.42);height:calc(var(--cw)*.42);margin-left:calc(var(--cw)*-.21);border-radius:50%;z-index:1;opacity:0;
+ background:radial-gradient(circle at 32% 28%,#fff 0 7%,#ff8a80 9%,#e10f1b 45%,#7d0008 100%);box-shadow:0 1.2cqw 1.6cqw rgba(0,0,0,.45)}
+.ball.show{opacity:1}.ball.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:translateY(0)}40%{transform:translateY(-9cqw)}70%{transform:translateY(-2cqw)}100%{transform:translateY(0)}}
+.shell{position:absolute;inset:0;z-index:2;transition:transform .38s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 100%}
+.shell.up{transform:translateY(calc(var(--ch)*-.75)) rotate(-6deg)}
+.dome{position:absolute;inset:0 0 7% 0;border-radius:50% 50% 14% 14%/82% 82% 12% 12%;
+ background:radial-gradient(ellipse at 30% 25%,rgba(255,220,160,.7),transparent 38%),
+ repeating-linear-gradient(100deg,rgba(0,0,0,.18) 0 .5cqw,transparent .5cqw 1.6cqw),repeating-linear-gradient(80deg,rgba(255,200,120,.12) 0 .4cqw,transparent .4cqw 2.1cqw),
+ linear-gradient(90deg,#3a1d0b,#7a4524 35%,#5b3016 70%,#2a1406);box-shadow:inset -2cqw -1cqw 3cqw rgba(0,0,0,.45)}
+.rim{position:absolute;left:-2%;right:-2%;bottom:0;height:16%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#1a0b03 55%,#4a2610 62%,#6b3a1a)}
+.cup.pick{cursor:pointer}.cup.pick .dome{animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{50%{filter:brightness(1.18)}}
+.msg{position:absolute;left:0;right:0;top:3%;text-align:center;font-weight:900;font-size:6.4cqw;color:#fff;text-shadow:0 .6cqw 0 #064a46,0 0 3cqw #000;z-index:20;pointer-events:none;opacity:0;transform:scale(.7);transition:.3s}
+.msg.on{opacity:1;transform:scale(1)}.msg.good{color:#ffd24a}.msg.bad{color:#ff6b6b}
+.flash{position:absolute;inset:0;pointer-events:none;background:#ff1a1a;opacity:0;z-index:15}.flash.on{animation:fl .6s}
+@keyframes fl{0%{opacity:.35}100%{opacity:0}}
+.part{position:absolute;width:2.4cqw;height:2.4cqw;border-radius:50%;background:radial-gradient(#fff,#ffd24a);z-index:19;pointer-events:none;animation:pf .9s ease-out forwards}
+@keyframes pf{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+footer{padding:2cqw 4cqw 4cqw;text-align:center}
+.ins{min-height:6cqw;font-size:4cqw;font-weight:700;color:#fff3c4;margin-bottom:2.5cqw;text-shadow:0 .3cqw 0 rgba(0,0,0,.6)}
+.btns{display:flex;gap:3cqw;justify-content:center}
+button{font:inherit;font-weight:900;border:0;border-radius:4cqw;padding:3cqw 5cqw;font-size:4.4cqw;color:#3b1f00;background:linear-gradient(#ffe27a,#f2a900);box-shadow:0 1cqw 0 #8a5a00,0 2cqw 3cqw rgba(0,0,0,.4);min-height:12cqw;cursor:pointer}
+button:active{transform:translateY(.8cqw);box-shadow:0 .2cqw 0 #8a5a00}
+button.sm{background:linear-gradient(#7fe6df,#17a8a0);color:#023c38;box-shadow:0 1cqw 0 #065a55,0 2cqw 3cqw rgba(0,0,0,.4);flex:0 0 auto;min-width:12cqw}
+button.big{flex:1}
+.ov{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;text-align:center;padding:6cqw;background:rgba(2,25,22,.82)}
+.ov.on{display:flex}
+.panel{background:linear-gradient(#0d5d58,#073c38);border:.8cqw solid #ffd24a;border-radius:6cqw;padding:7cqw 6cqw;width:86%;display:flex;flex-direction:column;gap:2.5cqw;align-items:center;animation:sc .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes sc{from{transform:scale(.4);opacity:0}}
+.panel h1{font-size:9cqw;color:#ffd24a;text-shadow:0 .7cqw 0 #7a4a00;line-height:1}
+.panel h2{font-size:5cqw;letter-spacing:.1em}
+.panel p{font-size:4.2cqw}.panel .row{display:flex;justify-content:space-between;width:100%;font-size:4.4cqw;border-bottom:.3cqw dashed rgba(255,255,255,.2);padding-bottom:1cqw}.row b{color:#ffd24a}
+.demo{position:relative;width:60cqw;height:26cqw}.demo .cup{--cw:20cqw;--ch:21cqw;animation:dm 3s ease-in-out infinite}.demo .cup:nth-child(1){left:2cqw}.demo .cup:nth-child(2){left:20cqw;animation-delay:-1s}.demo .cup:nth-child(3){left:38cqw;animation-delay:-2s}
+@keyframes dm{0%,100%{transform:translateY(0)}50%{transform:translateY(-3cqw)}}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#06201c;color:#ffd24a;align-items:center;justify-content:center;text-align:center;font-size:6vh;font-weight:800;padding:8vw}
+@media (orientation:landscape) and (max-height:520px){#rot{display:flex}}
+@media (prefers-reduced-motion:reduce){.cup.pick .dome,.demo .cup{animation:none}}
+</style>
+</head>
+<body>
+<div id="rot">Putar HP ke mode portrait untuk bermain</div>
+<div class="app" id="app">
+ <header><div class="brand">VEXEL GAME</div><div class="title">TEBAK BOLA MERAH</div></header>
+ <div class="hud">
+  <div class="stat"><small>SKOR</small><b id="score">0</b></div>
+  <div class="stat"><small>LEVEL</small><b id="level">1</b></div>
+  <div class="stat"><small>STREAK</small><b id="streak">0</b></div>
+  <div class="hearts" id="hearts"></div>
+ </div>
+ <div class="stage" id="stage"><div class="table"></div><div class="msg" id="msg"></div></div>
+ <footer>
+  <div class="ins" id="ins">Tekan MULAI untuk bermain</div>
+  <div class="btns">
+   <button class="big" id="bStart">MULAI</button>
+   <button class="sm" id="bSnd" aria-label="Suara">🔊</button>
+   <button class="sm" id="bPause" aria-label="Jeda">⏸</button>
+  </div>
+ </footer>
+ <div class="flash" id="flash"></div>
+
+ <div class="ov on" id="ovMenu"><div class="panel">
+  <h1>TEBAK<br>BOLA MERAH</h1>
+  <div class="demo"><div class="cup"><div class="sh"></div><div class="ball show"></div><div class="shell"><div class="dome"></div><div class="rim"></div></div></div><div class="cup"><div class="sh"></div><div class="shell"><div class="dome"></div><div class="rim"></div></div></div><div class="cup"><div class="sh"></div><div class="shell"><div class="dome"></div><div class="rim"></div></div></div></div>
+  <p>Skor tertinggi: <b id="hiMenu" style="color:#ffd24a">0</b></p>
+  <button id="bPlay">MULAI BERMAIN</button>
+  <p style="font-size:3.4cqw;opacity:.8">Ingat batok yang menyembunyikan bola merah.</p>
+ </div></div>
+
+ <div class="ov" id="ovPause"><div class="panel"><h1>JEDA</h1><button id="bResume">LANJUT</button></div></div>
+
+ <div class="ov" id="ovOver"><div class="panel">
+  <h1>GAME OVER</h1>
+  <div class="row"><span>Skor akhir</span><b id="oScore">0</b></div>
+  <div class="row"><span>Level tertinggi</span><b id="oLevel">1</b></div>
+  <div class="row"><span>Tebakan benar</span><b id="oRight">0</b></div>
+  <div class="row"><span>Tebakan salah</span><b id="oWrong">0</b></div>
+  <div class="row"><span>Skor tertinggi</span><b id="oHi">0</b></div>
+  <button id="bAgain">MAIN LAGI</button>
+  <button class="sm" id="bMenu" style="width:100%">MENU UTAMA</button>
+ </div></div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$("stage"),msg=$("msg");
+const SHUF=[3,5,7,9,12,15,18];
+const S={score:0,level:1,streak:0,lives:3,right:0,wrong:0,maxLevel:1,hi:0,phase:"idle",paused:false,sound:true,run:0};
+try{S.hi=+localStorage.getItem("vexel_tbm_hi")||0}catch(e){}
+$("hiMenu").textContent=S.hi;
+
+/* ===== Audio ===== */
+let AC=null;
+function tone(f,d,type="sine",v=.15,delay=0,slide=0){
+ if(!S.sound)return;
+ try{
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended")AC.resume();
+  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
+ }catch(e){}
+}
+const SFX={
+ ball:()=>{tone(520,.12,"sine",.18,0,400);tone(780,.1,"sine",.12,.1)},
+ move:()=>tone(180,.08,"triangle",.1,0,-40),
+ win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.2,"triangle",.17,i*.09)),
+ lose:()=>{tone(220,.3,"sawtooth",.12,0,-120);tone(150,.4,"sawtooth",.12,.18,-60)},
+ up:()=>[392,523,659,784,1046].forEach((f,i)=>tone(f,.14,"square",.1,i*.07)),
+ over:()=>[392,330,262,196].forEach((f,i)=>tone(f,.35,"sawtooth",.13,i*.22))
+};
+
+/* ===== Timing yang bisa dijeda & dibatalkan ===== */
+class Cancel extends Error{}
+function frame(){return new Promise(r=>requestAnimationFrame(r))}
+async function anim(ms,fn,tk){
+ let el=0,last=performance.now();
+ while(el<ms){
+  await frame();
+  if(tk!==S.run)throw new Cancel();
+  const now=performance.now(),dt=now-last;last=now;
+  if(S.paused)continue;
+  el+=Math.min(dt,50);
+  fn(Math.min(1,el/ms));
+ }
+ fn(1);
+}
+const wait=(ms,tk)=>anim(ms,()=>{},tk);
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+
+/* ===== Batok ===== */
+const cups=[];let slotOf=[0,1,2],ballCup=0,cw=0;
+function build(){
+ for(let i=0;i<3;i++){
+  const c=document.createElement("div");c.className="cup";
+  c.innerHTML='<div class="sh"></div><div class="ball"></div><div class="shell"><div class="dome"></div><div class="rim"></div></div>';
+  c.addEventListener("pointerdown",e=>{e.preventDefault();guess(i)});
+  stage.appendChild(c);
+  cups.push({el:c,ball:c.querySelector(".ball"),shell:c.querySelector(".shell"),x:0,y:0});
+ }
+ layout();
+}
+function slotX(s){return stage.clientWidth*.5+(s-1)*stage.clientWidth*.315-cw/2}
+function layout(){
+ const W=stage.clientWidth;cw=W*.27;
+ stage.style.setProperty("--cw",cw+"px");stage.style.setProperty("--ch",cw*1.04+"px");
+ cups.forEach((c,i)=>place(c,slotX(slotOf[i]),c.y));
+}
+function place(c,x,y){c.x=x;c.y=y;c.el.style.transform=`translate3d(${x}px,${y}px,0)`;}
+window.addEventListener("resize",layout);
+
+async function swap(a,b,dur,tk){ // a,b = indeks slot
+ const ca=slotOf.indexOf(a),cb=slotOf.indexOf(b);
+ const xa=slotX(a),xb=slotX(b),arc=cw*.3*(Math.abs(a-b)===2?1.2:1);
+ SFX.move();
+ cups.forEach(c=>c.el.style.zIndex=10);
+ cups[ca].el.style.zIndex=12;cups[cb].el.style.zIndex=11;
+ await anim(dur,t=>{
+  const e=ease(t),s=Math.sin(Math.PI*t)*arc;
+  place(cups[ca],xa+(xb-xa)*e,s);place(cups[cb],xb+(xa-xb)*e,-s*.55);
+ },tk);
+ slotOf[ca]=b;slotOf[cb]=a;
+}
+
+/* ===== UI ===== */
+function hud(){
+ $("score").textContent=Math.round(shown);$("level").textContent=S.level;$("streak").textContent=S.streak;
+ $("hearts").innerHTML=[0,1,2].map(i=>`<span class="${i<S.lives?"":"off"}">❤️</span>`).join("");
+}
+let shown=0;
+function countTo(el,from,to,ms,cb){
+ const t0=performance.now();
+ (function st(n){const k=Math.min(1,(n-t0)/ms);const v=from+(to-from)*k;cb?cb(v):0;el.textContent=Math.round(v);if(k<1)requestAnimationFrame(st)})(t0);
+}
+function addScore(n){const f=shown;S.score+=n;shown=S.score;countTo($("score"),f,S.score,600)}
+function say(t,cls,ms,tk){
+ msg.textContent=t;msg.className="msg on "+(cls||"");
+ return wait(ms||900,tk).then(()=>{msg.className="msg"});
+}
+function ins(t){$("ins").textContent=t}
+function burst(c){
+ const r=c.el.getBoundingClientRect(),a=$("app").getBoundingClientRect();
+ const cx=r.left-a.left+r.width/2,cy=r.top-a.top+r.height*.4;
+ for(let i=0;i<22;i++){
+  const p=document.createElement("span");p.className="part";
+  const an=Math.random()*6.28,d=a.width*(.12+Math.random()*.2);
+  p.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(an)*d}px;--dy:${Math.sin(an)*d-a.width*.08}px`;
+  $("app").appendChild(p);setTimeout(()=>p.remove(),950);
+ }
+}
+const lift=(c,u)=>c.shell.classList.toggle("up",u);
+
+/* ===== Alur permainan ===== */
+function params(){
+ const L=S.level;
+ const n=L<=7?SHUF[L-1]:Math.min(30,20+(L-8)*2);
+ const dur=Math.max(140,560-(L-1)*55);
+ const gap=Math.max(20,160-(L-1)*20);
+ return{n,dur,gap};
+}
+async function round(tk){
+ S.phase="showing";
+ cups.forEach(c=>{lift(c,false);c.ball.className="ball"});
+ slotOf=[0,1,2];cups.forEach((c,i)=>place(c,slotX(i),0));
+ ballCup=Math.floor(Math.random()*3);
+ ins("Perhatikan bola merah!");
+ await wait(500,tk);
+ const bc=cups[ballCup];
+ lift(bc,true);await wait(300,tk);
+ bc.ball.className="ball show pop";SFX.ball();
+ await wait(1100,tk);
+ lift(bc,false);await wait(450,tk);
+ bc.ball.className="ball"; // bola tertutup batok
+ S.phase="shuffling";ins("Ikuti terus batoknya...");
+ const {n,dur,gap}=params();let lastPair="";
+ for(let i=0;i<n;i++){
+  let a,b,k;
+  do{a=Math.floor(Math.random()*3);b=(a+1+Math.floor(Math.random()*2))%3;k=Math.min(a,b)+"-"+Math.max(a,b)}while(k===lastPair);
+  lastPair=k;
+  await swap(a,b,dur,tk);await wait(gap,tk);
+ }
+ S.phase="guess";ins("DI MANAKAH BOLA MERAH?");
+ cups.forEach(c=>c.el.classList.add("pick"));
+}
+async function guess(i){
+ if(S.phase!=="guess"||S.paused)return;
+ S.phase="result";const tk=S.run;
+ cups.forEach(c=>c.el.classList.remove("pick"));
+ try{
+  const c=cups[i],ok=i===ballCup;
+  lift(c,true);
+  if(ok){
+   c.ball.className="ball show pop";SFX.win();burst(c);
+   S.right++;S.streak++;addScore(100);
+   if(S.streak%3===0)addScore(50);
+   hud();await say("TEBAKAN BENAR!","good",1100,tk);
+   S.level++;S.maxLevel=Math.max(S.maxLevel,S.level);addScore(25);hud();
+   SFX.up();await say("LEVEL "+S.level,"good",900,tk);
+  }else{
+   SFX.lose();S.wrong++;S.streak=0;S.lives--;
+   const f=$("flash");f.classList.remove("on");void f.offsetWidth;f.classList.add("on");
+   hud();say("SALAH!","bad",1300,tk);
+   await wait(700,tk);
+   lift(cups[ballCup],true);cups[ballCup].ball.className="ball show pop";
+   await wait(1300,tk);
+  }
+  if(S.lives<=0)return gameOver();
+  await wait(250,tk);
+  lift(c,false);lift(cups[ballCup],false);await wait(450,tk);
+  await round(tk);
+ }catch(e){if(!(e instanceof Cancel))throw e}
+}
+function start(){
+ S.run++;const tk=S.run;
+ Object.assign(S,{score:0,level:1,streak:0,lives:3,right:0,wrong:0,maxLevel:1,paused:false});shown=0;
+ $("ovMenu").classList.remove("on");$("ovOver").classList.remove("on");$("ovPause").classList.remove("on");
+ $("bPause").textContent="⏸";$("bStart").textContent="ULANG";msg.className="msg";
+ hud();
+ round(tk).catch(e=>{if(!(e instanceof Cancel))throw e});
+}
+function gameOver(){
+ S.phase="over";S.run++;
+ const newHi=S.score>S.hi;if(newHi){S.hi=S.score;try{localStorage.setItem("vexel_tbm_hi",S.hi)}catch(e){}}
+ SFX.over();
+ $("oLevel").textContent=S.maxLevel;$("oRight").textContent=S.right;$("oWrong").textContent=S.wrong;$("oHi").textContent=S.hi;
+ $("oScore").textContent="0";$("hiMenu").textContent=S.hi;
+ setTimeout(()=>{$("ovOver").classList.add("on");countTo($("oScore"),0,S.score,1000)},500);
+}
+function toMenu(){
+ S.run++;S.phase="idle";S.paused=false;
+ $("ovOver").classList.remove("on");$("ovPause").classList.remove("on");$("ovMenu").classList.add("on");
+ $("bStart").textContent="MULAI";ins("Tekan MULAI untuk bermain");msg.className="msg";
+ cups.forEach(c=>{lift(c,false);c.ball.className="ball";c.el.classList.remove("pick")});
+ Object.assign(S,{score:0,level:1,streak:0,lives:3});shown=0;hud();
+}
+function pause(on){
+ if(S.phase==="idle"||S.phase==="over")return;
+ S.paused=on;$("ovPause").classList.toggle("on",on);$("bPause").textContent=on?"▶":"⏸";
+}
+
+$("bPlay").onclick=start;$("bAgain").onclick=start;$("bMenu").onclick=toMenu;
+$("bStart").onclick=start;
+$("bPause").onclick=()=>pause(!S.paused);$("bResume").onclick=()=>pause(false);
+$("bSnd").onclick=()=>{S.sound=!S.sound;$("bSnd").textContent=S.sound?"🔊":"🔇";if(S.sound)tone(660,.1)};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause(true)});
+document.addEventListener("contextmenu",e=>e.preventDefault());
+build();hud();
+})();
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="batok-kelapa" defer></script></body>
+</html>
