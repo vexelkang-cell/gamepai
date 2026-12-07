@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Chat HP Multi-Kontak</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #0b1015;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* Frame HP */
+        .phone-frame {
+            width: 380px;
+            max-width: 100%;
+            height: 740px;
+            max-height: 92vh;
+            background-color: #111b21;
+            border-radius: 40px;
+            border: 12px solid #232d36;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Notch HP */
+        .notch {
+            width: 150px;
+            height: 22px;
+            background-color: #232d36;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            background-color: #008069;
+            color: #ffffff;
+            padding: 8px 20px 4px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            z-index: 15;
+        }
+
+        /* Layar Umum */
+        .screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* =========================================
+           LAYAR 0: BUAT PROFIL & KEPRIBADIAN
+           ========================================= */
+        .setup-screen {
+            flex: 1;
+            background: linear-gradient(160deg, #005c4b 0%, #111b21 42%, #0b141a 100%);
+            color: #ffffff;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            overflow-y: auto;
+        }
+
+        .setup-title {
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .setup-title h2 {
+            font-size: 19px;
+            font-weight: 700;
+            color: #e9edef;
+        }
+
+        .setup-title p {
+            font-size: 12px;
+            color: #8696a0;
+            margin-top: 2px;
+        }
+
+        .setup-section {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .setup-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #00a884;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .name-input {
+            width: 100%;
+            background-color: #202c33;
+            border: 1.5px solid #2a3942;
+            color: #e9edef;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .name-input::placeholder {
+            color: #8696a0;
+        }
+
+        .name-input:focus {
+            border-color: #00a884;
+        }
+
+        .gender-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .select-card {
+            background-color: #202c33;
+            border: 1.5px solid #2a3942;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .select-card:hover {
+            background-color: #2a3942;
+        }
+
+        .select-card.active {
+            background-color: rgba(0, 168, 132, 0.2);
+            border-color: #00a884;
+            box-shadow: 0 0 0 1px #00a884;
+        }
+
+        .select-card .icon {
+            font-size: 20px;
+        }
+
+        .select-card .title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #e9edef;
+        }
+
+        .personality-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .personality-card {
+            background-color: #202c33;
+            border: 1.5px solid #2a3942;
+            border-radius: 12px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .personality-card:hover {
+            background-color: #2a3942;
+        }
+
+        .personality-card.active {
+            background-color: rgba(0, 168, 132, 0.2);
+            border-color: #00a884;
+        }
+
+        .personality-icon {
+            font-size: 22px;
+            width: 34px;
+            height: 34px;
+            background-color: #111b21;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .personality-info h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #e9edef;
+            margin-bottom: 2px;
+        }
+
+        .personality-info p {
+            font-size: 11px;
+            color: #8696a0;
+            line-height: 1.3;
+        }
+
+        .unlock-btn {
+            margin-top: auto;
+            width: 100%;
+            background-color: #00a884;
+            color: #111b21;
+            border: none;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .unlock-btn:disabled {
+            background-color: #2a3942;
+            color: #8696a0;
+            cursor: not-allowed;
+        }
+
+        .unlock-btn:not(:disabled):hover {
+            background-color: #06cf9c;
+            transform: translateY(-1px);
+        }
+
+        /* =========================================
+           LAYAR 1: DAFTAR KONTAK (GAYA WHATSAPP)
+           ========================================= */
+        .wa-top-bar {
+            background-color: #008069;
+            color: #ffffff;
+            padding: 12px 16px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .wa-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .wa-title-row h2 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .wa-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .wa-icon {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .profile-pill {
+            background-color: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            padding: 4px 10px;
+            border-radius: 14px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .profile-pill:hover {
+            background-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .wa-tabs {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .wa-tab {
+            padding: 8px 10px;
+            color: rgba(255, 255, 255, 0.7);
+            flex: 1;
+            text-align: center;
+            border-bottom: 3px solid transparent;
+        }
+
+        .wa-tab.active {
+            color: #ffffff;
+            border-bottom: 3px solid #ffffff;
+        }
+
+        .wa-tab-badge {
+            background-color: #ffffff;
+            color: #008069;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            margin-left: 4px;
+            font-weight: 700;
+        }
+
+        .contact-list {
+            flex: 1;
+            overflow-y: auto;
+            background-color: #ffffff;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 16px;
+            border-bottom: 1px solid #f0f2f5;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .contact-item:hover {
+            background-color: #f5f6f6;
+        }
+
+        .contact-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .contact-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .contact-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+
+        .contact-top h4 {
+            color: #111b21;
+            font-size: 15.5px;
+            font-weight: 600;
+        }
+
+        .contact-time {
+            font-size: 11px;
+            color: #00a884;
+            font-weight: 600;
+        }
+
+        .contact-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .contact-preview {
+            color: #667781;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .genre-badge {
+            font-size: 10px;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-weight: 600;
+            background-color: #e7fce3;
+            color: #008069;
+            flex-shrink: 0;
+        }
+
+        .wa-fab {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 52px;
+            height: 52px;
+            background-color: #00a884;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+        }
+
+        /* =========================================
+           LAYAR 2: RUANG CHAT (GAYA WHATSAPP)
+           ========================================= */
+        .chat-header {
+            background-color: #008069;
+            color: #ffffff;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .chat-avatar-sm {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .contact-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .contact-info h4 {
+            font-size: 15.5px;
+            font-weight: 600;
+            margin-bottom: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .contact-info p {
+            font-size: 11.5px;
+            color: #d9fdd3;
+            height: 14px;
+        }
+
+        .chat-call-icons {
+            display: flex;
+            gap: 12px;
+            font-size: 16px;
+            opacity: 0.9;
+            padding-right: 4px;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: #efeae2;
+            background-image: radial-gradient(#d5cec2 1px, transparent 1px), radial-gradient(#dfd9ce 1px, #efeae2 1px);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+        }
+
+        .wa-encryption-banner {
+            background-color: #ffeecd;
+            color: #54656f;
+            font-size: 11px;
+            text-align: center;
+            padding: 7px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            line-height: 1.35;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.06);
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 8px 11px 6px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            line-height: 1.4;
+            position: relative;
+            animation: popIn 0.22s ease-out;
+            word-wrap: break-word;
+            box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.13);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .received {
+            background-color: #ffffff;
+            color: #111b21;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+
+        .received::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -8px;
+            width: 0;
+            height: 0;
+            border-top: 8px solid #ffffff;
+            border-left: 8px solid transparent;
+        }
+
+        .sent {
+            background-color: #d9fdd3;
+            color: #111b21;
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+
+        .sent::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: -8px;
+            width: 0;
+            height: 0;
+            border-top: 8px solid #d9fdd3;
+            border-right: 8px solid transparent;
+        }
+
+        .chat-img-wrap {
+            margin-bottom: 5px;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .chat-img-wrap img {
+            width: 100%;
+            max-height: 180px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.2s;
+        }
+
+        .chat-img-wrap:hover img {
+            transform: scale(1.03);
+        }
+
+        .msg-meta {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 4px;
+            margin-top: 3px;
+        }
+
+        .time {
+            font-size: 10px;
+            color: #667781;
+        }
+
+        .blue-ticks {
+            font-size: 11px;
+            color: #53bdeb;
+            font-weight: bold;
+            letter-spacing: -1px;
+        }
+
+        /* Area 3 Pilihan Jawaban (Gaya Bottom Sheet WhatsApp) */
+        .choices-container {
+            background-color: #f0f2f5;
+            padding: 10px 12px;
+            border-top: 1px solid #d1d7db;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-height: 165px;
+            justify-content: center;
+        }
+
+        .choice-btn {
+            background-color: #ffffff;
+            border: 1px solid #d1d7db;
+            color: #111b21;
+            padding: 9px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .choice-btn:hover {
+            background-color: #008069;
+            color: #ffffff;
+            border-color: #008069;
+        }
+
+        /* Opsi Spesial Berdasarkan Kepribadian */
+        .choice-btn.special-trait {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1.5px solid #f59e0b;
+            color: #92400e;
+            font-weight: 600;
+        }
+
+        .choice-btn.special-trait:hover {
+            background: #f59e0b;
+            color: #ffffff;
+            border-color: #d97706;
+        }
+
+        .trait-tag {
+            display: inline-block;
+            font-size: 10px;
+            background-color: #f59e0b;
+            color: #ffffff;
+            padding: 1px 6px;
+            border-radius: 6px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .choice-btn.special-trait:hover .trait-tag {
+            background-color: #ffffff;
+            color: #b45309;
+        }
+
+        .end-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .restart-btn {
+            flex: 1;
+            background-color: #008069;
+            color: #ffffff;
+            border: none;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .menu-btn {
+            flex: 1;
+            background-color: #ffffff;
+            color: #008069;
+            border: 1px solid #008069;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .waiting-text {
+            text-align: center;
+            color: #667781;
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        /* Modal Preview Gambar */
+        .img-modal {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .img-modal img {
+            max-width: 100%;
+            max-height: 75%;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .close-modal-btn {
+            background-color: #00a884;
+            color: #111b21;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-frame">
+    <div class="notch"></div>
+    <div class="status-bar">
+        <span id="clock-display">21:45</span>
+        <span>5G • 88%</span>
+    </div>
+
+    <!-- ==========================================
+         LAYAR 0: PILIH KARAKTER & KEPRIBADIAN
+         ========================================== -->
+    <div id="setup-screen" class="screen">
+        <div class="setup-screen">
+            <div class="setup-title">
+                <h2>Buat Identitas Kamu</h2>
+                <p>Lengkapi profil sebelum membuka kunci HP</p>
+            </div>
+
+            <!-- Langkah 1: Isi Nama -->
+            <div class="setup-section">
+                <label class="setup-label" for="player-name-input">1. Nama Panggilan Kamu</label>
+                <input
+                    type="text"
+                    id="player-name-input"
+                    class="name-input"
+                    placeholder="Ketik namamu di sini..."
+                    maxlength="18"
+                    oninput="updatePlayerName(this.value)"
+                />
+            </div>
+
+            <!-- Langkah 2: Pilih Jenis Kelamin -->
+            <div class="setup-section">
+                <span class="setup-label">2. Pilih Jenis Kelamin</span>
+                <div class="gender-grid">
+                    <div class="select-card" id="gender-cowok" onclick="selectGender('Cowok', '👦')">
+                        <span class="icon">👦</span>
+                        <span class="title">Laki-laki</span>
+                    </div>
+                    <div class="select-card" id="gender-cewek" onclick="selectGender('Cewek', '👧')">
+                        <span class="icon">👧</span>
+                        <span class="title">Perempuan</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Langkah 3: Pilih 1 dari 5 Kepribadian -->
+            <div class="setup-section">
+                <span class="setup-label">3. Pilih Kepribadian Utama</span>
+                <div class="personality-list" id="personality-list">
+                    <!-- Di-render lewat JS -->
+                </div>
+            </div>
+
+            <button class="unlock-btn" id="unlock-btn" disabled onclick="unlockPhone()">
+                🔒 Lengkapi Profil Dahulu
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         LAYAR 1: DAFTAR KONTAK
+         ========================================== -->
+    <div id="home-screen" class="screen hidden" style="position: relative;">
+        <div class="wa-top-bar">
+            <div class="wa-title-row">
+                <h2>WhatsApp</h2>
+                <div class="wa-header-actions">
+                    <span class="wa-icon">📷</span>
+                    <span class="wa-icon">🔍</span>
+                    <button class="profile-pill" id="profile-badge" onclick="backToSetup()" title="Ubah Karakter">
+                        👦 Berani ✎
+                    </button>
+                </div>
+            </div>
+            <div class="wa-tabs">
+                <div class="wa-tab active">Chat <span class="wa-tab-badge">5</span></div>
+                <div class="wa-tab">Pembaruan</div>
+                <div class="wa-tab">Panggilan</div>
+            </div>
+        </div>
+        <div class="contact-list" id="contact-list">
+            <!-- Daftar 5 kontak di-render lewat JS -->
+        </div>
+        <div class="wa-fab">💬</div>
+    </div>
+
+    <!-- ==========================================
+         LAYAR 2: RUANG CHAT
+         ========================================== -->
+    <div id="chat-screen" class="screen hidden">
+        <div class="chat-header">
+            <button class="back-btn" onclick="goBackToContacts()" title="Kembali">←</button>
+            <div class="chat-avatar-sm" id="chat-avatar">R</div>
+            <div class="contact-info">
+                <h4 id="chat-name">Nama Kontak</h4>
+                <p id="status-text">online</p>
+            </div>
+            <div class="chat-call-icons">
+                <span>📹</span>
+                <span>📞</span>
+                <span>⋮</span>
+            </div>
+        </div>
+
+        <div class="chat-box" id="chat-box"></div>
+
+        <div class="choices-container" id="choices-container"></div>
+    </div>
+
+    <!-- Modal Zoom Gambar -->
+    <div id="img-modal" class="img-modal hidden" onclick="closeModal()">
+        <img id="modal-img-src" src="" alt="Preview Gambar">
+        <button class="close-modal-btn" onclick="closeModal()">Tutup Gambar</button>
+    </div>
+</div>
+
+<script>
+    // ========================================================
+    // DATA PROFIL PEMAIN & 5 PILIHAN KEPRIBADIAN
+    // ========================================================
+    const playerProfile = {
+        name: "",
+        gender: null,
+        genderIcon: "",
+        personality: null
+    };
+
+    const personalitiesData = [
+        {
+            id: "pemberani",
+            name: "Pemberani & Nekat",
+            icon: "🔥",
+            tag: "Berani",
+            desc: "Suka tantangan, sigap ambil risiko, dan tidak mudah panik."
+        },
+        {
+            id: "humoris",
+            name: "Humoris & Santai",
+            icon: "😎",
+            tag: "Santai",
+            desc: "Selalu mencairkan suasana dengan candaan di situasi apa pun."
+        },
+        {
+            id: "logis",
+            name: "Cerdas & Logis",
+            icon: "🧠",
+            tag: "Logis",
+            desc: "Menganalisis petunjuk dengan tenang dan penuh perhitungan."
+        },
+        {
+            id: "peka",
+            name: "Peka & Perhatian",
+            icon: "💖",
+            tag: "Peka",
+            desc: "Peduli pada perasaan orang lain dan pandai menjaga hubungan."
+        },
+        {
+            id: "misterius",
+            name: "Dingin & Misterius",
+            icon: "🌙",
+            tag: "Misterius",
+            desc: "Singkat, tajam, dan sulit ditebak jalan pikirannya."
+        }
+    ];
+
+    // ========================================================
+    // HELPER: MEMBUAT ILUSTRASI GAMBAR (SVG DATA URI)
+    // ========================================================
+    function createSceneSVG(bg1, bg2, emoji, title, subtitle) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">
+            <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="${bg1}"/>
+                    <stop offset="100%" stop-color="${bg2}"/>
+                </linearGradient>
+            </defs>
+            <rect width="400" height="240" fill="url(#g)"/>
+            <circle cx="200" cy="95" r="52" fill="rgba(255,255,255,0.08)"/>
+            <text x="200" y="112" font-size="54" text-anchor="middle" fill="#ffffff">${emoji}</text>
+            <text x="200" y="178" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">${title}</text>
+            <text x="200" y="202" font-family="sans-serif" font-size="12" text-anchor="middle" fill="rgba(255,255,255,0.8)">${subtitle}</text>
+        </svg>`;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    // ========================================================
+    // DATABASE 5 KONTAK & CERITA MASING-MASING (VERSI PANJANG)
+    // ========================================================
+    const contactsData = {
+        raka: {
+            name: "Raka (Teman Kos)",
+            avatar: "👻",
+            color: "#b91c1c",
+            genre: "Horor",
+            time: "23:58",
+            preview: "Bro, tolong liat foto lorong depan kamar gue...",
+            story: {
+                start: {
+                    botMessage: "{sapaan}, kamu belum tidur kan? Sumpah bulu kudukku merinding banget. Ada suara langkah kaki diseret bolak-balik di depan kamar kosku padahal lampu lorong mati total.",
+                    options: [
+                        { text: "Coba intip dari lubang pintu, siapa tahu anak kos lain.", next: "intip" },
+                        { text: "Jangan dibuka! Coba foto aja lewat celah bawah pintu.", next: "foto_lorong" },
+                        { text: "Ah paling kucing lewat, tidur aja.", next: "abaikan" }
+                    ],
+                    traitOptions: {
+                        pemberani: { text: "Buka pintu lebar-lebar sambil bawa sapu, gertak aja!", next: "trait_berani_raka" },
+                        logis: { text: "Cek MCB listrik dulu, lalu rekam suaranya buat analisis.", next: "foto_lorong" },
+                        humoris: { text: "Bilang ke dia: 'Woi bayar kos dulu baru jalan-jalan!'", next: "abaikan" },
+                        peka: { text: "Tarik napas pelan, aku temenin chat terus. Coba foto celah pintu.", next: "foto_lorong" },
+                        misterius: { text: "Matikan semua suara di kamarmu. Dia mencari orang yang panik.", next: "kunci_pintu" }
+                    }
+                },
+                trait_berani_raka: {
+                    botMessage: "Gila nyali kamu gede banget {sapaan}! Barusan aku buka pintu sambil ngacungin sapu... lorongnya kosong, tapi di lantai ada bekas jejak kaki basah menuju tangga!",
+                    image: createSceneSVG("#090d16", "#2b0909", "👤", "LORONG KOS LANTAI 2", "Jejak kaki basah mengarah ke ujung tangga gelap"),
+                    options: [
+                        { text: "Oke cukup! Kunci rapat pintunya, jangan keluar lagi!", next: "kunci_pintu" },
+                        { text: "Hubungi penjaga kos sekarang biar dicek CCTV-nya!", next: "telepon_penjaga" },
+                        { text: "Kejar terus sampai ke ujung tangga!", next: "teror_awal" }
+                    ]
+                },
+                intip: {
+                    botMessage: "Gue barusan ngintip... lorongnya kosong melompong {sapaan}! Tapi pas gue nunduk, ada bayangan item berdiri tepat di ujung tangga. Nih gue sempet jepret!",
+                    image: createSceneSVG("#090d16", "#2b0909", "👤", "LORONG KOS LANTAI 2", "Terlihat siluet tinggi di ujung tangga gelap"),
+                    options: [
+                        { text: "GILA! Kunci rapat pintunya, matiin lampu kamar!", next: "kunci_pintu" },
+                        { text: "Coba telepon Pak RT atau penjaga kos sekarang!", next: "telepon_penjaga" },
+                        { text: "Buka pintu dan teriakin biar kabur!", next: "teror_awal" }
+                    ]
+                },
+                foto_lorong: {
+                    botMessage: "Barusan gue selipin HP ke celah bawah pintu terus gue foto pake flash... Astaga {sapaan}, liat sendiri deh di bawah pintu gue ada apa!",
+                    image: createSceneSVG("#111111", "#3b0d0d", "👣", "CELAH BAWAH PINTU", "Sepasang kaki pucat berdiri menghadap pintu"),
+                    options: [
+                        { text: "JANGAN BERSUARA! Mundur pelan-pelan ke pojok kamar!", next: "kunci_pintu" },
+                        { text: "Coba hubungi penjaga kos lewat WA sekarang!", next: "telepon_penjaga" },
+                        { text: "Tendang pintunya dari dalam biar dia kaget!", next: "teror_awal" }
+                    ]
+                },
+                abaikan: {
+                    botMessage: "Bukan kucing {sapaan}! Barusan gagang pintu kamar gue diputar-putar pelan dari luar, terus ada suara ketukan 3 kali sambil manggil nama gue...",
+                    options: [
+                        { text: "Jangan disahutin! Kunci ganda pintunya sekarang!", next: "kunci_pintu" },
+                        { text: "Coba foto lewat celah bawah pintu biar jelas!", next: "foto_lorong" },
+                        { text: "Tanya 'Siapa di luar?' dengan suara lantang!", next: "teror_awal" }
+                    ]
+                },
+                kunci_pintu: {
+                    botMessage: "Udah gue kunci ganda dan lampu udah mati! Tapi sekarang jendela kamar gue yang menghadap balkon malah diketuk-ketuk dari luar, padahal ini lantai 2!",
+                    image: createSceneSVG("#0f172a", "#450a0a", "🪟", "JENDELA BALKON LT. 2", "Bekas telapak tangan dingin menempel di kaca"),
+                    options: [
+                        { text: "Tutup gorden rapat-rapat, jangan ditengok sama sekali!", next: "klimaks_aman" },
+                        { text: "Nyalakan murottal/doa dari HP kamu dengan volume sedang!", next: "klimaks_aman" },
+                        { text: "Buka jendela cek siapa yang manjat balkon!", next: "teror_akhir" }
+                    ],
+                    traitOptions: {
+                        misterius: { text: "Jangan nyalakan layar HP terang-terang, duduk membelakangi jendela.", next: "klimaks_aman" },
+                        peka: { text: "Fokus dengerin suara aku aja, tutup mata & gorden sampai subuh!", next: "klimaks_aman" }
+                    }
+                },
+                telepon_penjaga: {
+                    botMessage: "Penjaga kos nggak ngangkat telepon gue! Malah barusan HP gue dapet chat dari nomor tak dikenal isinya foto kamar gue dari luar jendela!",
+                    image: createSceneSVG("#0f172a", "#450a0a", "🪟", "JENDELA BALKON LT. 2", "Bekas telapak tangan dingin menempel di kaca"),
+                    options: [
+                        { text: "Blokir nomornya! Tutup gorden dan baca doa terus!", next: "klimaks_aman" },
+                        { text: "Sembunyi di dalam lemari sampai azan subuh!", next: "klimaks_aman" },
+                        { text: "Balas chat nomor itu dan tantang balik!", next: "teror_akhir" }
+                    ]
+                },
+                teror_awal: {
+                    botMessage: "GUE BARUSAN TERIAK... Suaranya langsung berhenti, tapi tiba-tiba suhu kamar gue turun drastis sampai napas gue berasap! Lemari pakaian gue bergetar sendiri!",
+                    options: [
+                        { text: "Keluar lari ke kamar sebelah sekarang juga!", next: "klimaks_aman" },
+                        { text: "Duduk tenang, pejamkan mata, dan fokus berdoa!", next: "klimaks_aman" },
+                        { text: "Buka lemari pakaiannya sekarang!", next: "teror_akhir" }
+                    ]
+                },
+                klimaks_aman: {
+                    botMessage: "Tepat pas suara azan subuh berkumandang dari masjid depan, semua suara ketukan langsung hilang dan lampu lorong nyala lagi! Gila, sifat {kepribadian} kamu beneran nyelametin mental gue semalaman {sapaan}. Makasih banyak!",
+                    options: []
+                },
+                teror_akhir: {
+                    botMessage: "DIA ADA DI DALAM KAMAR SEKARANG!! LAMPU HP GUE KEDIP-KEDIP— [Pesan Terhapus oleh Pengirim]",
+                    options: []
+                }
+            }
+        },
+        bima: {
+            name: "Bima (Tim Pendaki)",
+            avatar: "⛰️",
+            color: "#15803d",
+            genre: "Survival",
+            time: "16:20",
+            preview: "Kabut tebal turun di Pos 3, jalur bercabang dua...",
+            story: {
+                start: {
+                    botMessage: "Sinyal baru nyantol nih {sapaan}! Tim kita kepisah sama rombongan utama di Pos 3 gunung karena badai kabut mendadak. Di depan ada dua jalur setapak yang beda arah.",
+                    options: [
+                        { text: "Kirim foto kondisi jalurnya, kita analisis bareng.", next: "foto_jalur" },
+                        { text: "Ikuti jalur kiri yang ada tanda pita merah di pohon.", next: "jalur_kiri" },
+                        { text: "Jangan jalan dulu! Dirikan tenda darurat di Pos 3.", next: "bertahan_pos" }
+                    ],
+                    traitOptions: {
+                        logis: { text: "Cek arah mata angin kompas & kontur kemiringan air hujan!", next: "jalur_kiri" },
+                        pemberani: { text: "Saya pimpin navigasi dari sini! Ikuti jalur pita merah sekarang!", next: "jalur_kiri" },
+                        peka: { text: "Cek dulu kondisi fisik semua anggota tim sebelum melangkah!", next: "bertahan_pos" }
+                    }
+                },
+                foto_jalur: {
+                    botMessage: "Nih foto persimpangannya. Sebelah kiri ada pita penanda jalur pendakian, tapi tanahnya agak curam, licin, dan angin mulai kencang.",
+                    image: createSceneSVG("#14532d", "#334155", "🌲", "PERSIMPANGAN POS 3", "Kabut tebal menyelimuti jalur kiri dengan pita merah"),
+                    options: [
+                        { text: "Lewat jalur kiri pelan-pelan, pegangan akar pohon!", next: "jalur_kiri" },
+                        { text: "Tetap stay di Pos 3 sampai kabut menipis.", next: "bertahan_pos" },
+                        { text: "Potong kompas lewat semak belukar biar cepat!", next: "tersesat_hutan" }
+                    ]
+                },
+                jalur_kiri: {
+                    botMessage: "Kita berhasil turun melewati turunan curam! Tapi di bawah ada sungai kecil yang arusnya mulai deras karena hujan di puncak. Baterai senter utama juga tinggal 15%.",
+                    image: createSceneSVG("#064e3b", "#0369a1", "🌊", "SUNGAI LERENG BAWAH", "Arus sungai keruh menghalangi jalan ke Pos 2"),
+                    options: [
+                        { text: "Cari jembatan kayu 50 meter ke arah hilir sungai!", next: "temu_sar" },
+                        { text: "Hemat baterai! Nyalakan peluit darurat tiap 2 menit!", next: "temu_sar" },
+                        { text: "Nekat seberangi arus sungai sekarang sebelum makin besar!", next: "tersesat_hutan" }
+                    ]
+                },
+                bertahan_pos: {
+                    botMessage: "Kita udah pasang bivak darurat di Pos 3. Suhu turun sampai 7 derajat dan salah satu anggota tim mulai menggigil kedinginan.",
+                    image: createSceneSVG("#1e293b", "#0f766e", "⛺", "BIVAK DARURAT POS 3", "Suhu 7°C dengan angin kencang di luar tenda"),
+                    options: [
+                        { text: "Keluarkan selimut darurat (emergency blanket) & air hangat!", next: "temu_sar" },
+                        { text: "Nyalakan kompor portable di luar pintu tenda untuk kehangatan.", next: "temu_sar" },
+                        { text: "Bongkar tenda dan paksa jalan turun dalam gelap!", next: "tersesat_hutan" }
+                    ]
+                },
+                temu_sar: {
+                    botMessage: "LIHAT DI KEJAUHAN! Ada 4 cahaya senter bergerak naik menuju posisi kita sambil meneriakkan nama tim kita! Itu tim SAR dan pemandu basecamp!",
+                    image: createSceneSVG("#064e3b", "#0284c7", "🔦", "TIM PENYELAMAT TIBA", "Cahaya senter tim SAR menembus kabut malam"),
+                    options: [
+                        { text: "Balas dengan kedipan senter HP dan tiup peluit panjang!", next: "ending_selamat" },
+                        { text: "Pastikan semua anggota tim kumpul lengkap sebelum bergerak!", next: "ending_selamat" },
+                        { text: "Siap! Langsung ikuti instruksi komandan tim SAR!", next: "ending_selamat" }
+                    ]
+                },
+                ending_selamat: {
+                    botMessage: "Alhamdulillah seluruh tim berhasil dievakuasi ke basecamp dengan selamat! Gaya kepemimpinanmu yang {kepribadian} benar-benar bikin tim tetap tenang {sapaan}!",
+                    options: []
+                },
+                tersesat_hutan: {
+                    botMessage: "Waduh arus terlalu deras / jalur tertutup longsoran tanah! Tas logistik hanyut dan sinyal HP hilang total— [Koneksi Terputus]",
+                    options: []
+                }
+            }
+        },
+        dimas: {
+            name: "Dimas (Sobat Receh)",
+            avatar: "🛵",
+            color: "#d97706",
+            genre: "Komedi",
+            time: "22:10",
+            preview: "WOY TOLONGIN GUE BAN BOCOR DI DEPAN KUBURAN!!",
+            story: {
+                start: {
+                    botMessage: "WOY TOLONGIN GUE {sapaan}!! Ban motor gue bocor pas banget di depan gerbang kuburan tua. Mana tukang tambal ban udah tutup semua 😭",
+                    options: [
+                        { text: "Hahaha karma kebanyakan ngutang gorengan!", next: "ngakak" },
+                        { text: "Kirim foto lokasi sekarang, aku otw jemput!", next: "kirim_foto" },
+                        { text: "Tuntun aja pelan-pelan sambil nyanyi lagu dangdut.", next: "tuntun" }
+                    ],
+                    traitOptions: {
+                        humoris: { text: "Tawarin ban serep ke pocong sebelahmu, kali aja dia punya!", next: "tuntun" },
+                        peka: { text: "Jangan panik! Kirim shareloc sekarang, aku langsung meluncur!", next: "kirim_foto" },
+                        pemberani: { text: "Tunggu situ 5 menit, aku ngebut bawa tali derek sekarang!", next: "drama_jalan" }
+                    }
+                },
+                ngakak: {
+                    botMessage: "Bukannya nolongin malah ketawa lu! Liat nih ban belakang gue udah gepeng kayak dompet tanggal tua!",
+                    image: createSceneSVG("#1e293b", "#475569", "🛞", "BAN MOTOR KEMPES", "Motor matic miring di pinggir jalan sepi"),
+                    options: [
+                        { text: "Oke aku otw bawa tali derek, tunggu situ!", next: "drama_jalan" },
+                        { text: "Coba sapa penunggu pohon beringin sebelahmu.", next: "tuntun" },
+                        { text: "Titipin motornya di warung, kamu jalan kaki aja.", next: "drama_jalan" }
+                    ]
+                },
+                kirim_foto: {
+                    botMessage: "Nih liat nasib temen lu yang tampan ini terdampar sendirian di pinggir jalan gelap!",
+                    image: createSceneSVG("#1e293b", "#475569", "🛞", "BAN MOTOR KEMPES", "Motor matic miring di pinggir jalan sepi"),
+                    options: [
+                        { text: "Siap meluncur! Jangan nangis ya!", next: "drama_jalan" },
+                        { text: "Aku bawain nasi goreng sekalian biar nggak lemes.", next: "drama_jalan" },
+                        { text: "Eh bensin motorku juga abis, maaf!", next: "tuntun" }
+                    ]
+                },
+                tuntun: {
+                    botMessage: "Beneran gue tuntun sambil nyanyi 'Bojo Galak' nih! Eh tiba-tiba dari balik kabut ada bapak-bapak dorong gerobak tambal ban keliling lewat!",
+                    image: createSceneSVG("#27272a", "#78350f", "🛠️", "TAMBAL BAN MISTERIUS", "Gerobak tambal ban tua di bawah lampu jalan redup"),
+                    options: [
+                        { text: "Alhamdulillah! Langsung tambal aja!", next: "plot_twist_dompet" },
+                        { text: "Cek dulu kaki bapaknya napak tanah apa nggak...", next: "plot_twist_dompet" },
+                        { text: "Tanya tarifnya dulu sebelum dibongkar!", next: "plot_twist_dompet" }
+                    ]
+                },
+                drama_jalan: {
+                    botMessage: "Cepetan {sapaan}! Soalnya barusan ada bapak-bapak tambal ban keliling lewat nawarin jasa, tapi gue baru sadar... DOMPET GUE KETINGGALAN DI RUMAH!!",
+                    image: createSceneSVG("#27272a", "#78350f", "💸", "DOMPET KETINGGALAN", "Saku celana kosong melompong"),
+                    options: [
+                        { text: "Bisa bayar pake QRIS nggak bapaknya? Coba tanya!", next: "plot_twist_dompet" },
+                        { text: "Yaudah aku bawain duit cash sekarang, tahan dulu!", next: "ending_tolong" },
+                        { text: "Suruh bapaknya nahan helmmu sebagai jaminan!", next: "ending_tolong" }
+                    ]
+                },
+                plot_twist_dompet: {
+                    botMessage: "Plot twist gila {sapaan}!! Ternyata bapak tambal bannya punya stiker QRIS dan akun e-wallet! Mana kakinya napak tanah dan dia malah ngasih gue kopi gratis!",
+                    options: [
+                        { text: "Hahaha tambal ban zaman now emang canggih!", next: "ending_selamat" },
+                        { text: "Syukurlah, buruan pulang sebelum makin malem!", next: "ending_selamat" },
+                        { text: "Jangan lupa kasih rating bintang 5 ke bapaknya!", next: "ending_selamat" }
+                    ]
+                },
+                ending_tolong: {
+                    botMessage: "Makasih banyak sobat terbaikku!! Emang cuma temen yang {kepribadian} kayak kamu yang bisa diandelin. Yuk ke pecel lele, gue traktir!",
+                    options: []
+                },
+                ending_selamat: {
+                    botMessage: "Aman, ban udah keras lagi dan gue udah nyampe rumah dengan selamat! Besok gue traktir es teh jumbo ya {sapaan}!",
+                    options: []
+                }
+            }
+        },
+        arya: {
+            name: "Agen Arya",
+            avatar: "🕵️",
+            color: "#0284c7",
+            genre: "Misteri",
+            time: "19:05",
+            preview: "Saya sudah sampai di Loker Stasiun #404.",
+            story: {
+                start: {
+                    botMessage: "Saya sudah menemukan koper rahasia di Loker Stasiun #404, tapi terkunci dengan kode 3 digit. Ada secarik kertas petunjuk di dalamnya.",
+                    options: [
+                        { text: "Kirim foto kertas petunjuknya ke saya sekarang.", next: "petunjuk_1" },
+                        { text: "Coba masukkan angka 404 sesuai nomor loker.", next: "salah_kode" },
+                        { text: "Bawa pulang saja kopernya sebelum ada yang lihat.", next: "bahaya" }
+                    ],
+                    traitOptions: {
+                        logis: { text: "Kirim foto petunjuk & periksa apakah ada kabel jebakan di engsel!", next: "petunjuk_1" },
+                        misterius: { text: "Periksa dulu sekitar peron, pastikan tidak ada yang membuntuti.", next: "petunjuk_1" }
+                    }
+                },
+                petunjuk_1: {
+                    botMessage: "Ini foto catatan pertama yang tertempel di atas koper. Menurut analisis kamu, berapa kombinasi 3 angkanya?",
+                    image: createSceneSVG("#0f172a", "#1e3a8a", "🔐", "KODE Lapis 1: [ 7 - ? - 9 ]", "Catatan: 'Angka tengah adalah jumlah sisi segitiga'"),
+                    options: [
+                        { text: "Kodenya 739! Segitiga punya 3 sisi!", next: "lapis_dua" },
+                        { text: "Coba 749, mungkin maksudnya empat.", next: "salah_kode" },
+                        { text: "Coba 709 aja dulu.", next: "salah_kode" }
+                    ]
+                },
+                salah_kode: {
+                    botMessage: "Alarm kecil di koper berbunyi 'BEEP'! Kesempatan tinggal 1 kali lagi sebelum data di dalamnya terhapus otomatis. Lihat petunjuknya baik-baik!",
+                    image: createSceneSVG("#0f172a", "#1e3a8a", "🔐", "KODE Lapis 1: [ 7 - ? - 9 ]", "Catatan: 'Angka tengah adalah jumlah sisi segitiga'"),
+                    options: [
+                        { text: "739! Masukkan cepat sebelum waktu habis!", next: "lapis_dua" },
+                        { text: "937! Dibalik urutannya!", next: "gagal" },
+                        { text: "719! Cepat tekan!", next: "gagal" }
+                    ]
+                },
+                bahaya: {
+                    botMessage: "Tidak bisa, kopernya dirantai ke dinding loker! Kita harus memecahkan kodenya di tempat sekarang juga.",
+                    options: [
+                        { text: "Oke, kirim foto petunjuk kodenya ke sini.", next: "petunjuk_1" },
+                        { text: "Coba tebak 739 secara acak!", next: "lapis_dua" },
+                        { text: "Tinggalkan saja, terlalu berisiko.", next: "gagal" }
+                    ]
+                },
+                lapis_dua: {
+                    botMessage: "KLIK! Kunci pertama terbuka! Tapi di dalamnya ada tablet terenkripsi dengan pertanyaan keamanan kedua, dan langkah kaki penjaga mulai mendekati area loker!",
+                    image: createSceneSVG("#090d16", "#312e81", "💻", "PERTANYAAN KEAMANAN", "'Apa yang selalu bertambah tapi tidak pernah berkurang?'"),
+                    options: [
+                        { text: "Jawab: UMUR! Cepat ketik sebelum penjaga lewat!", next: "berhasil" },
+                        { text: "Jawab: UANG! Pasti itu jawabannya!", next: "gagal" },
+                        { text: "Cabut harddisk-nya paksa dan langsung lari!", next: "gagal" }
+                    ],
+                    traitOptions: {
+                        logis: { text: "Jawab: UMUR! Lalu aktifkan mode transfer cepat ke server!", next: "berhasil" },
+                        misterius: { text: "Ketik UMUR, hapus jejak sidik jari, dan menyelinap keluar!", next: "berhasil" }
+                    }
+                },
+                berhasil: {
+                    botMessage: "AKSES DITERIMA! Semua dokumen rahasia berhasil saya unduh ke server pusat tepat sebelum penjaga berpatroli lewat. Insting {kepribadian} kamu luar biasa, partner!",
+                    options: []
+                },
+                gagal: {
+                    botMessage: "Layar tablet berubah merah... sistem menghancurkan data secara otomatis dan alarm stasiun berbunyi. Misi gagal!",
+                    options: []
+                }
+            }
+        },
+        hendra: {
+            name: "Pak Hendra (Bos)",
+            avatar: "💼",
+            color: "#059669",
+            genre: "Drama Kerja",
+            time: "17:45",
+            preview: "Bisa tolong cek slide presentasi untuk besok pagi?",
+            story: {
+                start: {
+                    botMessage: "Selamat sore {sapaan}. Klien utama kita barusan minta perubahan besar pada data grafik untuk presentasi tender besok jam 8 pagi. Kamu masih sempat revisi malam ini?",
+                    options: [
+                        { text: "Siap Pak, tolong kirim poin revisinya biar saya pelajari.", next: "profesional" },
+                        { text: "Bisa Pak, tapi besok pagi saya izin masuk agak siang ya?", next: "nego" },
+                        { text: "Maaf Pak, jam kerja sudah selesai. Besok subuh saya kerjakan.", next: "tegas" }
+                    ],
+                    traitOptions: {
+                        logis: { text: "Bisa Pak, kirimkan raw data-nya supaya saya rapikan rumusnya.", next: "profesional" },
+                        peka: { text: "Siap Pak, Bapak juga jangan lupa istirahat, biar saya yang handle.", next: "profesional" },
+                        pemberani: { text: "Beres Pak! Malam ini saya selesaikan sampai klien pasti setuju!", next: "profesional" }
+                    }
+                },
+                profesional: {
+                    botMessage: "Terima kasih atas dedikasinya. Ternyata ada sedikit masalah: tim keuangan salah kirim angka anggaran di slide ke-12. Menurutmu sebaiknya kita tampilkan data konservatif atau optimis?",
+                    options: [
+                        { text: "Tampilkan data konservatif agar lebih aman dan realistis.", next: "presentasi_siap" },
+                        { text: "Sertakan kedua skenario (konservatif & optimis) di slide.", next: "presentasi_siap" },
+                        { text: "Hapus saja slide ke-12 biar klien nggak banyak tanya.", next: "krisis_klien" }
+                    ]
+                },
+                nego: {
+                    botMessage: "Boleh, besok kamu masuk jam 10 pagi saja setelah rapat selesai. Oh ya, tim keuangan baru kirim revisi angka anggaran. Sebaiknya pakai skenario konservatif atau optimis?",
+                    options: [
+                        { text: "Tampilkan dua skenario sekaligus agar klien punya pilihan.", next: "presentasi_siap" },
+                        { text: "Pakai angka konservatif supaya target mudah tercapai.", next: "presentasi_siap" },
+                        { text: "Kosongkan dulu angkanya, bahas lisan saja besok.", next: "krisis_klien" }
+                    ]
+                },
+                tegas: {
+                    botMessage: "Saya hargai batas waktu istirahatmu. Kalau begitu besok jam 06.30 pagi kita meeting singkat dulu sebelum ketemu klien ya. Kamu sanggup?",
+                    options: [
+                        { text: "Sanggup Pak, jam 06.30 saya sudah standby di ruang rapat.", next: "presentasi_siap" },
+                        { text: "Bisa Pak, tolong emailkan saja bahan mentahnya malam ini.", next: "presentasi_siap" },
+                        { text: "Waduh kepagian Pak, jam 07.45 aja langsung ketemu klien.", next: "krisis_klien" }
+                    ]
+                },
+                presentasi_siap: {
+                    botMessage: "Ide yang sangat brilian! Setelah saya cek ulang drafnya, alurnya jadi jauh lebih meyakinkan dan profesional untuk dipresentasikan besok.",
+                    options: [
+                        { text: "Terima kasih Pak, file final sudah saya kirim ke email Bapak.", next: "ending_sukses" },
+                        { text: "Semoga presentasi besok berjalan lancar dan tender goal!", next: "ending_sukses" },
+                        { text: "Siap Pak, selamat beristirahat malam ini.", next: "ending_sukses" }
+                    ]
+                },
+                krisis_klien: {
+                    botMessage: "Wah kalau begitu klien bisa ragu dengan kesiapan tim kita besok. Baiklah, malam ini biar saya dan manajer divisi lain yang lembur membereskannya.",
+                    options: [
+                        { text: "Maaf Pak, biar saya bantu bagian desain slidenya saja.", next: "ending_aman" },
+                        { text: "Baik Pak, besok pagi saya bantu siapkan dokumen cetaknya.", next: "ending_aman" },
+                        { text: "Terima kasih pengertiannya Pak, selamat malam.", next: "ending_aman" }
+                    ]
+                },
+                ending_sukses: {
+                    botMessage: "Mantap, kerja luar biasa {sapaan}! Karakter kamu yang {kepribadian} sangat dibutuhkan perusahaan. Bulan depan saya rekomendasikan promosi jabatan!",
+                    options: []
+                },
+                ending_aman: {
+                    botMessage: "Oke, sampai ketemu di kantor besok pagi. Selamat malam.",
+                    options: []
+                }
+            }
+        }
+    };
+
+    // ========================================================
+    // LOGIKA NAVIGASI & SISTEM CHAT
+    // ========================================================
+    let currentContactId = null;
+
+    const setupScreen = document.getElementById("setup-screen");
+    const homeScreen = document.getElementById("home-screen");
+    const chatScreen = document.getElementById("chat-screen");
+    const personalityListEl = document.getElementById("personality-list");
+    const unlockBtn = document.getElementById("unlock-btn");
+    const profileBadge = document.getElementById("profile-badge");
+    const contactListEl = document.getElementById("contact-list");
+    const chatBox = document.getElementById("chat-box");
+    const choicesContainer = document.getElementById("choices-container");
+    const statusText = document.getElementById("status-text");
+    const chatNameEl = document.getElementById("chat-name");
+    const chatAvatarEl = document.getElementById("chat-avatar");
+    const clockDisplay = document.getElementById("clock-display");
+    const imgModal = document.getElementById("img-modal");
+    const modalImgSrc = document.getElementById("modal-img-src");
+
+    // Render pilihan 5 kepribadian di layar awal
+    function renderPersonalities() {
+        personalityListEl.innerHTML = "";
+        personalitiesData.forEach(p => {
+            const card = document.createElement("div");
+            card.classList.add("personality-card");
+            card.id = `pers-${p.id}`;
+            card.onclick = () => selectPersonality(p);
+
+            card.innerHTML = `
+                <div class="personality-icon">${p.icon}</div>
+                <div class="personality-info">
+                    <h4>${p.name}</h4>
+                    <p>${p.desc}</p>
+                </div>
+            `;
+            personalityListEl.appendChild(card);
+        });
+    }
+
+    function updatePlayerName(val) {
+        playerProfile.name = val.trim();
+        checkSetupComplete();
+    }
+
+    function selectGender(gender, icon) {
+        playerProfile.gender = gender;
+        playerProfile.genderIcon = icon;
+
+        document.getElementById("gender-cowok").classList.toggle("active", gender === "Cowok");
+        document.getElementById("gender-cewek").classList.toggle("active", gender === "Cewek");
+        checkSetupComplete();
+    }
+
+    function selectPersonality(personalityObj) {
+        playerProfile.personality = personalityObj;
+
+        document.querySelectorAll(".personality-card").forEach(el => el.classList.remove("active"));
+        document.getElementById(`pers-${personalityObj.id}`).classList.add("active");
+        checkSetupComplete();
+    }
+
+    function checkSetupComplete() {
+        if (playerProfile.name.length > 0 && playerProfile.gender && playerProfile.personality) {
+            unlockBtn.disabled = false;
+            unlockBtn.innerText = `🔓 Buka HP (${playerProfile.name})`;
+        } else {
+            unlockBtn.disabled = true;
+            unlockBtn.innerText = "🔒 Lengkapi Profil Dahulu";
+        }
+    }
+
+    function unlockPhone() {
+        if (!playerProfile.name || !playerProfile.gender || !playerProfile.personality) return;
+
+        profileBadge.innerHTML = `${playerProfile.genderIcon} ${playerProfile.name} (${playerProfile.personality.tag}) ✎`;
+        setupScreen.classList.add("hidden");
+        homeScreen.classList.remove("hidden");
+    }
+
+    function backToSetup() {
+        homeScreen.classList.add("hidden");
+        setupScreen.classList.remove("hidden");
+    }
+
+    // Render daftar 5 kontak di halaman utama
+    function renderContactList() {
+        contactListEl.innerHTML = "";
+        Object.keys(contactsData).forEach(key => {
+            const c = contactsData[key];
+            const item = document.createElement("div");
+            item.classList.add("contact-item");
+            item.onclick = () => openChat(key);
+
+            item.innerHTML = `
+                <div class="contact-avatar" style="background-color: ${c.color};">${c.avatar}</div>
+                <div class="contact-meta">
+                    <div class="contact-top">
+                        <h4>${c.name}</h4>
+                        <span class="contact-time">${c.time}</span>
+                    </div>
+                    <div class="contact-bottom">
+                        <div class="contact-preview">${c.preview}</div>
+                        <span class="genre-badge">${c.genre}</span>
+                    </div>
+                </div>
+            `;
+            contactListEl.appendChild(item);
+        });
+    }
+
+    function openChat(contactId) {
+        currentContactId = contactId;
+        const contact = contactsData[contactId];
+
+        chatNameEl.innerText = contact.name;
+        chatAvatarEl.innerText = contact.avatar;
+        chatAvatarEl.style.backgroundColor = contact.color;
+        clockDisplay.innerText = contact.time;
+
+        homeScreen.classList.add("hidden");
+        chatScreen.classList.remove("hidden");
+
+        chatBox.innerHTML = `
+            <div class="wa-encryption-banner">
+                🔒 Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini yang dapat membacanya.
+            </div>
+        `;
+        renderNode("start");
+    }
+
+    function goBackToContacts() {
+        currentContactId = null;
+        chatScreen.classList.add("hidden");
+        homeScreen.classList.remove("hidden");
+    }
+
+    function addMessage(text, sender, imageUrl = null) {
+        const contact = contactsData[currentContactId];
+        const msgDiv = document.createElement("div");
+        msgDiv.classList.add("message", sender);
+
+        let imgHtml = "";
+        if (imageUrl) {
+            imgHtml = `
+                <div class="chat-img-wrap" onclick="openModal('${imageUrl}')">
+                    <img src="${imageUrl}" alt="Lampiran Foto">
+                </div>
+            `;
+        }
+
+        const ticksHtml = sender === "sent" ? `<span class="blue-ticks">✓✓</span>` : "";
+
+        msgDiv.innerHTML = `
+            ${imgHtml}${text}
+            <div class="msg-meta">
+                <span class="time">${contact ? contact.time : "21:45"}</span>
+                ${ticksHtml}
+            </div>
+        `;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Mengganti placeholder dinamis sesuai profil pemain (Nama, Gender, Kepribadian)
+    function personalizeText(rawText) {
+        const sapaanGender = playerProfile.gender === "Cewek" ? "Sis" : "Bro";
+        const namaPemain = playerProfile.name || sapaanGender;
+        const sifat = playerProfile.personality ? playerProfile.personality.tag.toLowerCase() : "keren";
+
+        return rawText
+            .replace(/\{nama\}/g, namaPemain)
+            .replace(/\{sapaan\}/g, sapaanGender)
+            .replace(/\{kepribadian\}/g, sifat);
+    }
+
+    // Render balasan lawan bicara & opsi jawaban
+    function renderNode(nodeKey) {
+        if (!currentContactId) return;
+        const contact = contactsData[currentContactId];
+        const node = contact.story[nodeKey];
+        if (!node) return;
+
+        statusText.innerText = "mengetik...";
+        choicesContainer.innerHTML = `<div class="waiting-text">${contact.name} sedang mengetik...</div>`;
+
+        const activeContactSnapshot = currentContactId;
+
+        setTimeout(() => {
+            if (currentContactId !== activeContactSnapshot) return;
+
+            statusText.innerText = "online";
+            let finalMessage = personalizeText(node.botMessage);
+            if (nodeKey === "start" && playerProfile.name) {
+                finalMessage = `${playerProfile.name}! ${finalMessage}`;
+            }
+
+            addMessage(finalMessage, "received", node.image || null);
+            renderChoices(node);
+        }, 1200);
+    }
+
+    function renderChoices(node) {
+        choicesContainer.innerHTML = "";
+        const baseOptions = node.options || [];
+
+        if (baseOptions.length === 0) {
+            const endWrap = document.createElement("div");
+            endWrap.classList.add("end-actions");
+
+            const restartBtn = document.createElement("button");
+            restartBtn.classList.add("choice-btn", "restart-btn");
+            restartBtn.innerText = "🔄 Ulangi Cerita";
+            restartBtn.onclick = () => openChat(currentContactId);
+
+            const menuBtn = document.createElement("button");
+            menuBtn.classList.add("choice-btn", "menu-btn");
+            menuBtn.innerText = "💬 Pilih Kontak Lain";
+            menuBtn.onclick = goBackToContacts;
+
+            endWrap.appendChild(restartBtn);
+            endWrap.appendChild(menuBtn);
+            choicesContainer.appendChild(endWrap);
+            return;
+        }
+
+        // Cek apakah ada opsi spesial sesuai kepribadian pemain di babak ini
+        const traitId = playerProfile.personality ? playerProfile.personality.id : null;
+        const specialOpt = (node.traitOptions && traitId) ? node.traitOptions[traitId] : null;
+
+        let displayOptions = [...baseOptions];
+        if (specialOpt) {
+            // Gantikan opsi ke-3 dengan opsi eksklusif kepribadian agar tetap 3 pilihan rapi
+            displayOptions[displayOptions.length - 1] = { ...specialOpt, isSpecial: true };
+        }
+
+        displayOptions.forEach(option => {
+            const btn = document.createElement("button");
+            btn.classList.add("choice-btn");
+
+            const personalizedOptionText = personalizeText(option.text);
+
+            if (option.isSpecial) {
+                btn.classList.add("special-trait");
+                btn.innerHTML = `<span class="trait-tag">${playerProfile.personality.icon} ${playerProfile.personality.tag}</span>${personalizedOptionText}`;
+            } else {
+                btn.innerText = personalizedOptionText;
+            }
+
+            btn.onclick = () => {
+                addMessage(personalizedOptionText, "sent");
+                renderNode(option.next);
+            };
+            choicesContainer.appendChild(btn);
+        });
+    }
+
+    function openModal(src) {
+        modalImgSrc.src = src;
+        imgModal.classList.remove("hidden");
+    }
+
+    function closeModal() {
+        imgModal.classList.add("hidden");
+    }
+
+    // Inisialisasi pilihan karakter & daftar kontak saat halaman dimuat
+    renderPersonalities();
+    renderContactList();
+</script>
+
+<script src="/vexel-leaderboard.js" data-game-id="chat-simulator" defer></script></body>
+</html>
