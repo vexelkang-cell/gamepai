@@ -56,6 +56,17 @@
     "url": "games/block-puzzle/index.html"
   },
   {
+    "name": "Bumi Hancur",
+    "category": "Simulasi",
+    "categories": [
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/bumi-hancur/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/bumi-hancur/index.html"
+  },
+  {
     "name": "Dolanan Voly",
     "category": "Olahraga",
     "categories": [
