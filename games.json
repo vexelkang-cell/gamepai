@@ -67,6 +67,18 @@
     "url": "games/bumi-hancur/index.html"
   },
   {
+    "name": "Chat Simulator",
+    "category": "Simulasi",
+    "categories": [
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Chat Simulator",
+    "image": "games/chat-simulator/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/chat-simulator/index.html"
+  },
+  {
     "name": "Dolanan Voly",
     "category": "Olahraga",
     "categories": [
