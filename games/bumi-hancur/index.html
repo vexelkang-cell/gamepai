@@ -556,6 +556,12 @@ let currentAliveCells = 1;
 let coreIntegrity = 1.0; // Ketahanan bola inti di dalam Bumi (1.0 = utuh, 0.0 = meledak musnah)
 let isEarthDestroyed = false;
 
+// Urutan visual kehancuran akhir Bumi (tidak mengubah hitungan damage/fisika).
+let earthExplosionActive = false;
+let earthExplosionTimer = 0;
+const EARTH_EXPLOSION_DURATION = 3.8;
+let earthDebris = [];
+
 // --- ENTITAS EFEK & PROYEKTIL ---
 let stars = [];
 let asteroids = [];
@@ -618,6 +624,9 @@ function generateStars() {
 // --- PEMBANGKIT PLANET BUMI 3D PIXEL ART ---
 function generateEarth() {
     isEarthDestroyed = false;
+    earthExplosionActive = false;
+    earthExplosionTimer = 0;
+    earthDebris = [];
     coreIntegrity = 1.0;
     const banner = document.getElementById('destroyed-banner');
     if (banner) banner.classList.add('hidden');
@@ -1008,14 +1017,12 @@ function damageEarth(cx, cy, radius, intensity = 1, mode = 'destroy') {
             spawnExplosionParticles(cx, cy, 6, ['#ffffff', '#fef08a', '#f97316']);
         }
 
-        // Jika Inti Bumi akhirnya hancur total, picu ledakan kiamat besar!
-        if (coreIntegrity <= 0) {
-            sfx.playExplosion(2.6);
+        // Saat inti mencapai nol, animasi kehancuran final akan dimulai dari updateHUD().
+        // Efek ledakan awal yang kecil tetap dipertahankan sebagai penanda transisi.
+        if (coreIntegrity <= 0 && !earthExplosionActive && !isEarthDestroyed) {
             screenShake = 14;
             flashColor = '#ffffff';
             flashAlpha = 0.85;
-            shockwaves.push({ x: EARTH_CX, y: EARTH_CY, r: 4, maxR: 75, color: '#fef08a', alpha: 1 });
-            spawnExplosionParticles(EARTH_CX, EARTH_CY, 70, ['#ffffff', '#fef08a', '#fb923c', '#ef4444']);
         }
     }
 
@@ -1751,6 +1758,68 @@ function updateSimulation() {
     if (screenShake > 0) screenShake *= 0.84;
     if (screenShake < 0.2) screenShake = 0;
     if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.05);
+
+    // Jalankan hitungan animasi kehancuran hingga selesai sebelum menampilkan hasil akhir.
+    if (earthExplosionActive) {
+        earthExplosionTimer = Math.min(EARTH_EXPLOSION_DURATION, earthExplosionTimer + 1 / 60);
+        const progress = earthExplosionTimer / EARTH_EXPLOSION_DURATION;
+        for (let i = earthDebris.length - 1; i >= 0; i--) {
+            const piece = earthDebris[i];
+            piece.x += piece.vx;
+            piece.y += piece.vy;
+            piece.vx *= 0.986;
+            piece.vy *= 0.986;
+            piece.rotation += piece.spin;
+            piece.life = Math.max(0, 1 - progress);
+        }
+        if (earthExplosionTimer >= EARTH_EXPLOSION_DURATION) {
+            earthExplosionActive = false;
+            isEarthDestroyed = true;
+            const banner = document.getElementById('destroyed-banner');
+            if (banner) banner.classList.remove('hidden');
+            const statusLabel = document.getElementById('status-label');
+            if (statusLabel) statusLabel.textContent = 'Musnah';
+        }
+    }
+}
+
+// --- ANIMASI KIAMAT: PECAHAN PLANET, GELOMBANG KEJUT, DAN KILATAN ---
+function startEarthDestructionAnimation() {
+    if (earthExplosionActive || isEarthDestroyed) return;
+    earthExplosionActive = true;
+    earthExplosionTimer = 0;
+    earthDebris = [];
+
+    const palette = ['#38bdf8', '#2563eb', '#16a34a', '#15803d', '#f97316',
+        '#fb923c', '#fef08a', '#e2e8f0', '#94a3b8', '#7dd3fc', '#7c2d12'];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.sqrt(Math.random()) * EARTH_R;
+        const speed = 0.7 + Math.random() * 2.8;
+        earthDebris.push({
+            x: EARTH_CX + Math.cos(angle) * distance,
+            y: EARTH_CY + Math.sin(angle) * distance,
+            vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 0.8,
+            vy: Math.sin(angle) * speed + (Math.random() - 0.5) * 0.8,
+            size: 1 + Math.floor(Math.random() * 4),
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rotation: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.22,
+            life: 1
+        });
+    }
+
+    sfx.playExplosion(2.8);
+    screenShake = 24;
+    flashColor = '#ffffff';
+    flashAlpha = 1;
+    shockwaves.push(
+        { x: EARTH_CX, y: EARTH_CY, r: 3, maxR: 118, color: '#ffffff', alpha: 1 },
+        { x: EARTH_CX, y: EARTH_CY, r: 2, maxR: 96, color: '#f97316', alpha: 0.95 },
+        { x: EARTH_CX, y: EARTH_CY, r: 1, maxR: 140, color: '#38bdf8', alpha: 0.8 }
+    );
+    spawnExplosionParticles(EARTH_CX, EARTH_CY, 120,
+        ['#ffffff', '#fef08a', '#fb923c', '#ef4444', '#38bdf8']);
 }
 
 // --- UPDATE HUD STATUS BUMI ---
@@ -1791,10 +1860,12 @@ function updateHUD() {
             healthText.className = 'font-extrabold text-red-400 tabular-nums';
             healthBar.className = 'h-full rounded-full bg-gradient-to-r from-red-600 to-rose-500 transition-all duration-150';
         } else if (!isEarthDestroyed) {
-            isEarthDestroyed = true;
-            statusLabel.textContent = 'Musnah';
-            const banner = document.getElementById('destroyed-banner');
-            if (banner) banner.classList.remove('hidden');
+            if (!earthExplosionActive) startEarthDestructionAnimation();
+            statusLabel.textContent = 'MELEDAK!';
+            statusLabel.className = 'font-semibold text-orange-400 animate-pulse';
+            statusDot.className = 'inline-block w-2 h-2 rounded-full bg-orange-500 animate-ping';
+            healthText.textContent = '0.0%';
+            healthBar.style.width = '0%';
         }
     }
 }
@@ -1835,7 +1906,7 @@ function renderScene() {
     ctx.save();
 
     // Aura atmosfer mengikuti bentuk bulat Bumi.
-    if (!isEarthDestroyed) {
+    if (!isEarthDestroyed && !earthExplosionActive) {
         const crustRatio = Math.max(0, Math.min(1, currentAliveCells / totalInitialCells));
         const atmoGrad = ctx.createRadialGradient(
             EARTH_CX - 14, EARTH_CY - 14, EARTH_R * 0.55,
@@ -1855,9 +1926,22 @@ function renderScene() {
         ctx.fill();
     }
 
-    // 3. Gambar Planet Bumi Berotasi 3D + Bola Inti Pijar (1x Fast Buffer Blit)
-    updateEarthPixelBuffer();
-    ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
+    // 3. Bumi mulai menghilang saat ledakan final mengambil alih layar.
+    if (!earthExplosionActive) {
+        updateEarthPixelBuffer();
+        ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
+    } else if (earthExplosionTimer < 0.22) {
+        const collapse = earthExplosionTimer / 0.22;
+        const shrink = 1 - collapse * 0.24;
+        ctx.save();
+        ctx.globalAlpha = 1 - collapse * 0.72;
+        ctx.translate(EARTH_CX, EARTH_CY);
+        ctx.scale(shrink, shrink);
+        ctx.translate(-EARTH_CX, -EARTH_CY);
+        updateEarthPixelBuffer();
+        ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
+        ctx.restore();
+    }
     ctx.restore(); // Selesai menggambar Bumi; objek lain memakai koordinat kanvas yang sama.
 
     // 4. Gambar Sinar Laser Aktif jika jari sedang menekan dengan mode Laser atau Pembeku
@@ -2066,7 +2150,78 @@ function renderScene() {
     }
     ctx.globalAlpha = 1;
 
-    // 19. Kilatan Cahaya Ledakan Besar
+    // 19. Animasi kehancuran final: bola api, cincin energi, sinar, dan pecahan Bumi.
+    if (earthExplosionActive) {
+        const p = Math.min(1, earthExplosionTimer / EARTH_EXPLOSION_DURATION);
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        const blastRadius = 8 + easeOut * 112;
+        const blastAlpha = Math.max(0, 1 - p * 1.12);
+
+        // Bola api berlapis dengan inti putih-kuning dan tepi magma.
+        if (p < 0.82) {
+            const radius = blastRadius * (0.28 + p * 0.85);
+            const glow = ctx.createRadialGradient(EARTH_CX, EARTH_CY, 1, EARTH_CX, EARTH_CY, radius);
+            glow.addColorStop(0, 'rgba(255,255,255,' + (0.98 * blastAlpha) + ')');
+            glow.addColorStop(0.18, 'rgba(254,240,138,' + (0.9 * blastAlpha) + ')');
+            glow.addColorStop(0.48, 'rgba(249,115,22,' + (0.72 * blastAlpha) + ')');
+            glow.addColorStop(0.78, 'rgba(220,38,38,' + (0.38 * blastAlpha) + ')');
+            glow.addColorStop(1, 'rgba(127,29,29,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(EARTH_CX, EARTH_CY, radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Rangkaian cincin kejut besar.
+        for (let ring = 0; ring < 3; ring++) {
+            const delay = ring * 0.12;
+            const rp = Math.max(0, Math.min(1, (p - delay) / (1 - delay)));
+            const rr = 8 + rp * (112 + ring * 18);
+            ctx.globalAlpha = Math.max(0, 0.9 * (1 - rp));
+            ctx.strokeStyle = ['#ffffff', '#fef08a', '#38bdf8'][ring];
+            ctx.lineWidth = Math.max(0.7, 3.2 - rp * 2.4);
+            ctx.beginPath();
+            ctx.arc(EARTH_CX, EARTH_CY, rr, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Semburan sinar energi radial pada fase awal ledakan.
+        if (p < 0.68) {
+            const rayAlpha = (1 - p / 0.68) * 0.8;
+            ctx.save();
+            ctx.translate(EARTH_CX, EARTH_CY);
+            ctx.rotate(p * 1.8);
+            ctx.globalAlpha = rayAlpha;
+            for (let ray = 0; ray < 28; ray++) {
+                const angle = (Math.PI * 2 * ray) / 28;
+                const inner = 12 + p * 28;
+                const outer = 48 + p * 88 + (ray % 3) * 12;
+                ctx.strokeStyle = ray % 3 === 0 ? '#ffffff' : (ray % 3 === 1 ? '#fbbf24' : '#fb923c');
+                ctx.lineWidth = ray % 4 === 0 ? 2.2 : 1;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+                ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // Puing pixel Bumi terlontar, berputar, lalu memudar.
+        for (let i = 0; i < earthDebris.length; i++) {
+            const piece = earthDebris[i];
+            ctx.save();
+            ctx.translate(piece.x, piece.y);
+            ctx.rotate(piece.rotation);
+            ctx.globalAlpha = Math.max(0, piece.life * blastAlpha);
+            ctx.fillStyle = piece.color;
+            ctx.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size);
+            ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 20. Kilatan Cahaya Ledakan Besar
     if (flashAlpha > 0) {
         ctx.fillStyle = flashColor;
         ctx.globalAlpha = flashAlpha;
