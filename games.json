@@ -124,6 +124,18 @@
     "url": "games/futsal-3vs3/index.html"
   },
   {
+    "name": "Gosok Gosok Berhadiah",
+    "category": "Puzzle",
+    "categories": [
+      "Puzzle",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/gosok-gosok-berhadiah/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/gosok-gosok-berhadiah/index.html"
+  },
+  {
     "name": "Hutan Serigala",
     "category": "Game Score",
     "categories": [
