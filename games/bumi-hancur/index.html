@@ -42,11 +42,12 @@
 
         canvas {
             position: absolute;
-            top: 0;
-            left: 0;
+            top: 50%;
+            left: 50%;
             display: block;
             width: 100%;
             height: 100%;
+            transform: translate(-50%, -50%);
             image-rendering: pixelated;
             image-rendering: crisp-edges;
             cursor: crosshair;
@@ -226,6 +227,34 @@ const PIXEL_W = 216;
 const PIXEL_H = 384;
 canvas.width = PIXEL_W;
 canvas.height = PIXEL_H;
+
+// Jaga rasio asli kanvas 9:16. Jangan meregangkan koordinat X dan Y
+// secara terpisah saat area game menjadi lebih tinggi/lebar pada fullscreen.
+function fitCanvasToShell() {
+    const shell = document.getElementById('game-shell');
+    if (!shell) return;
+
+    const availableWidth = shell.clientWidth;
+    const availableHeight = shell.clientHeight;
+    if (!availableWidth || !availableHeight) return;
+
+    const scale = Math.min(
+        availableWidth / PIXEL_W,
+        availableHeight / PIXEL_H
+    );
+    const displayWidth = PIXEL_W * scale;
+    const displayHeight = PIXEL_H * scale;
+
+    canvas.style.width = displayWidth + 'px';
+    canvas.style.height = displayHeight + 'px';
+    canvas.style.left = '50%';
+    canvas.style.top = '50%';
+    canvas.style.transform = 'translate(-50%, -50%)';
+}
+
+fitCanvasToShell();
+window.addEventListener('resize', fitCanvasToShell);
+document.addEventListener('fullscreenchange', fitCanvasToShell);
 
 // --- SISTEM AUDIO SINTETIS (WEB AUDIO API) ---
 class SoundFX {
@@ -1740,18 +1769,11 @@ function renderScene() {
     }
     ctx.globalAlpha = 1;
 
-    // 2b. Koreksi rasio tampilan agar Bumi tetap bulat pada layar fullscreen.
-    // Canvas internal 216x384 dapat dipaksa mengikuti rasio layar perangkat.
-    // Kompensasi hanya diterapkan pada planet dan auranya, tanpa mengubah fisika/gameplay.
-    const earthDisplayYScale = canvas.clientHeight > 0
-        ? (canvas.clientWidth / canvas.clientHeight) * (PIXEL_H / PIXEL_W)
-        : 1;
+    // Kanvas sudah dipasang dengan rasio 9:16 secara utuh,
+    // sehingga planet dan seluruh objek tidak mengalami peregangan.
     ctx.save();
-    ctx.translate(EARTH_CX, EARTH_CY);
-    ctx.scale(1, earthDisplayYScale);
-    ctx.translate(-EARTH_CX, -EARTH_CY);
 
-    // Aura atmosfer ikut dikoreksi agar tetap melingkar.
+    // Aura atmosfer mengikuti bentuk bulat Bumi.
     if (!isEarthDestroyed) {
         const crustRatio = Math.max(0, Math.min(1, currentAliveCells / totalInitialCells));
         const atmoGrad = ctx.createRadialGradient(
@@ -1775,7 +1797,7 @@ function renderScene() {
     // 3. Gambar Planet Bumi Berotasi 3D + Bola Inti Pijar (1x Fast Buffer Blit)
     updateEarthPixelBuffer();
     ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
-    ctx.restore(); // Elemen game lain tetap memakai koordinat aslinya.
+    ctx.restore(); // Selesai menggambar Bumi; objek lain memakai koordinat kanvas yang sama.
 
     // 4. Gambar Sinar Laser Aktif jika jari sedang menekan dengan mode Laser atau Pembeku
     if (isPointerDown && (currentWeapon === 'laser' || currentWeapon === 'freeze')) {
