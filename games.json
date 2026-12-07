@@ -290,6 +290,17 @@
     "url": "games/piano-online/index.html"
   },
   {
+    "name": "Pop It",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/pop-it/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/pop-it/index.html"
+  },
+  {
     "name": "Puzzle 3x3",
     "category": "Puzzle",
     "categories": [
