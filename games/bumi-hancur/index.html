@@ -132,6 +132,17 @@
         </div>
     </div>
 
+    <!-- Kontrol Zoom Kamera Bumi: hanya mengubah tampilan, bukan ukuran fisika planet -->
+    <div id="zoom-controls" class="interactive absolute right-3 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-1.5">
+        <button id="btn-zoom-in" type="button" title="Perbesar Bumi" aria-label="Perbesar Bumi"
+            class="w-10 h-10 rounded-xl border border-slate-600/80 bg-slate-900/90 text-white text-2xl font-bold shadow-lg active:scale-90 hover:border-cyan-400 transition">+</button>
+        <span id="zoom-level" class="min-w-10 text-center rounded-lg px-1.5 py-1 bg-slate-900/90 border border-slate-700 text-[10px] font-bold text-cyan-300">1.0×</span>
+        <button id="btn-zoom-out" type="button" title="Perkecil Bumi" aria-label="Perkecil Bumi"
+            class="w-10 h-10 rounded-xl border border-slate-600/80 bg-slate-900/90 text-white text-2xl font-bold shadow-lg active:scale-90 hover:border-cyan-400 transition">−</button>
+        <button id="btn-zoom-reset" type="button" title="Reset Zoom" aria-label="Reset Zoom"
+            class="w-10 h-8 rounded-lg border border-slate-700 bg-slate-900/85 text-[9px] font-bold text-slate-300 shadow active:scale-90">RESET</button>
+    </div>
+
     <!-- Modal / Pesan Kemenangan saat Bumi Hancur Total -->
     <div id="destroyed-banner" class="hidden absolute inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/75 backdrop-blur-sm">
         <div class="interactive bg-slate-900/95 border border-red-500/50 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl transform transition-all">
@@ -458,7 +469,13 @@ const sfx = new SoundFX();
 const EARTH_CX = Math.floor(PIXEL_W / 2);
 const EARTH_CY = Math.floor(PIXEL_H * 0.40);
 const EARTH_R = 60;
-const CORE_R = 30; // Radius Bola Inti Magma & Inti Dalam di tengah Bumi
+const CORE_R = 30;
+
+// Zoom kamera visual. Radius dan koordinat fisika Bumi tetap tidak berubah.
+let cameraZoom = 1;
+const MIN_CAMERA_ZOOM = 0.8;
+const MAX_CAMERA_ZOOM = 2.4;
+const CAMERA_ZOOM_STEP = 0.2; // Radius Bola Inti Magma & Inti Dalam di tengah Bumi
 
 // Resolusi Peta Bola 3D (Equirectangular) untuk Rotasi Bumi Nyata
 const MAP_W = 240;
@@ -1359,9 +1376,15 @@ function handleWeaponAction(x, y, isInitialClick = false) {
 
 function getCanvasCoords(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / rect.width) * PIXEL_W;
-    const y = ((clientY - rect.top) / rect.height) * PIXEL_H;
-    return { x, y };
+    const screenX = ((clientX - rect.left) / rect.width) * PIXEL_W;
+    const screenY = ((clientY - rect.top) / rect.height) * PIXEL_H;
+
+    // Balikkan transformasi kamera agar semua senjata tetap mengenai
+    // koordinat simulasi yang benar pada tingkat zoom berapa pun.
+    return {
+        x: EARTH_CX + (screenX - EARTH_CX) / cameraZoom,
+        y: EARTH_CY + (screenY - EARTH_CY) / cameraZoom
+    };
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -1385,6 +1408,38 @@ window.addEventListener('pointerup', () => {
 window.addEventListener('pointercancel', () => {
     isPointerDown = false;
 });
+
+// Tombol Zoom: hanya kamera yang berubah; sistem tabrakan, damage,
+// radius planet, populasi, dan perilaku seluruh senjata tetap memakai nilai asli.
+const zoomLevelEl = document.getElementById('zoom-level');
+const btnZoomIn = document.getElementById('btn-zoom-in');
+const btnZoomOut = document.getElementById('btn-zoom-out');
+const btnZoomReset = document.getElementById('btn-zoom-reset');
+
+function updateZoomUI() {
+    if (zoomLevelEl) zoomLevelEl.textContent = cameraZoom.toFixed(1) + '×';
+    if (btnZoomIn) btnZoomIn.disabled = cameraZoom >= MAX_CAMERA_ZOOM;
+    if (btnZoomOut) btnZoomOut.disabled = cameraZoom <= MIN_CAMERA_ZOOM;
+    [btnZoomIn, btnZoomOut].forEach((btn) => {
+        if (!btn) return;
+        btn.style.opacity = btn.disabled ? '0.4' : '1';
+        btn.style.cursor = btn.disabled ? 'default' : 'pointer';
+    });
+}
+
+if (btnZoomIn) btnZoomIn.addEventListener('click', () => {
+    cameraZoom = Math.min(MAX_CAMERA_ZOOM, Math.round((cameraZoom + CAMERA_ZOOM_STEP) * 10) / 10);
+    updateZoomUI();
+});
+if (btnZoomOut) btnZoomOut.addEventListener('click', () => {
+    cameraZoom = Math.max(MIN_CAMERA_ZOOM, Math.round((cameraZoom - CAMERA_ZOOM_STEP) * 10) / 10);
+    updateZoomUI();
+});
+if (btnZoomReset) btnZoomReset.addEventListener('click', () => {
+    cameraZoom = 1;
+    updateZoomUI();
+});
+updateZoomUI();
 
 // --- UPDATE SIMULASI FISIKA ---
 function updateSimulation() {
@@ -1757,6 +1812,12 @@ function renderScene() {
     // 1. Bersihkan latar ruang angkasa
     ctx.fillStyle = '#020617';
     ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
+
+    // Zoom visual dipusatkan pada Bumi. Semua objek dunia ikut kamera,
+    // sedangkan HUD HTML tetap diam dan mekanik simulasi tidak diskalakan.
+    ctx.translate(EARTH_CX, EARTH_CY);
+    ctx.scale(cameraZoom, cameraZoom);
+    ctx.translate(-EARTH_CX, -EARTH_CY);
 
     // 2. Gambar bintang berkelip
     const time = Date.now() * 0.003;
