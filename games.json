@@ -170,6 +170,17 @@
     "url": "games/kingdom-war-2d/index.html"
   },
   {
+    "name": "Mines paper",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/mines-paper/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/mines-paper/index.html"
+  },
+  {
     "name": "Mobil Penembak",
     "category": "Multiplayer",
     "categories": [
