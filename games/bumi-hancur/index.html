@@ -1927,10 +1927,10 @@ function renderScene() {
     }
 
     // 3. Bumi mulai menghilang saat ledakan final mengambil alih layar.
-    if (!earthExplosionActive) {
+    if (!earthExplosionActive && !isEarthDestroyed) {
         updateEarthPixelBuffer();
         ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
-    } else if (earthExplosionTimer < 0.22) {
+    } else if (earthExplosionActive && earthExplosionTimer < 0.22) {
         const collapse = earthExplosionTimer / 0.22;
         const shrink = 1 - collapse * 0.24;
         ctx.save();
