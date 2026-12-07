@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gosok Bola Hitam - Game Anak Ceria</title>
+    <!-- Menggunakan Google Fonts Fredoka untuk tampilan ramah anak -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Pengaturan dasar font dan kunci penuh layar agar tidak bisa di-scroll ke atas/bawah */
+        html, body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #FFDEE9 0%, #B5FFFC 100%);
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Latar belakang pola awan/gelembung halus */
+        .bg-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.6) 2px, transparent 2px);
+            background-size: 28px 28px;
+        }
+
+        /* Gaya kartu utama permainan */
+        .game-board-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 6px solid #FFD166;
+            box-shadow: 0 16px 35px rgba(0, 0, 0, 0.12), 0 6px 0 #F4A261;
+        }
+
+        /* Kontainer tiap lingkaran gosok */
+        .scratch-cell {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #f1f5f9);
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.12), 0 6px 12px rgba(0,0,0,0.12);
+            border: 4px solid #E2E8F0;
+            overflow: hidden;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease;
+        }
+
+        .scratch-cell.revealed-animal {
+            border-color: #06D6A0;
+            background: radial-gradient(circle at 30% 30%, #E6FFFA, #B2F5EA);
+            animation: popBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .scratch-cell.revealed-bomb {
+            border-color: #EF476F;
+            background: radial-gradient(circle at 30% 30%, #FFE5EC, #FFB3C6);
+            animation: bombShake 0.5s ease-in-out;
+        }
+
+        /* Emoji di balik lapisan hitam */
+        .hidden-item {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2.6rem, 11vw, 4.2rem);
+            z-index: 1;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.12));
+        }
+
+        /* Elemen Canvas untuk lapisan hitam yang digosok */
+        canvas.scratch-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            z-index: 2;
+            cursor: grab;
+            touch-action: none; /* Sangat penting agar layar tidak ikut bergulir saat digosok di HP */
+            transition: opacity 0.35s ease;
+        }
+
+        canvas.scratch-canvas:active {
+            cursor: grabbing;
+        }
+
+        canvas.scratch-canvas.cleared {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Status bola terkunci saat pemain sedang menggosok bola lain (Anti-Curang) */
+        .scratch-cell.locked-cell {
+            opacity: 0.65;
+            transform: scale(0.95);
+            filter: grayscale(0.3);
+        }
+
+        .scratch-cell.locked-cell::after {
+            content: '🔒';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 1.1rem;
+            z-index: 4;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 9999px;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+
+        /* Sorotan aktif pada bola yang sedang wajib diselesaikan */
+        .scratch-cell.active-scratch-cell {
+            border-color: #F59E0B;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 8px 18px rgba(0,0,0,0.18);
+            transform: scale(1.03);
+        }
+
+        /* Tombol gaya gelembung 3D */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 var(--shadow-color, #D97706);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 var(--shadow-color, #D97706);
+        }
+
+        /* Animasi karakter ditemukan */
+        @keyframes popBounce {
+            0% { transform: scale(0.85); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        /* Animasi getar saat terkena bom */
+        @keyframes bombShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-8px, 4px) rotate(-6deg); }
+            40% { transform: translate(8px, -4px) rotate(6deg); }
+            60% { transform: translate(-6px, -3px) rotate(-4deg); }
+            80% { transform: translate(6px, 3px) rotate(4deg); }
+        }
+
+        /* Animasi getar layar penuh saat ledakan */
+        .screen-shake {
+            animation: screenExplode 0.55s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes screenExplode {
+            10%, 90% { transform: translate3d(-4px, 2px, 0); }
+            20%, 80% { transform: translate3d(6px, -3px, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 4px, 0); }
+            40%, 60% { transform: translate3d(8px, -2px, 0); }
+        }
+
+        /* Efek kilatan ledakan merah-oranye */
+        #explosion-flash {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, rgba(255,230,0,0.85) 0%, rgba(239,71,111,0.8) 60%, rgba(150,0,20,0.9) 100%);
+            z-index: 60;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-out;
+        }
+
+        /* Canvas Konfeti layar penuh */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 55;
+        }
+
+        /* Modal/Pesan hasil permainan */
+        .result-modal {
+            transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .result-modal.hidden-modal {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
+        }
+        .result-modal.visible-modal {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="bg-pattern flex flex-col items-center justify-center p-2.5 sm:p-5">
+
+    <!-- Efek kilatan ledakan bom -->
+    <div id="explosion-flash"></div>
+
+    <!-- Canvas perayaan konfeti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Kontainer Utama Game -->
+    <main id="game-container" class="w-full max-w-md max-h-full mx-auto flex flex-col items-center justify-center gap-2.5 sm:gap-3.5">
+        
+        <!-- Header & Judul Ceria -->
+        <header class="text-center w-full shrink-0">
+            <div class="inline-flex items-center gap-2 bg-white/90 px-4 py-1.5 rounded-full shadow-md border-2 border-amber-300 mb-0.5">
+                <span class="text-xl sm:text-2xl">✨</span>
+                <h1 class="text-xl sm:text-3xl font-bold text-slate-800 tracking-wide">
+                    Gosok Bola Hitam
+                </h1>
+                <span class="text-xl sm:text-2xl">🎨</span>
+            </div>
+            <p class="text-slate-700 text-xs sm:text-base font-medium">
+                Temukan <span class="text-emerald-600 font-bold">6 hewan lucu</span> & hindari <span class="text-rose-600 font-bold">3 bom!</span>
+            </p>
+        </header>
+
+        <!-- Panel Status & Tombol Reset -->
+        <section class="w-full shrink-0 bg-white/95 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 shadow-lg border-4 border-sky-300 flex items-center justify-between gap-1.5 sm:gap-2">
+            <!-- Penghitung Karakter Ditemukan -->
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-emerald-50 px-2.5 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl border-2 border-emerald-200">
+                <span class="text-lg sm:text-3xl" id="status-icon">🐾</span>
+                <div>
+                    <div class="text-[9px] sm:text-xs text-emerald-700 font-semibold uppercase tracking-wider">Hewan</div>
+                    <div class="text-sm sm:text-xl font-bold text-emerald-800 leading-tight">
+                        <span id="found-count">0</span> / 6
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indikator Nyawa / Toleransi Bom (Maksimal 2 bom baru kalah) -->
+            <div class="flex items-center gap-1.5 bg-rose-50 px-2.5 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl border-2 border-rose-200" title="Batas kena bom: 2 kali">
+                <div>
+                    <div class="text-[9px] sm:text-xs text-rose-700 font-semibold uppercase tracking-wider text-center">Nyawa</div>
+                    <div id="lives-indicator" class="text-sm sm:text-lg font-bold leading-tight text-center tracking-widest">
+                        ❤️❤️
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontrol Suara & Tombol Main Lagi -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="sound-toggle-btn" title="Aktif/Nonaktifkan Suara"
+                    class="btn-3d bg-sky-400 hover:bg-sky-500 text-white p-2 sm:p-2.5 rounded-xl sm:rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center"
+                    style="--shadow-color: #0284C7;">
+                    🔊
+                </button>
+                <button id="reset-btn"
+                    class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-base flex items-center gap-1.5"
+                    style="--shadow-color: #D97706;">
+                    <span>🔄</span>
+                    <span>Main Lagi</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Indikator Daftar Hewan yang Dicari -->
+        <div id="found-animals-bar" class="w-full shrink-0 bg-white/80 rounded-2xl px-2.5 py-1.5 flex items-center justify-around border-2 border-white shadow-sm">
+            <!-- Slot 6 hewan akan diisi lewat JS -->
+        </div>
+
+        <!-- Banner Peringatan Anti-Curang & Peringatan Bom Pertama -->
+        <div id="lock-warning-banner" class="hidden w-full shrink-0 bg-amber-100 border-2 border-amber-400 text-amber-900 px-3 py-1.5 rounded-xl text-center text-xs sm:text-sm font-bold shadow-xs animate-bounce">
+            ☝️ Selesaikan dulu gosokan pada bola yang sudah dipilih ya!
+        </div>
+
+        <!-- Papan Grid 3x3 Bola Hitam -->
+        <section class="game-board-card w-full max-w-[min(100%,46vh)] sm:max-w-full rounded-[2rem] p-3.5 sm:p-5">
+            <div id="grid-board" class="grid grid-cols-3 gap-2.5 sm:gap-4 w-full">
+                <!-- 9 Sel Lingkaran akan digenerate secara dinamis -->
+            </div>
+        </section>
+
+        <!-- Petunjuk Singkat di Bagian Bawah -->
+        <footer class="shrink-0 text-center text-[11px] sm:text-sm text-slate-600 font-medium bg-white/70 px-3.5 py-1 rounded-full">
+            💡 Gosok lingkaran hitam dengan jari atau mouse sampai terbuka!
+        </footer>
+    </main>
+
+    <!-- Modal Pengumuman Menang / Kalah -->
+    <div id="result-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+        <div id="result-card" class="result-modal hidden-modal bg-white rounded-[2rem] max-w-sm w-full p-6 text-center shadow-2xl border-8 border-amber-300">
+            <div id="modal-emoji" class="text-6xl sm:text-7xl mb-3 animate-bounce">🎉</div>
+            <h2 id="modal-title" class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+                SELAMAT! Kamu Menang!
+            </h2>
+            <p id="modal-subtitle" class="text-slate-600 text-base sm:text-lg mb-6 font-medium">
+                Hebat! Semua 6 hewan lucu berhasil ditemukan tanpa terkena bom!
+            </p>
+            <button id="modal-play-again-btn"
+                class="btn-3d w-full bg-emerald-400 hover:bg-emerald-500 text-slate-900 py-3.5 px-6 rounded-2xl font-bold text-lg sm:text-xl flex items-center justify-center gap-2"
+                style="--shadow-color: #059669;">
+                <span>🎮</span>
+                <span>Main Lagi!</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * GAME "GOSOK BOLA HITAM" (SCRATCH-OFF GAME)
+         * Dibuat dalam satu file HTML mandiri dengan Web Audio API & Canvas HTML5.
+         * ============================================================================
+         */
+
+        // --- 1. KONFIGURASI ASET & STATE PERMAINAN ---
+        const ANIMAL_POOL = ['🐶', '🐱', '🐰', '🐼', '🦊', '🦁', '🐨', '🐸', '🐵', '🐯', '🐷', '🦄'];
+        const BOMB_EMOJI = '💣';
+        const TOTAL_CELLS = 9;
+        const TOTAL_BOMBS = 3;
+        const TOTAL_ANIMALS = 6;
+        const REVEAL_THRESHOLD = 0.65; // 65% tergosok akan otomatis membuka seluruh lingkaran
+
+        // Daftar 10 ucapan selamat hadiah lucu & kocak saat menang (dipilih acak)
+        const FUNNY_WIN_MESSAGES = [
+            {
+                emoji: '🚗',
+                text: 'Selamat! Anda mendapatkan hadiah 1 unit mobil mewah dari Presiden Amerika (tapi cuma gambarnya aja ya)!'
+            },
+            {
+                emoji: '🧊',
+                text: 'Selamat! Anda mendapatkan Kulkas 2 pintu dari Bapak Prabowo (pintunya doang, kulkasnya menyusul tahun depan)!'
+            },
+            {
+                emoji: '💸',
+                text: 'Selamat! Anda mendapatkan uang tunai 10 juta rupiah dipotong pajak 100%, jadi bersihnya Rp 0,- hore!'
+            },
+            {
+                emoji: '🚀',
+                text: 'Selamat! Anda mendapatkan tiket jalan-jalan ke Bulan naik ojek online, helm bawa sendiri ya!'
+            },
+            {
+                emoji: '🏝️',
+                text: 'Selamat! Anda memenangkan pulau pribadi seluas 1 ubin keramik di ruang tamu rumah Anda sendiri!'
+            },
+            {
+                emoji: '👑',
+                text: 'Selamat! Anda resmi diangkat menjadi Direktur Utama Gabut Se-Indonesia dengan gaji doa dan senyuman!'
+            },
+            {
+                emoji: '🍜',
+                text: 'Selamat! Anda mendapatkan hadiah makan mie instan gratis seumur hidup (asalkan beli sendiri di warung)!'
+            },
+            {
+                emoji: '🛸',
+                text: 'Selamat! Anda mendapatkan hadiah UFO canggih dari planet Mars, tapi STNK dan BPKB-nya masih ditahan alien!'
+            },
+            {
+                emoji: '💎',
+                text: 'Selamat! Anda mendapatkan berlian raksasa seberat 50 kilogram berbahan dasar es batu yang cepat mencair!'
+            },
+            {
+                emoji: '🚁',
+                text: 'Selamat! Anda mendapatkan helikopter pribadi lengkap dengan baling-baling bambu pinjaman dari Doraemon!'
+            }
+        ];
+
+        let gameState = {
+            items: [],              // Array berisi 9 objek { type: 'animal'|'bomb', emoji: string, revealed: boolean }
+            foundAnimals: [],       // Daftar emoji hewan yang sudah berhasil dibuka
+            bombsHit: 0,            // Jumlah bom yang sudah terbuka (Game Over jika mencapai 2)
+            isGameOver: false,      // Status apakah ronde sudah berakhir
+            soundEnabled: true,     // Status audio
+            currentRoundAnimals: [], // 6 hewan terpilih pada ronde aktif
+            activeCellIndex: null   // Indeks bola yang sedang wajib diselesaikan (Anti-Curang)
+        };
+
+        // --- 2. SISTEM AUDIO WEB AUDIO API (TANPA FILE EKSTERNAL) ---
+        class SoundManager {
+            constructor() {
+                this.ctx = null;
+                this.lastScratchTime = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Bunyi gesekan lembut saat menggosok lapisan hitam
+            playScratch() {
+                if (!gameState.soundEnabled) return;
+                const now = Date.now();
+                if (now - this.lastScratchTime < 65) return; // Batasi frekuensi agar nyaman didengar
+                this.lastScratchTime = now;
+
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const duration = 0.05;
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * 0.15;
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1800;
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+                } catch (e) {
+                    // Abaikan jika browser memblokir audio sebelum interaksi penuh
+                }
+            }
+
+            // Bunyi "Ting!" ceria saat menemukan karakter lucu
+            playPopSuccess() {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+                        gain.gain.setValueAtTime(0.22, now + idx * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.26);
+                    });
+                } catch (e) {}
+            }
+
+            // Bunyi peringatan saat mencoba menyentuh bola lain yang terkunci
+            playLockedBump() {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.14);
+                } catch (e) {}
+            }
+
+            // Bunyi ledakan bom "BOOM!"
+            playExplosion() {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const now = this.ctx.currentTime;
+                    // 1. White noise ledakan
+                    const duration = 0.85;
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(900, now);
+                    filter.frequency.exponentialRampToValueAtTime(80, now + duration);
+
+                    const noiseGain = this.ctx.createGain();
+                    noiseGain.gain.setValueAtTime(0.6, now);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(this.ctx.destination);
+                    noise.start(now);
+
+                    // 2. Dentuman bass rendah
+                    const osc = this.ctx.createOscillator();
+                    const oscGain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + 0.6);
+
+                    oscGain.gain.setValueAtTime(0.5, now);
+                    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+
+                    osc.connect(oscGain);
+                    oscGain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.66);
+                } catch (e) {}
+            }
+
+            // Fanfare melodi kemenangan ceria
+            playWinFanfare() {
+                if (!gameState.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                try {
+                    const now = this.ctx.currentTime;
+                    const melody = [
+                        { freq: 523.25, time: 0.0, dur: 0.14 },  // C5
+                        { freq: 659.25, time: 0.14, dur: 0.14 }, // E5
+                        { freq: 783.99, time: 0.28, dur: 0.14 }, // G5
+                        { freq: 1046.50, time: 0.44, dur: 0.45 }, // C6
+                        { freq: 783.99, time: 0.68, dur: 0.14 }, // G5
+                        { freq: 1046.50, time: 0.84, dur: 0.55 } // C6
+                    ];
+
+                    melody.forEach(note => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(note.freq, now + note.time);
+
+                        gain.gain.setValueAtTime(0.28, now + note.time);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + note.time);
+                        osc.stop(now + note.time + note.dur + 0.02);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        const soundFX = new SoundManager();
+
+        // --- 3. UTILITAS PENGACAK ARRAY (FISHER-YATES) ---
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // --- 4. INISIALISASI & RENDER PAPAN PERMAINAN ---
+        function initGame() {
+            stopConfetti();
+            hideResultModal();
+            hideLockWarning();
+
+            // Pilih 6 hewan lucu secara acak untuk ronde ini
+            const chosenAnimals = shuffleArray(ANIMAL_POOL).slice(0, TOTAL_ANIMALS);
+
+            // Buat 9 item (6 hewan + 3 bom) lalu acak posisinya
+            const deck = [
+                ...chosenAnimals.map(emoji => ({ type: 'animal', emoji, revealed: false })),
+                ...Array.from({ length: TOTAL_BOMBS }, () => ({ type: 'bomb', emoji: BOMB_EMOJI, revealed: false }))
+            ];
+
+            gameState.items = shuffleArray(deck);
+            gameState.foundAnimals = [];
+            gameState.bombsHit = 0;
+            gameState.isGameOver = false;
+            gameState.currentRoundAnimals = chosenAnimals;
+            gameState.activeCellIndex = null;
+
+            updateStatusUI();
+            renderBoard();
+        }
+
+        function updateStatusUI() {
+            document.getElementById('found-count').textContent = gameState.foundAnimals.length;
+
+            // Perbarui tampilan ikon nyawa (2 hati di awal, berkurang 1 setiap kena bom)
+            const livesEl = document.getElementById('lives-indicator');
+            if (livesEl) {
+                const remainingLives = Math.max(0, 2 - gameState.bombsHit);
+                livesEl.textContent = '❤️'.repeat(remainingLives) + '🖤'.repeat(2 - remainingLives);
+            }
+
+            // Render bar indikator 6 hewan yang harus dicari
+            const bar = document.getElementById('found-animals-bar');
+            bar.innerHTML = '';
+
+            gameState.currentRoundAnimals.forEach(animal => {
+                const isFound = gameState.foundAnimals.includes(animal);
+                const badge = document.createElement('div');
+                badge.className = `w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-2xl transition-all duration-300 ${
+                    isFound
+                        ? 'bg-emerald-100 border-2 border-emerald-400 scale-110 shadow-xs'
+                        : 'bg-slate-200/70 border-2 border-dashed border-slate-300 opacity-45 grayscale'
+                }`;
+                badge.textContent = isFound ? animal : '❓';
+                bar.appendChild(badge);
+            });
+        }
+
+        let warningTimeout = null;
+        function showLockWarning(customMessage = '☝️ Selesaikan dulu gosokan pada bola yang sudah dipilih ya!') {
+            const banner = document.getElementById('lock-warning-banner');
+            banner.textContent = customMessage;
+            banner.classList.remove('hidden');
+            clearTimeout(warningTimeout);
+            warningTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 2600);
+        }
+
+        function hideLockWarning() {
+            const banner = document.getElementById('lock-warning-banner');
+            if (banner) banner.classList.add('hidden');
+            clearTimeout(warningTimeout);
+        }
+
+        // Perbarui tampilan kunci (Anti-Curang) pada semua sel
+        function updateCellsLockState() {
+            const cells = document.querySelectorAll('.scratch-cell');
+            cells.forEach((cell, idx) => {
+                const item = gameState.items[idx];
+                cell.classList.remove('locked-cell', 'active-scratch-cell');
+
+                if (gameState.isGameOver || item.revealed) return;
+
+                if (gameState.activeCellIndex !== null) {
+                    if (idx === gameState.activeCellIndex) {
+                        cell.classList.add('active-scratch-cell');
+                    } else {
+                        cell.classList.add('locked-cell');
+                    }
+                }
+            });
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('grid-board');
+            board.innerHTML = '';
+
+            gameState.items.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = 'scratch-cell';
+                cell.dataset.index = index;
+
+                // Konten di balik lapisan hitam
+                const hiddenDiv = document.createElement('div');
+                hiddenDiv.className = 'hidden-item';
+                hiddenDiv.textContent = item.emoji;
+
+                // Canvas lapisan hitam untuk digosok
+                const canvas = document.createElement('canvas');
+                canvas.className = 'scratch-canvas';
+
+                cell.appendChild(hiddenDiv);
+                cell.appendChild(canvas);
+                board.appendChild(cell);
+
+                // Inisialisasi gambar lapisan hitam & event gosok setelah elemen terpasang di DOM
+                requestAnimationFrame(() => {
+                    setupScratchCanvas(canvas, cell, index);
+                });
+            });
+        }
+
+        // --- 5. MEKANISME GOSOK (HTML5 CANVAS SCRATCH-OFF) ---
+        function setupScratchCanvas(canvas, cell, index) {
+            const rect = cell.getBoundingClientRect();
+            const size = Math.max(Math.floor(rect.width), 90);
+            canvas.width = size;
+            canvas.height = size;
+
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            // Gambar lapisan hitam pekat dengan kilau halus agar terlihat seperti koin/kartu gosok
+            const grad = ctx.createRadialGradient(
+                size * 0.32, size * 0.32, size * 0.05,
+                size * 0.5, size * 0.5, size * 0.55
+            );
+            grad.addColorStop(0, '#334155');
+            grad.addColorStop(0.55, '#111827');
+            grad.addColorStop(1, '#030712');
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Tambahkan bintik kilau kecil & tanda tanya halus pada permukaan hitam
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.beginPath();
+            ctx.arc(size * 0.3, size * 0.28, size * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+            ctx.font = `bold ${Math.floor(size * 0.34)}px Fredoka, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('?', size / 2, size / 2 + 2);
+
+            let isDrawing = false;
+            let lastPos = null;
+            let strokeCounter = 0;
+
+            function getPointerPos(clientX, clientY) {
+                const bounds = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / bounds.width;
+                const scaleY = canvas.height / bounds.height;
+                return {
+                    x: (clientX - bounds.left) * scaleX,
+                    y: (clientY - bounds.top) * scaleY
+                };
+            }
+
+            function scratchAt(x, y) {
+                if (gameState.isGameOver || gameState.items[index].revealed) return;
+
+                // Kunci bola lain begitu pemain mulai menggosok bola ini (Anti-Curang)
+                if (gameState.activeCellIndex === null) {
+                    gameState.activeCellIndex = index;
+                    updateCellsLockState();
+                }
+
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                const brushRadius = Math.max(size * 0.19, 16);
+                ctx.lineWidth = brushRadius * 2;
+
+                ctx.beginPath();
+                if (lastPos) {
+                    ctx.moveTo(lastPos.x, lastPos.y);
+                    ctx.lineTo(x, y);
+                } else {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + 0.1, y + 0.1);
+                }
+                ctx.stroke();
+
+                lastPos = { x, y };
+                soundFX.playScratch();
+
+                // Periksa persentase area tergosok setiap beberapa gerakan agar performa tetap ringan
+                strokeCounter++;
+                if (strokeCounter % 4 === 0) {
+                    checkScratchPercentage(canvas, ctx, cell, index);
+                }
+            }
+
+            function canInteractWithThisCell() {
+                if (gameState.isGameOver || gameState.items[index].revealed) return false;
+                if (gameState.activeCellIndex !== null && gameState.activeCellIndex !== index) {
+                    soundFX.playLockedBump();
+                    showLockWarning();
+                    return false;
+                }
+                return true;
+            }
+
+            // Event Mouse (Desktop)
+            canvas.addEventListener('mousedown', (e) => {
+                if (!canInteractWithThisCell()) return;
+                isDrawing = true;
+                lastPos = null;
+                const pos = getPointerPos(e.clientX, e.clientY);
+                scratchAt(pos.x, pos.y);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                const pos = getPointerPos(e.clientX, e.clientY);
+                scratchAt(pos.x, pos.y);
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    lastPos = null;
+                    checkScratchPercentage(canvas, ctx, cell, index);
+                }
+            });
+
+            // Event Touch (HP / Tablet Touchscreen)
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (!canInteractWithThisCell()) return;
+                if (e.touches.length > 0) {
+                    isDrawing = true;
+                    lastPos = null;
+                    const touch = e.touches[0];
+                    const pos = getPointerPos(touch.clientX, touch.clientY);
+                    scratchAt(pos.x, pos.y);
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isDrawing || e.touches.length === 0) return;
+                const touch = e.touches[0];
+                const pos = getPointerPos(touch.clientX, touch.clientY);
+                scratchAt(pos.x, pos.y);
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    lastPos = null;
+                    checkScratchPercentage(canvas, ctx, cell, index);
+                }
+            });
+        }
+
+        function checkScratchPercentage(canvas, ctx, cell, index) {
+            if (gameState.isGameOver || gameState.items[index].revealed) return;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const pixels = imageData.data;
+
+            // Sampling piksel setiap 16 byte (4 piksel) dalam area lingkaran untuk efisiensi tinggi
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radiusSq = (width / 2) * (width / 2);
+
+            let totalCirclePixels = 0;
+            let clearedPixels = 0;
+
+            for (let y = 0; y < height; y += 2) {
+                for (let x = 0; x < width; x += 2) {
+                    const dx = x - centerX;
+                    const dy = y - centerY;
+                    if (dx * dx + dy * dy <= radiusSq) {
+                        totalCirclePixels++;
+                        const alphaIndex = (y * width + x) * 4 + 3;
+                        if (pixels[alphaIndex] < 128) {
+                            clearedPixels++;
+                        }
+                    }
+                }
+            }
+
+            const ratio = totalCirclePixels > 0 ? clearedPixels / totalCirclePixels : 0;
+            if (ratio >= REVEAL_THRESHOLD) {
+                revealCell(canvas, cell, index);
+            }
+        }
+
+        // --- 6. LOGIKA PEMBUKAAN LINGKARAN, MENANG & KALAH ---
+        function revealCell(canvas, cell, index) {
+            const item = gameState.items[index];
+            if (item.revealed) return;
+
+            item.revealed = true;
+            canvas.classList.add('cleared');
+
+            // Bebaskan kunci bola lain karena bola aktif ini sudah tuntas dibuka
+            if (gameState.activeCellIndex === index) {
+                gameState.activeCellIndex = null;
+                hideLockWarning();
+                updateCellsLockState();
+            }
+
+            if (item.type === 'bomb') {
+                // KENA BOM! Cek apakah ini bom ke-1 (masih lanjut) atau bom ke-2 (Game Over)
+                cell.classList.add('revealed-bomb');
+                gameState.bombsHit += 1;
+                updateStatusUI();
+
+                if (gameState.bombsHit >= 2) {
+                    // Bom ke-2 -> GAME OVER!
+                    handleGameOver();
+                } else {
+                    // Bom ke-1 -> Masih punya 1 nyawa, lanjut bermain!
+                    soundFX.playExplosion();
+                    triggerExplosionEffect();
+                    showLockWarning('💥 DUAR! Kena 1 bom! Hati-hati, 1 bom lagi Game Over!');
+                }
+            } else {
+                // MENEMUKAN HEWAN LUCU!
+                cell.classList.add('revealed-animal');
+                gameState.foundAnimals.push(item.emoji);
+                soundFX.playPopSuccess();
+                updateStatusUI();
+
+                // Cek apakah ke-6 hewan lucu sudah ditemukan semua
+                if (gameState.foundAnimals.length >= TOTAL_ANIMALS) {
+                    handleWin();
+                }
+            }
+        }
+
+        function revealAllRemainingCells() {
+            const cells = document.querySelectorAll('.scratch-cell');
+            cells.forEach((cell, idx) => {
+                const item = gameState.items[idx];
+                const canvas = cell.querySelector('canvas.scratch-canvas');
+                cell.classList.remove('locked-cell', 'active-scratch-cell');
+                if (!item.revealed) {
+                    item.revealed = true;
+                    if (canvas) canvas.classList.add('cleared');
+                    cell.classList.add(item.type === 'bomb' ? 'revealed-bomb' : 'revealed-animal');
+                }
+            });
+        }
+
+        function handleGameOver() {
+            if (gameState.isGameOver) return;
+            gameState.isGameOver = true;
+
+            // Efek suara ledakan, kilatan layar, dan getaran
+            soundFX.playExplosion();
+            triggerExplosionEffect();
+
+            // Buka semua sisa lingkaran agar pemain bisa melihat posisi semua bom & hewan
+            setTimeout(() => {
+                revealAllRemainingCells();
+            }, 250);
+
+            // Munculkan pesan Game Over
+            setTimeout(() => {
+                showResultModal({
+                    emoji: '💥',
+                    title: 'GAME OVER! Terkena 2 Bom!',
+                    subtitle: `Yah, kedua nyawamu habis! Kamu berhasil menemukan ${gameState.foundAnimals.length} dari 6 hewan lucu.`,
+                    borderColor: '#EF476F',
+                    btnBg: 'bg-rose-500 hover:bg-rose-600 text-white',
+                    btnShadow: '#BE123C'
+                });
+            }, 850);
+        }
+
+        function triggerExplosionEffect() {
+            const flash = document.getElementById('explosion-flash');
+            const container = document.getElementById('game-container');
+
+            flash.style.opacity = '1';
+            container.classList.remove('screen-shake');
+            void container.offsetWidth; // Trigger reflow
+            container.classList.add('screen-shake');
+
+            setTimeout(() => {
+                flash.style.opacity = '0';
+            }, 350);
+        }
+
+        function handleWin() {
+            if (gameState.isGameOver) return;
+            gameState.isGameOver = true;
+
+            // Buka sisa 3 lingkaran bom dengan aman
+            revealAllRemainingCells();
+
+            // Bunyi kemenangan & perayaan konfeti
+            soundFX.playWinFanfare();
+            startConfetti();
+
+            // Pilih 1 ucapan hadiah lucu secara acak dari 10 daftar hadiah
+            const randomPrize = FUNNY_WIN_MESSAGES[Math.floor(Math.random() * FUNNY_WIN_MESSAGES.length)];
+
+            // Tampilkan pesan Selamat Menang beserta hadiah kocaknya
+            setTimeout(() => {
+                showResultModal({
+                    emoji: randomPrize.emoji,
+                    title: 'SELAMAT! Kamu Menang!',
+                    subtitle: randomPrize.text,
+                    borderColor: '#06D6A0',
+                    btnBg: 'bg-emerald-400 hover:bg-emerald-500 text-slate-900',
+                    btnShadow: '#059669'
+                });
+            }, 650);
+        }
+
+        // --- 7. EFEK KONFETI PERAYAAN MENANG ---
+        let confettiAnimId = null;
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF99C8'];
+            const pieces = Array.from({ length: 110 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * -canvas.height,
+                w: Math.random() * 10 + 6,
+                h: Math.random() * 6 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3.5 + 2,
+                speedX: Math.random() * 2 - 1,
+                angle: Math.random() * 360,
+                spin: Math.random() * 8 - 4
+            }));
+
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) {
+                        p.y = -15;
+                        p.x = Math.random() * canvas.width;
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(renderConfetti);
+            }
+
+            renderConfetti();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // --- 8. KONTROL MODAL & TOMBOL ---
+        function showResultModal({ emoji, title, subtitle, borderColor, btnBg, btnShadow }) {
+            const overlay = document.getElementById('result-overlay');
+            const card = document.getElementById('result-card');
+            const btn = document.getElementById('modal-play-again-btn');
+
+            document.getElementById('modal-emoji').textContent = emoji;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-subtitle').textContent = subtitle;
+
+            card.style.borderColor = borderColor;
+            btn.className = `btn-3d w-full ${btnBg} py-3.5 px-6 rounded-2xl font-bold text-lg sm:text-xl flex items-center justify-center gap-2`;
+            btn.style.setProperty('--shadow-color', btnShadow);
+
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                card.classList.remove('hidden-modal');
+                card.classList.add('visible-modal');
+            });
+        }
+
+        function hideResultModal() {
+            const overlay = document.getElementById('result-overlay');
+            const card = document.getElementById('result-card');
+            card.classList.remove('visible-modal');
+            card.classList.add('hidden-modal');
+            overlay.classList.add('hidden');
+        }
+
+        // Event listener tombol Reset / Main Lagi
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            soundFX.init();
+            initGame();
+        });
+
+        document.getElementById('modal-play-again-btn').addEventListener('click', () => {
+            soundFX.init();
+            initGame();
+        });
+
+        // Toggle suara
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        soundToggleBtn.addEventListener('click', () => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            soundToggleBtn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+            if (gameState.soundEnabled) {
+                soundFX.init();
+                soundFX.playPopSuccess();
+            }
+        });
+
+        // Mulai permainan saat halaman selesai dimuat
+        window.addEventListener('DOMContentLoaded', initGame);
+
+        // Mencegah pull-to-refresh atau scroll gestur sentuhan di seluruh layar
+        document.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+    </script>
+<script src="/vexel-leaderboard.js" data-game-id="gosok-gosok-berhadiah" defer></script></body>
+</html>
