@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulasi Penghancur Bumi - Pixel Earth Smash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #020617;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Kontainer Potrait Responsif */
+        #game-shell {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            height: 100%;
+            max-height: 920px;
+            background: radial-gradient(circle at 50% 42%, #0f172a 0%, #020617 78%);
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(51, 65, 85, 0.45);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: crosshair;
+            touch-action: none;
+            z-index: 1;
+        }
+
+        .hud-layer {
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Tombol Senjata Kompak (5x3 Grid) */
+        .weapon-btn {
+            transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(71, 85, 105, 0.65);
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+        }
+
+        .weapon-btn.active {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(249, 115, 22, 0.35));
+            border-color: #fb923c;
+            box-shadow: 0 0 12px rgba(251, 146, 60, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .weapon-btn:active {
+            transform: scale(0.92);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-shell">
+    <!-- Canvas Utama Pixel Art -->
+    <canvas id="spaceCanvas"></canvas>
+
+    <!-- HUD Bagian Atas -->
+    <div class="hud-layer absolute top-0 left-0 right-0 p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+            <!-- Status Integritas Planet -->
+            <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3 py-2 flex-1 shadow-lg">
+                <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-bold tracking-wider uppercase text-slate-300 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="status-dot"></span>
+                        Integritas Bumi
+                    </span>
+                    <span id="health-text" class="font-extrabold text-emerald-400 tabular-nums">100.0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                    <div id="health-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-150" style="width: 100%"></div>
+                </div>
+                <div class="flex justify-between items-center mt-1 text-[10px] text-slate-400">
+                    <span id="pop-text">Populasi: 8.10 Miliar</span>
+                    <span id="status-label" class="font-semibold text-sky-400">Normal</span>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cepat (Suara & Reset Bumi) -->
+            <div class="interactive flex flex-col gap-1.5">
+                <button id="btn-reset" title="Bangun Ulang Bumi" class="bg-slate-900/90 hover:bg-emerald-950/90 active:scale-90 border border-slate-700 hover:border-emerald-500/60 text-emerald-400 rounded-xl p-2.5 shadow-lg transition flex items-center justify-center cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button id="btn-sound" title="Suara Efek" class="bg-slate-900/90 hover:bg-slate-800 active:scale-90 border border-slate-700 text-slate-200 rounded-xl p-2.5 shadow-lg transition flex items-center justify-center cursor-pointer">
+                    <span id="sound-icon" class="text-sm leading-none">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Petunjuk Senjata Aktif -->
+        <div class="self-center bg-slate-900/80 backdrop-blur-sm border border-slate-700/60 rounded-full px-3.5 py-1 text-[11px] text-slate-200 shadow flex items-center gap-1.5">
+            <span id="weapon-hint">☄️ <span class="font-bold text-orange-400">Asteroid</span>: Ketuk atau geser untuk menghujani meteor</span>
+        </div>
+    </div>
+
+    <!-- Modal / Pesan Kemenangan saat Bumi Hancur Total -->
+    <div id="destroyed-banner" class="hidden absolute inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/75 backdrop-blur-sm">
+        <div class="interactive bg-slate-900/95 border border-red-500/50 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl transform transition-all">
+            <div class="text-5xl mb-3">💥🌍💀</div>
+            <h2 class="text-xl font-extrabold text-white tracking-tight mb-1">BUMI TELAH MUSNAH!</h2>
+            <p class="text-xs text-slate-300 mb-5 leading-relaxed">Seluruh kerak, lautan, dan bola inti planet telah hancur berkeping-keping di ruang hampa.</p>
+            <button id="btn-rebuild-modal" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-95 transition cursor-pointer">
+                🌍 Bangun Ulang Bumi
+            </button>
+        </div>
+    </div>
+
+    <!-- Dock Senjata Bagian Bawah (15 Fitur dalam Grid Kompak 5x3) -->
+    <div class="hud-layer absolute bottom-0 left-0 right-0 p-2 pb-3 bg-gradient-to-t from-slate-950 via-slate-950/92 to-transparent">
+        <div class="interactive grid grid-cols-5 gap-1.5">
+            <button data-weapon="asteroid" class="weapon-btn active rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">☄️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Asteroid</span>
+            </button>
+            <button data-weapon="laser" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">⚡</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Laser</span>
+            </button>
+            <button data-weapon="nuke" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">☢️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Nuklir</span>
+            </button>
+            <button data-weapon="blackhole" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🕳️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">BlackHole</span>
+            </button>
+            <button data-weapon="freeze" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">❄️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Pembeku</span>
+            </button>
+
+            <button data-weapon="ufo" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🛸</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">UFO</span>
+            </button>
+            <button data-weapon="lightning" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🌩️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Petir</span>
+            </button>
+            <button data-weapon="quake" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🌋</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Gempa</span>
+            </button>
+            <button data-weapon="dragon" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🐉</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Naga</span>
+            </button>
+            <button data-weapon="moon" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🌑</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Bulan</span>
+            </button>
+
+            <button data-weapon="antimatter" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">⚛️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Antimateri</span>
+            </button>
+            <button data-weapon="solar" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">☀️</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">SuarSurya</span>
+            </button>
+            <button data-weapon="nanobot" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🦠</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Nanobot</span>
+            </button>
+            <button data-weapon="portal" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">🌀</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Portal</span>
+            </button>
+            <button data-weapon="star" class="weapon-btn rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-200">
+                <span class="text-base leading-none">💥</span>
+                <span class="text-[9px] font-bold tracking-tight truncate w-full text-center">Supernova</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * PIXEL EARTH SMASH SIMULATOR
+ * Engine Simulasi Pixel Art Planet Bumi Berlapis + Bola Inti 3D Terlihat + 15 Senjata Penghancur
+ */
+
+const canvas = document.getElementById('spaceCanvas');
+const ctx = canvas.getContext('2d');
+
+// Resolusi internal pixel art (aspek rasio potrait 9:16)
+const PIXEL_W = 216;
+const PIXEL_H = 384;
+canvas.width = PIXEL_W;
+canvas.height = PIXEL_H;
+
+// --- SISTEM AUDIO SINTETIS (WEB AUDIO API) ---
+class SoundFX {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        } catch (e) {}
+    }
+
+    playExplosion(intensity = 1) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const duration = 0.25 + intensity * 0.35;
+            const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+            }
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(320 * intensity, now);
+            filter.frequency.exponentialRampToValueAtTime(45, now + duration);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(Math.min(0.45, 0.22 * intensity), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+        } catch (e) {}
+    }
+
+    playLaser() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(680 + Math.random() * 180, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+        } catch (e) {}
+    }
+
+    playFreeze() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1200 + Math.random() * 600, now);
+            osc.frequency.exponentialRampToValueAtTime(2400, now + 0.09);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        } catch (e) {}
+    }
+
+    playUfoPew() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        } catch (e) {}
+    }
+
+    playBlackHole() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(95, now);
+            osc.frequency.linearRampToValueAtTime(38, now + 1.8);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 2.2);
+        } catch (e) {}
+    }
+
+    playLightning() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1400, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.18);
+        } catch (e) {}
+    }
+
+    playRumble(freq = 60, dur = 0.7) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(24, now + dur);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+        } catch (e) {}
+    }
+
+    playQuantum(up = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(up ? 180 : 980, now);
+            osc.frequency.exponentialRampToValueAtTime(up ? 1350 : 90, now + 0.45);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        } catch (e) {}
+    }
+}
+
+const sfx = new SoundFX();
+
+// --- KONFIGURASI & STATE DUNIA ---
+const EARTH_CX = Math.floor(PIXEL_W / 2);
+const EARTH_CY = Math.floor(PIXEL_H * 0.40);
+const EARTH_R = 60;
+const CORE_R = 30; // Radius Bola Inti Magma & Inti Dalam di tengah Bumi
+
+// Resolusi Peta Bola 3D (Equirectangular) untuk Rotasi Bumi Nyata
+const MAP_W = 240;
+const MAP_H = 120;
+const sphereGrid = new Uint8Array(MAP_W * MAP_H);
+const sphereHeat = new Float32Array(MAP_W * MAP_H);
+const sphereDepth = new Float32Array(MAP_W * MAP_H); // 0 = permukaan utuh, 1 = terkelupas ke bola inti
+const sphereClouds = new Uint8Array(MAP_W * MAP_H);
+
+let earthRotation = 0.4;
+let cloudRotation = 0.8;
+
+// --- PRECOMPUTED SPHERE LUT & PIXEL BUFFER UNTUK 60 FPS HALUS ---
+const BOX_MIN_X = EARTH_CX - EARTH_R;
+const BOX_MIN_Y = EARTH_CY - EARTH_R;
+const BOX_SIZE = EARTH_R * 2 + 1;
+const LUT_SIZE = BOX_SIZE * BOX_SIZE;
+
+const lutMask = new Uint8Array(LUT_SIZE);
+const lutNx = new Float32Array(LUT_SIZE);
+const lutNz = new Float32Array(LUT_SIZE);
+const lutV = new Uint16Array(LUT_SIZE);
+const lutLight = new Float32Array(LUT_SIZE);
+const lutSpec = new Float32Array(LUT_SIZE);
+const lutRim = new Uint8Array(LUT_SIZE);
+const lutCloudLight = new Uint8Array(LUT_SIZE);
+const lutDist = new Float32Array(LUT_SIZE); // Jarak 2D dari pusat Bumi untuk merender Bola Inti
+
+const earthCanvas = document.createElement('canvas');
+earthCanvas.width = BOX_SIZE;
+earthCanvas.height = BOX_SIZE;
+const earthCtx = earthCanvas.getContext('2d');
+const earthImgData = earthCtx.createImageData(BOX_SIZE, BOX_SIZE);
+const earthPixels32 = new Uint32Array(earthImgData.data.buffer);
+
+(function buildSphereLUT() {
+    const r2 = EARTH_R * EARTH_R;
+    for (let dy = -EARTH_R; dy <= EARTH_R; dy++) {
+        const py = dy + EARTH_R;
+        const ny = dy / EARTH_R;
+        const clampedNy = Math.max(-1, Math.min(1, ny));
+        const phi = Math.asin(clampedNy);
+        const v = Math.min(MAP_H - 1, Math.max(0, Math.floor(((phi + Math.PI * 0.5) / Math.PI) * MAP_H)));
+
+        for (let dx = -EARTH_R; dx <= EARTH_R; dx++) {
+            const px = dx + EARTH_R;
+            const lIdx = py * BOX_SIZE + px;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > r2) {
+                lutMask[lIdx] = 0;
+                continue;
+            }
+            const nx = dx / EARTH_R;
+            const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+            const dotSun = nx * -0.58 + ny * -0.46 + nz * 0.67;
+            const light = Math.max(0.24, Math.min(1.18, 0.72 + dotSun * 0.54));
+            const spec = Math.max(0, nx * -0.42 + ny * -0.38 + nz * 0.82);
+
+            lutMask[lIdx] = 1;
+            lutDist[lIdx] = Math.sqrt(d2);
+            lutNx[lIdx] = nx;
+            lutNz[lIdx] = nz;
+            lutV[lIdx] = v;
+            lutLight[lIdx] = light;
+            lutSpec[lIdx] = spec > 0.90 ? (spec - 0.90) * 95 : 0;
+            lutRim[lIdx] = nz < 0.34 ? Math.floor((1 - nz / 0.34) * 32) : 0;
+            lutCloudLight[lIdx] = Math.min(255, Math.floor(215 + dotSun * 42));
+        }
+    }
+})();
+
+// Grid 2D proyeksi aktif untuk deteksi tabrakan
+const grid = new Uint8Array(PIXEL_W * PIXEL_H);
+const heatGrid = new Float32Array(PIXEL_W * PIXEL_H);
+
+let totalInitialCells = 1;
+let currentAliveCells = 1;
+let coreIntegrity = 1.0; // Ketahanan bola inti di dalam Bumi (1.0 = utuh, 0.0 = meledak musnah)
+let isEarthDestroyed = false;
+
+// --- ENTITAS EFEK & PROYEKTIL ---
+let stars = [];
+let asteroids = [];
+let nukes = [];
+let blackHoles = [];
+let ufos = [];
+let particles = [];
+let shockwaves = [];
+let lightnings = [];
+let dragons = [];
+let moons = [];
+let antimatterBombs = [];
+let solarFlares = [];
+let nanobots = [];
+let portals = [];
+let supernovas = [];
+
+let screenShake = 0;
+let flashAlpha = 0;
+let flashColor = '#ffffff';
+let currentWeapon = 'asteroid';
+let isPointerDown = false;
+let pointerPos = { x: EARTH_CX, y: EARTH_CY };
+let lastFireTime = 0;
+
+const WEAPON_HINTS = {
+    asteroid: '☄️ <span class="font-bold text-orange-400">Asteroid</span>: Ketuk atau geser untuk menghujani meteor',
+    laser: '⚡ <span class="font-bold text-rose-400">Laser Orbit</span>: Tahan & geser jari untuk memotong kerak Bumi',
+    nuke: '☢️ <span class="font-bold text-lime-400">Rudal Nuklir</span>: Ketuk titik sasaran untuk ledakan termonuklir',
+    blackhole: '🕳️ <span class="font-bold text-purple-400">Black Hole</span>: Ketuk untuk memunculkan pusaran gravitasi',
+    freeze: '❄️ <span class="font-bold text-cyan-300">Sinar Pembeku</span>: Tahan & usap untuk membekukan lautan',
+    ufo: '🛸 <span class="font-bold text-emerald-400">Invasi UFO</span>: Ketuk untuk memanggil armada piring terbang',
+    lightning: '🌩️ <span class="font-bold text-sky-300">Badai Petir</span>: Ketuk atau geser untuk menyambar kilat kosmik',
+    quake: '🌋 <span class="font-bold text-amber-400">Gempa Tektonik</span>: Ketuk untuk membelah lempeng kerak Bumi',
+    dragon: '🐉 <span class="font-bold text-red-400">Naga Kosmik</span>: Ketuk untuk melepas naga api menembus Bumi',
+    moon: '🌑 <span class="font-bold text-slate-300">Tabrakan Bulan</span>: Ketuk untuk menjatuhkan bulan raksasa',
+    antimatter: '⚛️ <span class="font-bold text-fuchsia-400">Bom Antimateri</span>: Ketuk untuk ledakan kuantum berantai',
+    solar: '☀️ <span class="font-bold text-yellow-300">Suar Surya</span>: Ketuk untuk menyapu Bumi dengan plasma matahari',
+    nanobot: '🦠 <span class="font-bold text-teal-300">Wabah Nanobot</span>: Ketuk untuk menyebar robot pemakan daratan',
+    portal: '🌀 <span class="font-bold text-indigo-400">Portal Dimensi</span>: Ketuk untuk merobek ruang & waktu Bumi',
+    star: '💥 <span class="font-bold text-amber-200">Supernova Mini</span>: Ketuk untuk meledakkan bintang di permukaan'
+};
+
+// --- INISIALISASI LATAR BELAKANG BINTANG ---
+function generateStars() {
+    stars = [];
+    for (let i = 0; i < 85; i++) {
+        stars.push({
+            x: Math.floor(Math.random() * PIXEL_W),
+            y: Math.floor(Math.random() * PIXEL_H),
+            size: Math.random() < 0.2 ? 2 : 1,
+            alpha: 0.3 + Math.random() * 0.7,
+            twinkleSpeed: 0.02 + Math.random() * 0.05,
+            phase: Math.random() * Math.PI * 2,
+            color: ['#ffffff', '#bae6fd', '#fde68a', '#e2e8f0'][Math.floor(Math.random() * 4)]
+        });
+    }
+}
+
+// --- PEMBANGKIT PLANET BUMI 3D PIXEL ART ---
+function generateEarth() {
+    isEarthDestroyed = false;
+    coreIntegrity = 1.0;
+    const banner = document.getElementById('destroyed-banner');
+    if (banner) banner.classList.add('hidden');
+
+    sphereGrid.fill(0);
+    sphereHeat.fill(0);
+    sphereDepth.fill(0);
+    sphereClouds.fill(0);
+
+    asteroids = [];
+    nukes = [];
+    blackHoles = [];
+    ufos = [];
+    particles = [];
+    shockwaves = [];
+    lightnings = [];
+    dragons = [];
+    moons = [];
+    antimatterBombs = [];
+    solarFlares = [];
+    nanobots = [];
+    portals = [];
+    supernovas = [];
+
+    const seed = Math.random() * 100;
+
+    for (let v = 0; v < MAP_H; v++) {
+        const lat = (v / MAP_H - 0.5) * Math.PI;
+        const absLat = Math.abs(lat) / (Math.PI * 0.5);
+
+        for (let u = 0; u < MAP_W; u++) {
+            const lon = (u / MAP_W) * Math.PI * 2;
+            const sx = Math.cos(lat) * Math.cos(lon);
+            const sy = Math.sin(lat);
+            const sz = Math.cos(lat) * Math.sin(lon);
+
+            const n1 = Math.sin(sx * 3.1 + seed) * Math.cos(sy * 3.1 - seed) + Math.sin(sz * 3.1 + seed * 0.6);
+            const n2 = Math.sin(sx * 7.5 - seed * 1.4) * Math.sin(sz * 7.5 + sy * 6.0) * 0.5;
+            const n3 = Math.cos(sx * 14 + sy * 12 + sz * 14) * 0.22;
+            const elevation = n1 + n2 + n3;
+
+            const idx = v * MAP_W + u;
+
+            if (absLat > 0.83 + n2 * 0.08) {
+                sphereGrid[idx] = 7; // Es kutub
+            } else if (elevation > 0.22) {
+                if (absLat < 0.34 && elevation < 0.56 && n2 > 0.06) {
+                    sphereGrid[idx] = 9; // Gurun / Sabana
+                } else {
+                    sphereGrid[idx] = 2; // Daratan hijau
+                }
+            } else if (elevation > 0.08) {
+                sphereGrid[idx] = 3; // Laut dangkal / pesisir
+            } else {
+                sphereGrid[idx] = 1; // Samudra dalam
+            }
+
+            const cloudNoise = Math.sin(sx * 5.2 + sy * 8.5 + seed * 2) + Math.cos(sz * 6.5 - sy * 4.5);
+            if (cloudNoise > 1.05 && absLat < 0.88) {
+                sphereClouds[idx] = 1;
+            }
+        }
+    }
+
+    syncProjectionGrid(true);
+    updateHUD();
+}
+
+// Konversi Koordinat Layar (x, y) -> Koordinat Tekstur Bola (u, v)
+function screenToSphereUV(px, py) {
+    const dx = px - EARTH_CX;
+    const dy = py - EARTH_CY;
+    const distSq = dx * dx + dy * dy;
+    if (distSq > EARTH_R * EARTH_R) return null;
+
+    const nx = dx / EARTH_R;
+    const ny = dy / EARTH_R;
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+
+    const cosE = Math.cos(earthRotation);
+    const sinE = Math.sin(earthRotation);
+    const rx = nx * cosE + nz * sinE;
+    const rz = -nx * sinE + nz * cosE;
+
+    const phi = Math.asin(Math.max(-1, Math.min(1, ny)));
+    let theta = Math.atan2(rz, rx);
+    if (theta < 0) theta += Math.PI * 2;
+
+    const u = Math.floor((theta / (Math.PI * 2)) * MAP_W) % MAP_W;
+    const v = Math.min(MAP_H - 1, Math.max(0, Math.floor(((phi + Math.PI * 0.5) / Math.PI) * MAP_H)));
+    return { u, v, mIdx: v * MAP_W + u };
+}
+
+// Sinkronisasi Grid 2D Proyeksi untuk Deteksi Tabrakan
+function syncProjectionGrid(isInitial = false) {
+    let alive = 0;
+    const cosE = Math.cos(earthRotation);
+    const sinE = Math.sin(earthRotation);
+    const invTwoPiW = MAP_W * 0.15915494309189535;
+    const twoPi = Math.PI * 2;
+
+    for (let dy = -EARTH_R; dy <= EARTH_R; dy += 2) {
+        const py = EARTH_CY + dy;
+        if (py < 0 || py >= PIXEL_H) continue;
+        const lRow = (dy + EARTH_R) * BOX_SIZE;
+
+        for (let dx = -EARTH_R; dx <= EARTH_R; dx += 2) {
+            const px = EARTH_CX + dx;
+            if (px < 0 || px >= PIXEL_W) continue;
+            const lIdx = lRow + (dx + EARTH_R);
+            const gIdx = py * PIXEL_W + px;
+
+            if (lutMask[lIdx] === 0) {
+                grid[gIdx] = 0;
+                continue;
+            }
+
+            const nx = lutNx[lIdx];
+            const nz = lutNz[lIdx];
+            const rx = nx * cosE + nz * sinE;
+            const rz = -nx * sinE + nz * cosE;
+            let theta = Math.atan2(rz, rx);
+            if (theta < 0) theta += twoPi;
+            const u = ((theta * invTwoPiW) | 0) % MAP_W;
+            const mIdx = lutV[lIdx] * MAP_W + u;
+
+            const cell = sphereGrid[mIdx];
+            grid[gIdx] = cell;
+            if (cell !== 0) alive++;
+        }
+    }
+
+    if (isInitial) {
+        totalInitialCells = Math.max(1, alive);
+    }
+    currentAliveCells = alive;
+}
+
+// Helper: Hitung warna Bola Inti 3D di dalam Bumi saat kerak luarnya terkelupas
+function getInnerCoreRGB(lIdx, timePulse) {
+    if (coreIntegrity <= 0) return null;
+    const activeCoreR = CORE_R * (0.45 + 0.55 * coreIntegrity);
+    const dist = lutDist[lIdx];
+    if (dist > activeCoreR) return null;
+
+    const coreRatio = dist / activeCoreR; // 0.0 = pusat inti putih, 1.0 = tepi mantel pijar
+    const swirl = Math.sin(lutNx[lIdx] * 7 + earthRotation * 5 + timePulse) *
+                  Math.cos(lutNz[lIdx] * 7 - timePulse * 0.8) * 0.14;
+    const rFactor = Math.max(0, Math.min(1, coreRatio + swirl));
+
+    let r, g, b;
+    if (rFactor < 0.34) {
+        // Inti Dalam: Putih Pijar Super Terang
+        r = 255;
+        g = 252;
+        b = 215;
+    } else if (rFactor < 0.68) {
+        // Inti Luar: Kuning Emas Terang
+        r = 253;
+        g = 204;
+        b = 35;
+    } else {
+        // Mantel Pijar Bagian Dalam: Oranye-Merah Magma
+        r = 239;
+        g = 78;
+        b = 18;
+    }
+
+    if (coreRatio > 0.86) {
+        r = Math.min(255, r + 15);
+        g = Math.max(40, g - 25);
+    }
+    return [r, g, b];
+}
+
+// Tabel Warna Dasar per Tipe Sel Bumi
+const BASE_COLORS = [
+    [0, 0, 0],       // 0: Kosong
+    [29, 78, 216],   // 1: Samudra Dalam
+    [22, 163, 74],   // 2: Daratan Hijau
+    [14, 165, 233],  // 3: Laut Dangkal / Pesisir
+    [63, 63, 70],    // 4: Kerak Terbakar
+    [249, 115, 22],  // 5: Mantel Luar (Oranye Magma)
+    [239, 68, 68],   // 6: Mantel Dalam (Merah Pijar)
+    [224, 242, 254], // 7: Es Kutub
+    [125, 211, 252], // 8: Es Beku Buatan
+    [217, 179, 98]   // 9: Gurun / Sabana
+];
+
+// Render Seluruh Bola Bumi ke Pixel Buffer 32-bit dalam Sekali Jalan
+function updateEarthPixelBuffer() {
+    earthPixels32.fill(0);
+    const cosE = Math.cos(earthRotation);
+    const sinE = Math.sin(earthRotation);
+    const cosC = Math.cos(cloudRotation);
+    const sinC = Math.sin(cloudRotation);
+    const invTwoPiW = MAP_W * 0.15915494309189535;
+    const twoPi = Math.PI * 2;
+    const timePulse = Date.now() * 0.005;
+
+    for (let lIdx = 0; lIdx < LUT_SIZE; lIdx++) {
+        if (lutMask[lIdx] === 0) continue;
+
+        const nx = lutNx[lIdx];
+        const nz = lutNz[lIdx];
+        const vOffset = lutV[lIdx] * MAP_W;
+
+        const rxE = nx * cosE + nz * sinE;
+        const rzE = -nx * sinE + nz * cosE;
+        let thetaE = Math.atan2(rzE, rxE);
+        if (thetaE < 0) thetaE += twoPi;
+        const uE = ((thetaE * invTwoPiW) | 0) % MAP_W;
+        const mIdx = vOffset + uE;
+
+        const cell = sphereGrid[mIdx];
+
+        // Jika lapisan kulit luar sudah terkelupas/hancur (cell === 0), tampilkan Bola Inti 3D di dalamnya!
+        if (cell === 0) {
+            const coreRGB = getInnerCoreRGB(lIdx, timePulse);
+            if (coreRGB) {
+                const cr = coreRGB[0] | 0;
+                const cg = coreRGB[1] | 0;
+                const cb = coreRGB[2] | 0;
+                earthPixels32[lIdx] = (255 << 24) | (cb << 16) | (cg << 8) | cr;
+            }
+            continue;
+        }
+
+        const heat = sphereHeat[mIdx];
+        const depth = sphereDepth[mIdx];
+        const light = lutLight[lIdx];
+        const rim = lutRim[lIdx];
+        const base = BASE_COLORS[cell] || BASE_COLORS[1];
+
+        let r = base[0];
+        let g = base[1];
+        let b = base[2];
+
+        if (cell === 2 && ((uE * 7 + lutV[lIdx] * 13) & 3) === 0) {
+            r = 21; g = 128; b = 61;
+        }
+
+        if (heat > 0.08) {
+            r += (255 - r) * heat;
+            g += (115 - g) * heat;
+            b *= (1 - heat);
+        }
+
+        const isGlowingCore = cell === 5 || cell === 6 || heat > 0.35;
+        if (isGlowingCore) {
+            r = Math.min(255, r * 1.12);
+            g = Math.min(255, g * 1.06);
+        } else {
+            r *= light;
+            g *= light;
+            b *= light;
+
+            if (cell === 1 && lutSpec[lIdx] > 0) {
+                const sp = lutSpec[lIdx];
+                r += sp;
+                g += sp;
+                b += sp * 1.25;
+            }
+
+            if (rim > 0 && depth < 0.35) {
+                r += rim * 0.4;
+                g += rim * 0.85;
+                b += rim * 1.5;
+            }
+
+            if (depth < 0.25 && heat < 0.2) {
+                const rxC = nx * cosC + nz * sinC;
+                const rzC = -nx * sinC + nz * cosC;
+                let thetaC = Math.atan2(rzC, rxC);
+                if (thetaC < 0) thetaC += twoPi;
+                const uC = ((thetaC * invTwoPiW) | 0) % MAP_W;
+                if (sphereClouds[vOffset + uC] === 1) {
+                    const cl = lutCloudLight[lIdx];
+                    r = r * 0.3 + cl * 0.7;
+                    g = g * 0.3 + cl * 0.7;
+                    b = b * 0.3 + Math.min(255, cl + 12) * 0.7;
+                }
+            }
+        }
+
+        const ir = r > 255 ? 255 : (r < 0 ? 0 : r | 0);
+        const ig = g > 255 ? 255 : (g < 0 ? 0 : g | 0);
+        const ib = b > 255 ? 255 : (b < 0 ? 0 : b | 0);
+        earthPixels32[lIdx] = (255 << 24) | (ib << 16) | (ig << 8) | ir;
+    }
+
+    earthCtx.putImageData(earthImgData, 0, 0);
+}
+
+// --- LOGIKA KERUSAKAN & INTERAKSI ---
+function damageEarth(cx, cy, radius, intensity = 1, mode = 'destroy') {
+    const rSq = radius * radius;
+    const minX = Math.max(0, Math.floor(cx - radius));
+    const maxX = Math.min(PIXEL_W - 1, Math.ceil(cx + radius));
+    const minY = Math.max(0, Math.floor(cy - radius));
+    const maxY = Math.min(PIXEL_H - 1, Math.ceil(cy + radius));
+
+    let changedCount = 0;
+
+    for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const dSq = dx * dx + dy * dy;
+            if (dSq > rSq) continue;
+
+            const uv = screenToSphereUV(x, y);
+            if (!uv) continue;
+            const mIdx = uv.mIdx;
+            const cell = sphereGrid[mIdx];
+            if (cell === 0) continue;
+
+            const distRatio = Math.sqrt(dSq) / radius;
+            const falloff = 1 - distRatio;
+
+            if (mode === 'freeze') {
+                if (cell === 1 || cell === 3) {
+                    sphereGrid[mIdx] = 8;
+                    sphereHeat[mIdx] = 0;
+                    changedCount++;
+                } else if (cell === 2 || cell === 9 || cell === 4 || cell === 5) {
+                    sphereGrid[mIdx] = 7;
+                    sphereHeat[mIdx] = 0;
+                    changedCount++;
+                }
+                continue;
+            }
+
+            if (mode === 'scorch') {
+                sphereHeat[mIdx] = Math.min(1, sphereHeat[mIdx] + 0.9 * falloff);
+                sphereDepth[mIdx] += 0.14 * falloff * intensity;
+                if (sphereDepth[mIdx] > 0.72) {
+                    sphereGrid[mIdx] = 0;
+                } else if (sphereDepth[mIdx] > 0.45) {
+                    sphereGrid[mIdx] = 6;
+                } else if (cell === 1 || cell === 3 || cell === 7 || cell === 8) {
+                    sphereGrid[mIdx] = 4;
+                } else if (cell === 2 || cell === 9) {
+                    sphereGrid[mIdx] = 4;
+                }
+                changedCount++;
+                continue;
+            }
+
+            const jitter = (Math.random() - 0.5) * 0.28;
+            const impactStrength = falloff + jitter;
+            if (impactStrength <= 0.08) continue;
+
+            const digAmount = impactStrength * (0.34 + 0.30 * intensity);
+            const newDepth = sphereDepth[mIdx] + digAmount;
+            sphereDepth[mIdx] = newDepth;
+            sphereHeat[mIdx] = Math.min(1, sphereHeat[mIdx] + 0.85 * intensity);
+
+            if (Math.random() < 0.32 && changedCount < 28) {
+                spawnDebrisParticle(x, y, cell);
+            }
+
+            if (newDepth >= 0.72) {
+                sphereGrid[mIdx] = 0; // Kulit luar terkelupas -> Bola Inti 3D di dalamnya terlihat!
+                sphereHeat[mIdx] = 0;
+            } else if (newDepth >= 0.48) {
+                sphereGrid[mIdx] = 6; // Mantel Dalam (Magma Merah Oranye Terang)
+            } else if (newDepth >= 0.25) {
+                sphereGrid[mIdx] = 5; // Mantel Luar (Magma Oranye)
+            } else if (newDepth >= 0.08) {
+                sphereGrid[mIdx] = 4; // Kerak Terbakar
+            }
+            changedCount++;
+        }
+    }
+
+    // Jika serangan mengenai area Bola Inti yang sudah terekspos (atau ledakan sangat kuat), kurangi ketahanan Inti Bumi
+    const distFromCenter = Math.hypot(cx - EARTH_CX, cy - EARTH_CY);
+    const activeCoreR = CORE_R * (0.45 + 0.55 * coreIntegrity);
+    if (coreIntegrity > 0 && distFromCenter - radius < activeCoreR) {
+        const cix = Math.max(0, Math.min(PIXEL_W - 1, Math.round(cx)));
+        const ciy = Math.max(0, Math.min(PIXEL_H - 1, Math.round(cy)));
+        const centerExposed = grid[ciy * PIXEL_W + cix] === 0;
+        const coreDamageFactor = centerExposed ? 1.0 : 0.18;
+        coreIntegrity = Math.max(0, coreIntegrity - (0.012 * radius * intensity * coreDamageFactor) / 14);
+
+        if (centerExposed && Math.random() < 0.7) {
+            spawnExplosionParticles(cx, cy, 6, ['#ffffff', '#fef08a', '#f97316']);
+        }
+
+        // Jika Inti Bumi akhirnya hancur total, picu ledakan kiamat besar!
+        if (coreIntegrity <= 0) {
+            sfx.playExplosion(2.6);
+            screenShake = 14;
+            flashColor = '#ffffff';
+            flashAlpha = 0.85;
+            shockwaves.push({ x: EARTH_CX, y: EARTH_CY, r: 4, maxR: 75, color: '#fef08a', alpha: 1 });
+            spawnExplosionParticles(EARTH_CX, EARTH_CY, 70, ['#ffffff', '#fef08a', '#fb923c', '#ef4444']);
+        }
+    }
+
+    if (changedCount > 0 || coreIntegrity <= 0) {
+        syncProjectionGrid(false);
+        updateHUD();
+    }
+}
+
+// --- SISTEM PARTIKEL ---
+function spawnDebrisParticle(x, y, cellType) {
+    const colorMap = {
+        1: '#38bdf8',
+        2: '#4ade80',
+        3: '#7dd3fc',
+        4: '#a1a1aa',
+        5: '#fb923c',
+        6: '#fef08a',
+        7: '#ffffff',
+        8: '#bae6fd',
+        9: '#eab308'
+    };
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.5 + Math.random() * 2.4;
+    particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 24 + Math.floor(Math.random() * 25),
+        maxLife: 48,
+        size: Math.random() < 0.35 ? 2 : 1,
+        color: colorMap[cellType] || '#fb923c'
+    });
+}
+
+function spawnExplosionParticles(x, y, count = 18, palette = ['#ffffff', '#fef08a', '#fb923c', '#ef4444']) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.4 + Math.random() * 3.2;
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 16 + Math.floor(Math.random() * 22),
+            maxLife: 38,
+            size: Math.random() < 0.4 ? 2 : 1,
+            color: palette[Math.floor(Math.random() * palette.length)]
+        });
+    }
+}
+
+// --- FUNGSI PEMANGGIL 15 SENJATA PENGHANCUR ---
+function spawnAsteroid(targetX, targetY) {
+    const startX = targetX + (Math.random() * 140 - 70);
+    const startY = -12;
+    const angle = Math.atan2(targetY - startY, targetX - startX);
+    const speed = 4.2 + Math.random() * 1.6;
+    asteroids.push({
+        x: startX,
+        y: startY,
+        tx: targetX,
+        ty: targetY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 3 + Math.floor(Math.random() * 3),
+        trail: []
+    });
+}
+
+function fireLaserAt(x, y) {
+    sfx.playLaser();
+    damageEarth(x, y, 4.5, 1.3, 'destroy');
+    spawnExplosionParticles(x, y, 5, ['#fda4af', '#f43f5e', '#fef08a']);
+}
+
+function spawnNuke(targetX, targetY) {
+    const startX = targetX + (Math.random() * 60 - 30);
+    const startY = PIXEL_H + 10;
+    const angle = Math.atan2(targetY - startY, targetX - startX);
+    const speed = 3.5;
+    nukes.push({
+        x: startX,
+        y: startY,
+        tx: targetX,
+        ty: targetY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed
+    });
+}
+
+function spawnBlackHole(x, y) {
+    sfx.playBlackHole();
+    blackHoles.push({
+        x,
+        y,
+        life: 190,
+        maxLife: 190,
+        radius: 13
+    });
+}
+
+function fireFreezeAt(x, y) {
+    sfx.playFreeze();
+    damageEarth(x, y, 9, 1, 'freeze');
+    spawnExplosionParticles(x, y, 5, ['#ffffff', '#bae6fd', '#38bdf8']);
+}
+
+function spawnUfo(targetX, targetY) {
+    const side = Math.random() < 0.5 ? -15 : PIXEL_W + 15;
+    ufos.push({
+        x: side,
+        y: 35 + Math.random() * 60,
+        hoverX: Math.max(24, Math.min(PIXEL_W - 24, targetX + (Math.random() * 40 - 20))),
+        hoverY: Math.max(30, Math.min(EARTH_CY - EARTH_R - 14, targetY - 55)),
+        life: 240,
+        shootCooldown: 22
+    });
+}
+
+function triggerLightning(x, y) {
+    sfx.playLightning();
+    screenShake = Math.max(screenShake, 4);
+    flashColor = '#e0f2fe';
+    flashAlpha = 0.25;
+    const startX = x + (Math.random() * 70 - 35);
+    const points = [{ x: startX, y: 0 }];
+    const steps = 6;
+    for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        points.push({
+            x: startX + (x - startX) * t + (Math.random() * 18 - 9),
+            y: y * t
+        });
+    }
+    points.push({ x, y });
+    lightnings.push({ points, life: 12, maxLife: 12 });
+    damageEarth(x, y, 7, 1.35, 'destroy');
+    spawnExplosionParticles(x, y, 12, ['#ffffff', '#7dd3fc', '#38bdf8', '#fde047']);
+}
+
+function triggerQuake(x, y) {
+    sfx.playRumble(55, 0.75);
+    screenShake = 8;
+    const branches = 3 + Math.floor(Math.random() * 3);
+    for (let b = 0; b < branches; b++) {
+        let cx = x;
+        let cy = y;
+        let angle = (Math.PI * 2 * b) / branches + (Math.random() * 0.6 - 0.3);
+        const len = 10 + Math.floor(Math.random() * 10);
+        for (let step = 0; step < len; step++) {
+            cx += Math.cos(angle) * 2.6;
+            cy += Math.sin(angle) * 2.6;
+            angle += (Math.random() - 0.5) * 0.65;
+            damageEarth(cx, cy, 3.2, 1.4, 'destroy');
+            if (step % 2 === 0) {
+                spawnExplosionParticles(cx, cy, 3, ['#f97316', '#ef4444', '#fef08a']);
+            }
+        }
+    }
+    shockwaves.push({ x, y, r: 2, maxR: 22, color: '#fb923c', alpha: 0.9 });
+}
+
+function spawnDragon(targetX, targetY) {
+    sfx.playRumble(85, 0.8);
+    const fromLeft = Math.random() < 0.5;
+    const startX = fromLeft ? -16 : PIXEL_W + 16;
+    const startY = targetY + (Math.random() * 80 - 40);
+    const angle = Math.atan2(targetY - startY, targetX - startX);
+    dragons.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * 3.1,
+        vy: Math.sin(angle) * 3.1,
+        life: 120,
+        trail: []
+    });
+}
+
+function spawnMoon(targetX, targetY) {
+    sfx.playRumble(42, 1.1);
+    const startX = targetX + (Math.random() * 80 - 40);
+    const startY = -28;
+    const angle = Math.atan2(targetY - startY, targetX - startX);
+    moons.push({
+        x: startX,
+        y: startY,
+        tx: targetX,
+        ty: targetY,
+        vx: Math.cos(angle) * 2.2,
+        vy: Math.sin(angle) * 2.2,
+        radius: 15
+    });
+}
+
+function spawnAntimatter(x, y) {
+    sfx.playQuantum(false);
+    antimatterBombs.push({
+        x,
+        y,
+        timer: 42,
+        maxTimer: 42
+    });
+}
+
+function spawnSolarFlare(targetX, targetY) {
+    sfx.playRumble(70, 0.95);
+    flashColor = '#fef08a';
+    flashAlpha = 0.35;
+    solarFlares.push({
+        y: -20,
+        targetY,
+        speed: 4.5,
+        life: 85
+    });
+}
+
+function spawnNanobots(x, y) {
+    sfx.playQuantum(true);
+    for (let i = 0; i < 16; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        nanobots.push({
+            x: x + Math.cos(angle) * 3,
+            y: y + Math.sin(angle) * 3,
+            vx: Math.cos(angle) * 0.9,
+            vy: Math.sin(angle) * 0.9,
+            life: 150 + Math.floor(Math.random() * 60)
+        });
+    }
+}
+
+function spawnPortal(x, y) {
+    sfx.playQuantum(true);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 24 + Math.random() * 24;
+    const x2 = Math.max(EARTH_CX - EARTH_R + 8, Math.min(EARTH_CX + EARTH_R - 8, x + Math.cos(angle) * dist));
+    const y2 = Math.max(EARTH_CY - EARTH_R + 8, Math.min(EARTH_CY + EARTH_R - 8, y + Math.sin(angle) * dist));
+    portals.push({
+        x1: x,
+        y1: y,
+        x2,
+        y2,
+        life: 160,
+        maxLife: 160
+    });
+}
+
+function spawnSupernova(x, y) {
+    sfx.playQuantum(true);
+    supernovas.push({
+        x,
+        y,
+        phase: 'charge',
+        timer: 36,
+        radius: 3
+    });
+}
+
+// --- EKSEKUSI INPUT PENGGUNA ---
+function handleWeaponAction(x, y, isInitialClick = false) {
+    sfx.init();
+    const now = performance.now();
+
+    switch (currentWeapon) {
+        case 'asteroid':
+            if (isInitialClick || now - lastFireTime > 85) {
+                spawnAsteroid(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'laser':
+            if (isInitialClick || now - lastFireTime > 28) {
+                fireLaserAt(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'nuke':
+            if (isInitialClick) {
+                spawnNuke(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'blackhole':
+            if (isInitialClick) {
+                spawnBlackHole(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'freeze':
+            if (isInitialClick || now - lastFireTime > 32) {
+                fireFreezeAt(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'ufo':
+            if (isInitialClick) {
+                spawnUfo(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'lightning':
+            if (isInitialClick || now - lastFireTime > 120) {
+                triggerLightning(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'quake':
+            if (isInitialClick) {
+                triggerQuake(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'dragon':
+            if (isInitialClick) {
+                spawnDragon(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'moon':
+            if (isInitialClick && moons.length < 2) {
+                spawnMoon(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'antimatter':
+            if (isInitialClick) {
+                spawnAntimatter(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'solar':
+            if (isInitialClick) {
+                spawnSolarFlare(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'nanobot':
+            if (isInitialClick) {
+                spawnNanobots(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'portal':
+            if (isInitialClick) {
+                spawnPortal(x, y);
+                lastFireTime = now;
+            }
+            break;
+        case 'star':
+            if (isInitialClick) {
+                spawnSupernova(x, y);
+                lastFireTime = now;
+            }
+            break;
+    }
+}
+
+function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * PIXEL_W;
+    const y = ((clientY - rect.top) / rect.height) * PIXEL_H;
+    return { x, y };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    isPointerDown = true;
+    pointerPos = getCanvasCoords(e.clientX, e.clientY);
+    handleWeaponAction(pointerPos.x, pointerPos.y, true);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    if (!isPointerDown) return;
+    e.preventDefault();
+    pointerPos = getCanvasCoords(e.clientX, e.clientY);
+    handleWeaponAction(pointerPos.x, pointerPos.y, false);
+});
+
+window.addEventListener('pointerup', () => {
+    isPointerDown = false;
+});
+
+window.addEventListener('pointercancel', () => {
+    isPointerDown = false;
+});
+
+// --- UPDATE SIMULASI FISIKA ---
+function updateSimulation() {
+    // Rotasi planet & lapisan awan independen
+    if (!isEarthDestroyed) {
+        earthRotation += 0.0028;
+        cloudRotation += 0.0042;
+        if (earthRotation > Math.PI * 2) earthRotation -= Math.PI * 2;
+        if (cloudRotation > Math.PI * 2) cloudRotation -= Math.PI * 2;
+        syncProjectionGrid(false);
+    }
+
+    // Pendinginan suhu lava pada peta bola
+    for (let i = 0; i < sphereHeat.length; i++) {
+        if (sphereHeat[i] > 0) {
+            sphereHeat[i] = Math.max(0, sphereHeat[i] - 0.004);
+        }
+    }
+
+    // 1. Update Asteroid
+    for (let i = asteroids.length - 1; i >= 0; i--) {
+        const a = asteroids[i];
+        a.trail.push({ x: a.x, y: a.y });
+        if (a.trail.length > 7) a.trail.shift();
+
+        a.x += a.vx;
+        a.y += a.vy;
+
+        const ix = Math.floor(a.x);
+        const iy = Math.floor(a.y);
+        let hitEarth = false;
+
+        if (ix >= 0 && ix < PIXEL_W && iy >= 0 && iy < PIXEL_H) {
+            if (grid[iy * PIXEL_W + ix] !== 0) {
+                hitEarth = true;
+            }
+        }
+
+        const distToTarget = Math.hypot(a.x - a.tx, a.y - a.ty);
+        if (hitEarth || distToTarget < 4 || a.y > PIXEL_H + 10) {
+            if (hitEarth || distToTarget < 6) {
+                sfx.playExplosion(0.9);
+                screenShake = Math.max(screenShake, 5);
+                damageEarth(a.x, a.y, a.radius * 2.3, 1.15, 'destroy');
+                spawnExplosionParticles(a.x, a.y, 16);
+                shockwaves.push({ x: a.x, y: a.y, r: 2, maxR: a.radius * 3.5, color: '#fb923c', alpha: 0.9 });
+            }
+            asteroids.splice(i, 1);
+        }
+    }
+
+    // 2. Update Rudal Nuklir
+    for (let i = nukes.length - 1; i >= 0; i--) {
+        const n = nukes[i];
+        n.x += n.vx;
+        n.y += n.vy;
+
+        if (Math.random() < 0.7) {
+            particles.push({
+                x: n.x,
+                y: n.y + 3,
+                vx: (Math.random() - 0.5) * 0.4,
+                vy: 0.6 + Math.random() * 0.5,
+                life: 14,
+                maxLife: 14,
+                size: 1,
+                color: '#a3e635'
+            });
+        }
+
+        const dist = Math.hypot(n.x - n.tx, n.y - n.ty);
+        const ix = Math.floor(n.x);
+        const iy = Math.floor(n.y);
+        const hitSurface = ix >= 0 && ix < PIXEL_W && iy >= 0 && iy < PIXEL_H && grid[iy * PIXEL_W + ix] !== 0 && dist < 14;
+
+        if (dist < 4 || hitSurface || n.y < -15) {
+            sfx.playExplosion(1.8);
+            screenShake = 11;
+            flashColor = '#ecfccb';
+            flashAlpha = 0.55;
+            damageEarth(n.x, n.y, 17, 1.9, 'destroy');
+            spawnExplosionParticles(n.x, n.y, 40, ['#ffffff', '#bef264', '#facc15', '#f97316', '#ef4444']);
+            shockwaves.push({ x: n.x, y: n.y, r: 3, maxR: 32, color: '#bef264', alpha: 1 });
+            nukes.splice(i, 1);
+        }
+    }
+
+    // 3. Update Black Hole
+    for (let i = blackHoles.length - 1; i >= 0; i--) {
+        const bh = blackHoles[i];
+        bh.life--;
+
+        if (bh.life % 4 === 0) {
+            damageEarth(bh.x, bh.y, bh.radius, 0.75, 'destroy');
+            const angle = Math.random() * Math.PI * 2;
+            const dist = bh.radius + 8 + Math.random() * 10;
+            const px = bh.x + Math.cos(angle) * dist;
+            const py = bh.y + Math.sin(angle) * dist;
+            particles.push({
+                x: px,
+                y: py,
+                vx: (bh.x - px) * 0.12,
+                vy: (bh.y - py) * 0.12,
+                life: 12,
+                maxLife: 12,
+                size: 1,
+                color: ['#c084fc', '#e879f9', '#38bdf8'][Math.floor(Math.random() * 3)]
+            });
+        }
+
+        if (bh.life <= 0) {
+            sfx.playExplosion(1.1);
+            shockwaves.push({ x: bh.x, y: bh.y, r: 2, maxR: 22, color: '#c084fc', alpha: 0.9 });
+            blackHoles.splice(i, 1);
+        }
+    }
+
+    // 4. Update Invasi UFO
+    for (let i = ufos.length - 1; i >= 0; i--) {
+        const u = ufos[i];
+        u.life--;
+        u.x += (u.hoverX - u.x) * 0.08;
+        u.y += (u.hoverY - u.y) * 0.08 + Math.sin(u.life * 0.15) * 0.35;
+
+        u.shootCooldown--;
+        if (u.shootCooldown <= 0 && u.life > 20) {
+            u.shootCooldown = 26;
+            const tx = EARTH_CX + (Math.random() * 76 - 38);
+            const ty = EARTH_CY + (Math.random() * 76 - 38);
+            sfx.playUfoPew();
+            damageEarth(tx, ty, 6, 1.2, 'destroy');
+            spawnExplosionParticles(tx, ty, 10, ['#4ade80', '#22d3ee', '#fef08a']);
+            u.beamTarget = { x: tx, y: ty, timer: 8 };
+        }
+
+        if (u.beamTarget && u.beamTarget.timer > 0) {
+            u.beamTarget.timer--;
+        }
+
+        if (u.life <= 0) {
+            ufos.splice(i, 1);
+        }
+    }
+
+    // 5. Update Petir
+    for (let i = lightnings.length - 1; i >= 0; i--) {
+        lightnings[i].life--;
+        if (lightnings[i].life <= 0) lightnings.splice(i, 1);
+    }
+
+    // 6. Update Naga Kosmik
+    for (let i = dragons.length - 1; i >= 0; i--) {
+        const d = dragons[i];
+        d.life--;
+        const toCenterAngle = Math.atan2(EARTH_CY - d.y, EARTH_CX - d.x);
+        d.vx += Math.cos(toCenterAngle) * 0.09 + Math.sin(d.life * 0.25) * 0.18;
+        d.vy += Math.sin(toCenterAngle) * 0.09 + Math.cos(d.life * 0.25) * 0.18;
+        const spd = Math.hypot(d.vx, d.vy);
+        if (spd > 3.6) {
+            d.vx = (d.vx / spd) * 3.6;
+            d.vy = (d.vy / spd) * 3.6;
+        }
+        d.x += d.vx;
+        d.y += d.vy;
+        d.trail.push({ x: d.x, y: d.y });
+        if (d.trail.length > 14) d.trail.shift();
+
+        if (d.life % 2 === 0) {
+            damageEarth(d.x, d.y, 5.5, 1.3, 'destroy');
+            spawnExplosionParticles(d.x, d.y, 3, ['#ef4444', '#f97316', '#fde047']);
+        }
+        if (d.life <= 0) dragons.splice(i, 1);
+    }
+
+    // 7. Update Tabrakan Bulan Raksasa
+    for (let i = moons.length - 1; i >= 0; i--) {
+        const m = moons[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        const distToEarth = Math.hypot(m.x - EARTH_CX, m.y - EARTH_CY);
+        const distToTarget = Math.hypot(m.x - m.tx, m.y - m.ty);
+        if (distToEarth < EARTH_R + m.radius - 10 || distToTarget < 8 || m.y > PIXEL_H + 30) {
+            sfx.playExplosion(2.4);
+            screenShake = 15;
+            flashColor = '#fed7aa';
+            flashAlpha = 0.7;
+            damageEarth(m.x, m.y, 26, 2.4, 'destroy');
+            spawnExplosionParticles(m.x, m.y, 55, ['#ffffff', '#e2e8f0', '#fb923c', '#ef4444']);
+            shockwaves.push({ x: m.x, y: m.y, r: 4, maxR: 46, color: '#fdba74', alpha: 1 });
+            moons.splice(i, 1);
+        }
+    }
+
+    // 8. Update Bom Antimateri
+    for (let i = antimatterBombs.length - 1; i >= 0; i--) {
+        const ab = antimatterBombs[i];
+        ab.timer--;
+        if (ab.timer <= 0) {
+            sfx.playExplosion(2.0);
+            screenShake = 12;
+            flashColor = '#f5d0fe';
+            flashAlpha = 0.65;
+            damageEarth(ab.x, ab.y, 21, 2.2, 'destroy');
+            spawnExplosionParticles(ab.x, ab.y, 42, ['#ffffff', '#e879f9', '#c084fc', '#38bdf8']);
+            shockwaves.push({ x: ab.x, y: ab.y, r: 2, maxR: 38, color: '#e879f9', alpha: 1 });
+            antimatterBombs.splice(i, 1);
+        }
+    }
+
+    // 9. Update Suar Surya
+    for (let i = solarFlares.length - 1; i >= 0; i--) {
+        const sf = solarFlares[i];
+        sf.life--;
+        sf.y += sf.speed;
+        if (sf.y >= EARTH_CY - EARTH_R && sf.y <= EARTH_CY + EARTH_R) {
+            for (let sx = EARTH_CX - EARTH_R; sx <= EARTH_CX + EARTH_R; sx += 8) {
+                damageEarth(sx, sf.y, 6, 1.1, 'scorch');
+            }
+            if (Math.random() < 0.6) {
+                spawnExplosionParticles(EARTH_CX + (Math.random() * 90 - 45), sf.y, 4, ['#fef08a', '#fb923c', '#ef4444']);
+            }
+        }
+        if (sf.y > PIXEL_H + 30 || sf.life <= 0) solarFlares.splice(i, 1);
+    }
+
+    // 10. Update Wabah Nanobot
+    for (let i = nanobots.length - 1; i >= 0; i--) {
+        const nb = nanobots[i];
+        nb.life--;
+        nb.vx += (Math.random() - 0.5) * 0.45 + (EARTH_CX - nb.x) * 0.004;
+        nb.vy += (Math.random() - 0.5) * 0.45 + (EARTH_CY - nb.y) * 0.004;
+        const spd = Math.hypot(nb.vx, nb.vy);
+        if (spd > 1.3) {
+            nb.vx = (nb.vx / spd) * 1.3;
+            nb.vy = (nb.vy / spd) * 1.3;
+        }
+        nb.x += nb.vx;
+        nb.y += nb.vy;
+        if (nb.life % 4 === 0) {
+            damageEarth(nb.x, nb.y, 2.4, 1.1, 'destroy');
+        }
+        if (nb.life <= 0) nanobots.splice(i, 1);
+    }
+
+    // 11. Update Portal Dimensi Kembar
+    for (let i = portals.length - 1; i >= 0; i--) {
+        const p = portals[i];
+        p.life--;
+        if (p.life % 5 === 0) {
+            damageEarth(p.x1, p.y1, 5.5, 1.1, 'destroy');
+            damageEarth(p.x2, p.y2, 5.5, 1.1, 'destroy');
+            particles.push({
+                x: p.x1,
+                y: p.y1,
+                vx: (p.x2 - p.x1) * 0.14,
+                vy: (p.y2 - p.y1) * 0.14,
+                life: 8,
+                maxLife: 8,
+                size: 1,
+                color: '#818cf8'
+            });
+        }
+        if (p.life <= 0) portals.splice(i, 1);
+    }
+
+    // 12. Update Supernova Mini
+    for (let i = supernovas.length - 1; i >= 0; i--) {
+        const sn = supernovas[i];
+        sn.timer--;
+        if (sn.phase === 'charge') {
+            sn.radius += 0.18;
+            if (sn.timer <= 0) {
+                sn.phase = 'boom';
+                sfx.playExplosion(2.5);
+                screenShake = 16;
+                flashColor = '#ffffff';
+                flashAlpha = 0.8;
+                damageEarth(sn.x, sn.y, 28, 2.5, 'destroy');
+                spawnExplosionParticles(sn.x, sn.y, 60, ['#ffffff', '#fef08a', '#38bdf8', '#fb923c']);
+                shockwaves.push({ x: sn.x, y: sn.y, r: 3, maxR: 52, color: '#fef08a', alpha: 1 });
+                supernovas.splice(i, 1);
+            }
+        }
+    }
+
+    // 13. Update Partikel
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.life--;
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+
+    // 14. Update Gelombang Kejut (Shockwaves)
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.18 + 0.5;
+        sw.alpha -= 0.055;
+        if (sw.alpha <= 0) {
+            shockwaves.splice(i, 1);
+        }
+    }
+
+    if (screenShake > 0) screenShake *= 0.84;
+    if (screenShake < 0.2) screenShake = 0;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.05);
+}
+
+// --- UPDATE HUD STATUS BUMI ---
+function updateHUD() {
+    const crustRatio = Math.max(0, Math.min(1, currentAliveCells / totalInitialCells));
+    // Gabungkan integritas kerak (75%) dan ketahanan Bola Inti (25%)
+    const ratio = coreIntegrity <= 0 ? 0 : Math.max(0, Math.min(1, crustRatio * 0.75 + coreIntegrity * 0.25));
+    const pct = (ratio * 100).toFixed(1);
+    const pop = (crustRatio * 8.10).toFixed(2);
+
+    const healthText = document.getElementById('health-text');
+    const healthBar = document.getElementById('health-bar');
+    const popText = document.getElementById('pop-text');
+    const statusLabel = document.getElementById('status-label');
+    const statusDot = document.getElementById('status-dot');
+
+    if (healthText) healthText.textContent = `${pct}%`;
+    if (healthBar) healthBar.style.width = `${pct}%`;
+    if (popText) popText.textContent = crustRatio <= 0.01 ? 'Populasi: Punah (Inti Terekspos!)' : `Populasi: ${pop} Miliar`;
+
+    if (statusLabel && statusDot && healthBar && healthText) {
+        if (ratio > 0.7) {
+            statusLabel.textContent = 'Normal';
+            statusLabel.className = 'font-semibold text-sky-400';
+            statusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            healthText.className = 'font-extrabold text-emerald-400 tabular-nums';
+            healthBar.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-150';
+        } else if (ratio > 0.35) {
+            statusLabel.textContent = 'Kerusakan Parah';
+            statusLabel.className = 'font-semibold text-amber-400';
+            statusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            healthText.className = 'font-extrabold text-amber-400 tabular-nums';
+            healthBar.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-150';
+        } else if (coreIntegrity > 0) {
+            statusLabel.textContent = crustRatio <= 0.02 ? 'Inti Bumi Terekspos!' : 'Kritis / Kiamat';
+            statusLabel.className = 'font-semibold text-red-400';
+            statusDot.className = 'inline-block w-2 h-2 rounded-full bg-red-500 animate-ping';
+            healthText.className = 'font-extrabold text-red-400 tabular-nums';
+            healthBar.className = 'h-full rounded-full bg-gradient-to-r from-red-600 to-rose-500 transition-all duration-150';
+        } else if (!isEarthDestroyed) {
+            isEarthDestroyed = true;
+            statusLabel.textContent = 'Musnah';
+            const banner = document.getElementById('destroyed-banner');
+            if (banner) banner.classList.remove('hidden');
+        }
+    }
+}
+
+// --- RENDER SCENE PIXEL ART ---
+function renderScene() {
+    ctx.save();
+
+    if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
+    }
+
+    // 1. Bersihkan latar ruang angkasa
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
+
+    // 2. Gambar bintang berkelip
+    const time = Date.now() * 0.003;
+    for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(time + s.phase));
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // 2b. Aura Atmosfer Biru (atau Cahaya Magma jika Inti Bumi Terekspos)
+    if (!isEarthDestroyed) {
+        const crustRatio = Math.max(0, Math.min(1, currentAliveCells / totalInitialCells));
+        const atmoGrad = ctx.createRadialGradient(
+            EARTH_CX - 14, EARTH_CY - 14, EARTH_R * 0.55,
+            EARTH_CX, EARTH_CY, EARTH_R + 9
+        );
+        if (crustRatio < 0.35) {
+            atmoGrad.addColorStop(0, 'rgba(251, 146, 60, 0.38)');
+            atmoGrad.addColorStop(0.65, 'rgba(239, 68, 68, 0.16)');
+        } else {
+            atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+            atmoGrad.addColorStop(0.65, 'rgba(14, 165, 233, 0.16)');
+        }
+        atmoGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(EARTH_CX, EARTH_CY, EARTH_R + 9, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 3. Gambar Planet Bumi Berotasi 3D + Bola Inti Pijar (1x Fast Buffer Blit)
+    updateEarthPixelBuffer();
+    ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
+
+    // 4. Gambar Sinar Laser Aktif jika jari sedang menekan dengan mode Laser atau Pembeku
+    if (isPointerDown && (currentWeapon === 'laser' || currentWeapon === 'freeze')) {
+        const beamOriginX = PIXEL_W * 0.5;
+        const beamOriginY = 18;
+        ctx.strokeStyle = currentWeapon === 'laser' ? 'rgba(244, 63, 94, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(beamOriginX, beamOriginY);
+        ctx.lineTo(pointerPos.x, pointerPos.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = currentWeapon === 'laser' ? '#ffe4e6' : '#f0f9ff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(beamOriginX, beamOriginY);
+        ctx.lineTo(pointerPos.x, pointerPos.y);
+        ctx.stroke();
+    }
+
+    // 5. Gambar Asteroid & Ekor Apinya
+    for (let i = 0; i < asteroids.length; i++) {
+        const a = asteroids[i];
+        for (let t = 0; t < a.trail.length; t++) {
+            const pt = a.trail[t];
+            const ratio = (t + 1) / a.trail.length;
+            ctx.fillStyle = ratio > 0.6 ? '#f97316' : '#dc2626';
+            const sz = Math.max(1, Math.floor(a.radius * ratio));
+            ctx.fillRect(Math.floor(pt.x - sz / 2), Math.floor(pt.y - sz / 2), sz, sz);
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(Math.floor(a.x - a.radius / 2), Math.floor(a.y - a.radius / 2), a.radius, a.radius);
+    }
+
+    // 6. Gambar Rudal Nuklir
+    for (let i = 0; i < nukes.length; i++) {
+        const n = nukes[i];
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(Math.floor(n.x - 1), Math.floor(n.y - 3), 3, 6);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(Math.floor(n.x - 1), Math.floor(n.y - 4), 3, 2);
+    }
+
+    // 7. Gambar Black Hole
+    for (let i = 0; i < blackHoles.length; i++) {
+        const bh = blackHoles[i];
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(bh.x, bh.y, bh.radius * 0.75 + Math.sin(time * 8) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(bh.x, bh.y, bh.radius * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 8. Gambar Invasi UFO & Sinar Penghancur
+    for (let i = 0; i < ufos.length; i++) {
+        const u = ufos[i];
+        const ux = Math.floor(u.x);
+        const uy = Math.floor(u.y);
+
+        if (u.beamTarget && u.beamTarget.timer > 0) {
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(ux, uy + 3);
+            ctx.lineTo(u.beamTarget.x, u.beamTarget.y);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(ux - 3, uy - 3, 6, 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(ux - 6, uy - 1, 12, 3);
+        ctx.fillStyle = (Math.floor(time * 10) % 2 === 0) ? '#4ade80' : '#f43f5e';
+        ctx.fillRect(ux - 4, uy, 2, 1);
+        ctx.fillRect(ux + 2, uy, 2, 1);
+    }
+
+    // 9. Gambar Petir Kosmik
+    for (let i = 0; i < lightnings.length; i++) {
+        const l = lightnings[i];
+        ctx.globalAlpha = l.life / l.maxLife;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(l.points[0].x, l.points[0].y);
+        for (let p = 1; p < l.points.length; p++) {
+            ctx.lineTo(l.points[p].x, l.points[p].y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    // 10. Gambar Naga Kosmik
+    for (let i = 0; i < dragons.length; i++) {
+        const d = dragons[i];
+        for (let t = 0; t < d.trail.length; t++) {
+            const pt = d.trail[t];
+            const ratio = (t + 1) / d.trail.length;
+            ctx.fillStyle = ratio > 0.65 ? '#ef4444' : '#f97316';
+            const sz = Math.max(2, Math.floor(6 * ratio));
+            ctx.fillRect(Math.floor(pt.x - sz / 2), Math.floor(pt.y - sz / 2), sz, sz);
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(Math.floor(d.x - 3), Math.floor(d.y - 3), 6, 6);
+    }
+
+    // 11. Gambar Bulan Raksasa
+    for (let i = 0; i < moons.length; i++) {
+        const m = moons[i];
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(Math.floor(m.x - 6), Math.floor(m.y - 4), 4, 4);
+        ctx.fillRect(Math.floor(m.x + 2), Math.floor(m.y + 3), 5, 3);
+        ctx.fillRect(Math.floor(m.x - 2), Math.floor(m.y - 9), 3, 3);
+    }
+
+    // 12. Gambar Bom Antimateri
+    for (let i = 0; i < antimatterBombs.length; i++) {
+        const ab = antimatterBombs[i];
+        const pulse = 3 + Math.sin((ab.maxTimer - ab.timer) * 0.6) * 2;
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ab.x, ab.y, pulse + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.floor(ab.x - 2), Math.floor(ab.y - 2), 4, 4);
+    }
+
+    // 13. Gambar Suar Surya
+    for (let i = 0; i < solarFlares.length; i++) {
+        const sf = solarFlares[i];
+        const grad = ctx.createLinearGradient(0, sf.y - 16, 0, sf.y + 6);
+        grad.addColorStop(0, 'rgba(239, 68, 68, 0)');
+        grad.addColorStop(0.6, 'rgba(249, 115, 22, 0.7)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0.95)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, sf.y - 16, PIXEL_W, 22);
+    }
+
+    // 14. Gambar Wabah Nanobot
+    ctx.fillStyle = '#2dd4bf';
+    for (let i = 0; i < nanobots.length; i++) {
+        const nb = nanobots[i];
+        ctx.fillRect(Math.floor(nb.x), Math.floor(nb.y), 2, 2);
+    }
+
+    // 15. Gambar Portal Dimensi Kembar
+    for (let i = 0; i < portals.length; i++) {
+        const p = portals[i];
+        ctx.strokeStyle = '#818cf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x1, p.y1, 6 + Math.sin(time * 9) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p.x2, p.y2, 6 + Math.cos(time * 9) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // 16. Gambar Supernova Mini
+    for (let i = 0; i < supernovas.length; i++) {
+        const sn = supernovas[i];
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(sn.x, sn.y, sn.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sn.x, sn.y, sn.radius * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 17. Gambar Gelombang Kejut (Shockwaves)
+    for (let i = 0; i < shockwaves.length; i++) {
+        const sw = shockwaves[i];
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 18. Gambar Partikel Puing & Ledakan
+    for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.min(1, p.life / (p.maxLife * 0.5));
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // 19. Kilatan Cahaya Ledakan Besar
+    if (flashAlpha > 0) {
+        ctx.fillStyle = flashColor;
+        ctx.globalAlpha = flashAlpha;
+        ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
+        ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+}
+
+// --- LOOP UTAMA ---
+function gameLoop() {
+    updateSimulation();
+    renderScene();
+    requestAnimationFrame(gameLoop);
+}
+
+// --- KONTROL UI & TOMBOL SENJATA ---
+const weaponButtons = document.querySelectorAll('.weapon-btn');
+const weaponHintEl = document.getElementById('weapon-hint');
+
+weaponButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        sfx.init();
+        weaponButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentWeapon = btn.dataset.weapon;
+        if (weaponHintEl) weaponHintEl.innerHTML = WEAPON_HINTS[currentWeapon] || '';
+    });
+});
+
+const btnReset = document.getElementById('btn-reset');
+if (btnReset) {
+    btnReset.addEventListener('click', () => {
+        sfx.init();
+        generateEarth();
+    });
+}
+
+const btnRebuildModal = document.getElementById('btn-rebuild-modal');
+if (btnRebuildModal) {
+    btnRebuildModal.addEventListener('click', () => {
+        sfx.init();
+        generateEarth();
+    });
+}
+
+const btnSound = document.getElementById('btn-sound');
+const soundIcon = document.getElementById('sound-icon');
+if (btnSound) {
+    btnSound.addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        if (soundIcon) soundIcon.textContent = sfx.muted ? '🔇' : '🔊';
+        if (!sfx.muted) sfx.init();
+    });
+}
+
+// Daftarkan ke global scope & mulai simulasi setelah DOM siap
+window.generateEarth = generateEarth;
+
+function initGame() {
+    generateStars();
+    generateEarth();
+    requestAnimationFrame(gameLoop);
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGame);
+} else {
+    initGame();
+}
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="bumi-hancur" defer></script></body>
+</html>
