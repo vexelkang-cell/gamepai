@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MINES PAPER: Neon Minefield</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #e2e8f0;
+            --bg-navy: #f1f5f9;
+            --bg-purple: #ffffff;
+            --neon-cyan: #0284c7;
+            --neon-blue: #2563eb;
+            --neon-purple: #7c3aed;
+            --neon-red: #e11d48;
+            --neon-orange: #ea580c;
+            --neon-gold: #d97706;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(2, 132, 199, 0.25);
+            --tile-closed: linear-gradient(145deg, #ffffff, #e2e8f0);
+            --tile-open: #f1f5f9;
+            --cell-size: 36px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 20%, var(--bg-purple), var(--bg-navy) 55%, var(--bg-dark) 100%);
+            font-family: 'Rajdhani', sans-serif;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Background Cyber Grid Effect */
+        .cyber-bg {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(2, 132, 199, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(2, 132, 199, 0.07) 1px, transparent 1px);
+            background-size: 32px 32px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Particle Canvas */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Screen Shake Animation */
+        .shake {
+            animation: screenShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-3px, 2px, 0); }
+            20%, 80% { transform: translate3d(4px, -3px, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 4px, 0); }
+            40%, 60% { transform: translate3d(6px, -2px, 0); }
+        }
+
+        /* Screens Management */
+        .screen {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .screen.hidden {
+            display: none !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Typography & Titles */
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .title-glow {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(2.1rem, 8vw, 3.2rem);
+            text-align: center;
+            letter-spacing: 3px;
+            background: linear-gradient(180deg, #0f172a 10%, var(--neon-cyan) 60%, var(--neon-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(2, 132, 199, 0.25));
+            line-height: 1.1;
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            letter-spacing: 2px;
+            color: #475569;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        /* Floating Hero Mine Illustration */
+        .hero-mine-wrapper {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 24px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: floatMine 3.5s ease-in-out infinite;
+        }
+
+        .hero-mine-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px dashed rgba(2, 132, 199, 0.45);
+            animation: spinSlow 14s linear infinite;
+        }
+
+        .hero-mine-glow {
+            position: absolute;
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(225, 29, 72, 0.25), transparent 70%);
+            filter: blur(8px);
+            animation: pulseCore 2s ease-in-out infinite;
+        }
+
+        @keyframes floatMine {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes spinSlow {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulseCore {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+
+        /* Cyber Buttons */
+        .btn-stack {
+            width: 100%;
+            max-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .cyber-btn {
+            position: relative;
+            width: 100%;
+            padding: 15px 24px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: #0f172a;
+            background: linear-gradient(135deg, #ffffff, #f1f5f9);
+            border: 1.5px solid rgba(2, 132, 199, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .cyber-btn:active {
+            transform: scale(0.96);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 16px rgba(2, 132, 199, 0.3);
+        }
+
+        .cyber-btn.primary {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: #ffffff;
+            border-color: #0284c7;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+
+        .cyber-btn.primary:active {
+            box-shadow: 0 0 24px rgba(2, 132, 199, 0.55);
+        }
+
+        .cyber-btn.danger {
+            border-color: rgba(225, 29, 72, 0.4);
+            background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+            color: var(--neon-red);
+        }
+
+        /* Glassmorphism Panels & Modals */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1.5px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            animation: fadeIn 0.16s ease-out forwards;
+        }
+
+        .modal-overlay.hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            text-align: center;
+            animation: popModal 0.18s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popModal {
+            from { transform: scale(0.94); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Difficulty Cards */
+        .diff-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .diff-card {
+            padding: 14px 10px;
+            background: #f8fafc;
+            border: 1.5px solid rgba(2, 132, 199, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diff-card:active, .diff-card.selected {
+            border-color: var(--neon-cyan);
+            background: rgba(2, 132, 199, 0.1);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+            transform: scale(0.98);
+        }
+
+        .diff-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--neon-cyan);
+        }
+
+        .diff-desc {
+            font-size: 0.85rem;
+            color: #475569;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* Custom Sliders */
+        .custom-box {
+            background: #f1f5f9;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .slider-row {
+            margin-bottom: 10px;
+        }
+
+        .slider-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--neon-cyan);
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        /* GAME SCREEN LAYOUT */
+        #game-screen {
+            justify-content: space-between;
+            padding: 12px 12px 18px 12px;
+        }
+
+        /* Top Bar Navigation */
+        .top-nav {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1.5px solid var(--glass-border);
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+            transition: transform 0.12s ease, border-color 0.2s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+            border-color: var(--neon-blue);
+        }
+
+        .level-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(2, 132, 199, 0.1);
+            border: 1.5px solid rgba(2, 132, 199, 0.35);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--neon-cyan);
+        }
+
+        /* HUD Panel */
+        .hud-bar {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 10px 12px;
+            margin-top: 8px;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 6px 4px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        .hud-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+
+        .hud-val.mines { color: var(--neon-red); text-shadow: none; }
+        .hud-val.timer { color: var(--neon-cyan); text-shadow: none; }
+        .hud-val.score { color: var(--neon-gold); text-shadow: none; }
+
+        /* Hologram Board Container */
+        .board-wrapper {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .hologram-frame {
+            position: relative;
+            padding: 8px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+            border: 2px solid rgba(2, 132, 199, 0.45);
+            box-shadow: 
+                0 10px 25px rgba(15, 23, 42, 0.12),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+            transition: box-shadow 0.5s ease, border-color 0.5s ease;
+        }
+
+        .hologram-frame.victory-glow {
+            border-color: #f59e0b;
+            box-shadow: 
+                0 0 32px rgba(245, 158, 11, 0.55),
+                inset 0 0 16px rgba(245, 158, 11, 0.35);
+        }
+
+        .mine-grid {
+            display: grid;
+            gap: 3px;
+        }
+
+        /* Individual Cell Styling (Lightweight GPU Transform) */
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            border-radius: 6px;
+            background: var(--tile-closed);
+            border-top: 1.5px solid #ffffff;
+            border-left: 1.5px solid #ffffff;
+            border-right: 1px solid #94a3b8;
+            border-bottom: 2px solid #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: calc(var(--cell-size) * 0.54);
+            cursor: pointer;
+            position: relative;
+            contain: layout style paint;
+        }
+
+        .cell:active:not(.revealed) {
+            transform: scale(0.92);
+        }
+
+        /* Revealed State */
+        .cell.revealed {
+            background: var(--tile-open);
+            border: 1px solid #cbd5e1;
+            cursor: default;
+            animation: flipReveal 0.16s ease-out forwards;
+        }
+
+        @keyframes flipReveal {
+            0% {
+                transform: scale(0.84);
+                opacity: 0.6;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .cell-num {
+            display: inline-block;
+            animation: scaleInNum 0.14s ease-out forwards;
+        }
+
+        @keyframes scaleInNum {
+            0% { transform: scale(0.65); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Number Colors */
+        .n-1 { color: #38bdf8; }
+        .n-2 { color: #4ade80; }
+        .n-3 { color: #fb7185; }
+        .n-4 { color: #c084fc; }
+        .n-5 { color: #fb923c; }
+        .n-6 { color: #22d3ee; }
+        .n-7 { color: #f8fafc; }
+        .n-8 { color: #94a3b8; }
+
+        /* Flag Animation */
+        .flag-icon {
+            width: 65%;
+            height: 65%;
+            animation: flagPop 0.16s ease-out forwards;
+        }
+
+        @keyframes flagPop {
+            0% { transform: scale(0.4); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Number Colors (High Contrast for Light Theme) */
+        .n-1 { color: #0284c7; text-shadow: none; }
+        .n-2 { color: #16a34a; text-shadow: none; }
+        .n-3 { color: #e11d48; text-shadow: none; }
+        .n-4 { color: #7c3aed; text-shadow: none; }
+        .n-5 { color: #ea580c; text-shadow: none; }
+        .n-6 { color: #0891b2; text-shadow: none; }
+        .n-7 { color: #1e293b; text-shadow: none; }
+        .n-8 { color: #64748b; text-shadow: none; }
+
+        /* Flag Animation */
+        .flag-icon {
+            width: 65%;
+            height: 65%;
+            animation: flagPop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.45) forwards;
+            filter: drop-shadow(0 2px 4px rgba(2, 132, 199, 0.35));
+        }
+
+        @keyframes flagPop {
+            0% { transform: scale(0) translateY(6px); opacity: 0; }
+            70% { transform: scale(1.2) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Mine Reveal & Detonation */
+        .cell.mine-revealed {
+            background: #ffe4e6;
+            border-color: #fb7185;
+            animation: mineAppear 0.3s ease forwards;
+        }
+
+        .cell.mine-exploded {
+            background: radial-gradient(circle, #fb923c, #e11d48);
+            border-color: #be123c;
+            box-shadow: 0 0 18px rgba(225, 29, 72, 0.6);
+            z-index: 5;
+            animation: mineBlast 0.45s ease forwards;
+        }
+
+        @keyframes mineAppear {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes mineBlast {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.45); }
+            100% { transform: scale(1.05); }
+        }
+
+        .mine-svg {
+            width: 72%;
+            height: 72%;
+            filter: drop-shadow(0 0 6px #ff2a5f);
+        }
+
+        /* Bottom Mobile Control Bar */
+        .bottom-controls {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .flag-mode-btn {
+            flex: 1;
+            max-width: 280px;
+            height: 54px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #ffffff, #f1f5f9);
+            border: 1.5px solid rgba(2, 132, 199, 0.4);
+            color: #0f172a;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .flag-mode-btn.active {
+            background: linear-gradient(135deg, #ffedd5, #ffe4e6);
+            border-color: var(--neon-orange);
+            color: #9a3412;
+            box-shadow: 0 4px 16px rgba(234, 88, 12, 0.28);
+        }
+
+        .flag-status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #94a3b8;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+
+        .flag-mode-btn.active .flag-status-dot {
+            background: var(--neon-orange);
+            box-shadow: 0 0 8px var(--neon-orange);
+        }
+
+        /* Result Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .stat-box-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-box-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 3px;
+        }
+
+        /* How to Play List */
+        .guide-list {
+            text-align: left;
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        .guide-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 10px;
+            border-left: 3px solid var(--neon-cyan);
+        }
+
+        /* Settings Toggle Row */
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            background: #f8fafc;
+            border-radius: 12px;
+            margin: 14px 0;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            color: #0f172a;
+        }
+
+        .toggle-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1.5px solid var(--neon-cyan);
+            background: rgba(2, 132, 199, 0.12);
+            color: var(--neon-cyan);
+        }
+
+        .toggle-pill.off {
+            border-color: #94a3b8;
+            background: #e2e8f0;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-bg"></div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- MAIN MENU SCREEN -->
+    <section id="menu-screen" class="screen">
+        <div class="title-glow">MINES PAPER</div>
+        <div class="subtitle">"Think Smart. Avoid the Mines."</div>
+
+        <!-- Futuristic Mine SVG Illustration -->
+        <div class="hero-mine-wrapper">
+            <div class="hero-mine-ring"></div>
+            <div class="hero-mine-glow"></div>
+            <svg width="96" height="96" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Spikes -->
+                <line x1="50" y1="6" x2="50" y2="22" stroke="#00f3ff" stroke-width="4" stroke-linecap="round"/>
+                <line x1="50" y1="78" x2="50" y2="94" stroke="#00f3ff" stroke-width="4" stroke-linecap="round"/>
+                <line x1="6" y1="50" x2="22" y2="50" stroke="#00f3ff" stroke-width="4" stroke-linecap="round"/>
+                <line x1="78" y1="50" x2="94" y2="50" stroke="#00f3ff" stroke-width="4" stroke-linecap="round"/>
+                <line x1="19" y1="19" x2="30" y2="30" stroke="#00f3ff" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="70" y1="70" x2="81" y2="81" stroke="#00f3ff" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="81" y1="19" x2="70" y2="30" stroke="#00f3ff" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="30" y1="70" x2="19" y2="81" stroke="#00f3ff" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- Outer Armor Shell -->
+                <circle cx="50" cy="50" r="28" fill="#0f172a" stroke="#00f3ff" stroke-width="3"/>
+                <circle cx="50" cy="50" r="21" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <!-- Glowing Red Reactor Core -->
+                <circle cx="50" cy="50" r="12" fill="#ff2a5f"/>
+                <circle cx="46" cy="46" r="4" fill="#ffffff" fill-opacity="0.75"/>
+            </svg>
+        </div>
+
+        <div class="btn-stack">
+            <button id="btn-open-modes" class="cyber-btn primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                PLAY GAME
+            </button>
+            <button id="btn-how-to-play" class="cyber-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                HOW TO PLAY
+            </button>
+            <button id="btn-settings" class="cyber-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                SETTINGS
+            </button>
+        </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="game-screen" class="screen hidden">
+        <!-- Top Navigation -->
+        <div class="top-nav">
+            <button id="btn-back-menu" class="icon-btn" aria-label="Main Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div id="hud-level" class="level-badge">EASY</div>
+
+            <div style="display:flex; gap:8px;">
+                <button id="btn-mute-game" class="icon-btn" aria-label="Toggle Sound">
+                    <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <svg id="icon-sound-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff2a5f" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                </button>
+                <button id="btn-restart-game" class="icon-btn" aria-label="Restart">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- HUD Glass Panel -->
+        <div class="hud-bar glass-panel">
+            <div class="hud-item">
+                <span class="hud-label">BOM</span>
+                <span id="hud-mines" class="hud-val mines">10</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">TIMER</span>
+                <span id="hud-timer" class="hud-val timer">00:00</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">SCORE</span>
+                <span id="hud-score" class="hud-val score">0</span>
+            </div>
+        </div>
+
+        <!-- Hologram Minefield Board -->
+        <div id="board-wrapper" class="board-wrapper">
+            <div id="hologram-frame" class="hologram-frame">
+                <div id="mine-grid" class="mine-grid"></div>
+            </div>
+        </div>
+
+        <!-- Mobile Bottom Controls -->
+        <div class="bottom-controls">
+            <button id="btn-flag-mode" class="flag-mode-btn">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" fill="rgba(0,243,255,0.25)"/>
+                    <line x1="4" y1="22" x2="4" y2="15"/>
+                </svg>
+                <span>FLAG MODE</span>
+                <span class="flag-status-dot"></span>
+            </button>
+        </div>
+    </section>
+
+    <!-- MODAL: MODE SELECTION -->
+    <div id="modal-modes" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <h2 class="font-cyber" style="color:var(--neon-cyan); font-size:1.35rem; letter-spacing:1.5px;">PILIH SEKTOR</h2>
+            <p style="color:#64748b; font-size:0.9rem; margin-top:4px; font-weight:600;">Tentukan ukuran medan ranjau</p>
+
+            <div class="diff-grid">
+                <div class="diff-card selected" data-mode="EASY" data-rows="8" data-cols="8" data-mines="10">
+                    <div class="diff-title">EASY</div>
+                    <div class="diff-desc">8 × 8 • 10 Ranjau</div>
+                </div>
+                <div class="diff-card" data-mode="MEDIUM" data-rows="12" data-cols="12" data-mines="25">
+                    <div class="diff-title">MEDIUM</div>
+                    <div class="diff-desc">12 × 12 • 25 Ranjau</div>
+                </div>
+                <div class="diff-card" data-mode="HARD" data-rows="16" data-cols="16" data-mines="45">
+                    <div class="diff-title">HARD</div>
+                    <div class="diff-desc">16 × 16 • 45 Ranjau</div>
+                </div>
+                <div class="diff-card" data-mode="CUSTOM" id="card-custom-toggle">
+                    <div class="diff-title" style="color:var(--neon-purple);">CUSTOM</div>
+                    <div class="diff-desc">Atur Papan & Bom</div>
+                </div>
+            </div>
+
+            <!-- Custom Controls -->
+            <div id="custom-settings-box" class="custom-box hidden">
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Ukuran Grid</span>
+                        <span id="custom-size-val" style="color:var(--neon-cyan);">10 × 10</span>
+                    </div>
+                    <input type="range" id="slider-size" min="6" max="18" value="10">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Jumlah Ranjau</span>
+                        <span id="custom-mines-val" style="color:var(--neon-red);">15</span>
+                    </div>
+                    <input type="range" id="slider-mines" min="5" max="60" value="15">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button id="btn-close-modes" class="cyber-btn" style="padding:12px;">BATAL</button>
+                <button id="btn-start-selected" class="cyber-btn primary" style="padding:12px;">MULAI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: HOW TO PLAY -->
+    <div id="modal-guide" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <h2 class="font-cyber" style="color:var(--neon-cyan); font-size:1.3rem;">PANDUAN OPERASI</h2>
+            <div class="guide-list">
+                <div class="guide-item">
+                    <strong style="color:var(--neon-cyan);">1.</strong>
+                    <span><strong>Tap Kotak</strong> untuk memindai area. Klik pertama selalu aman dari ranjau.</span>
+                </div>
+                <div class="guide-item">
+                    <strong style="color:var(--neon-cyan);">2.</strong>
+                    <span><strong>Angka Petunjuk</strong> menunjukkan total ranjau di 8 kotak sekelilingnya.</span>
+                </div>
+                <div class="guide-item">
+                    <strong style="color:var(--neon-orange);">3.</strong>
+                    <span>Aktifkan <strong>FLAG MODE</strong> di bawah layar untuk menandai lokasi ranjau.</span>
+                </div>
+                <div class="guide-item">
+                    <strong style="color:var(--neon-gold);">4.</strong>
+                    <span>Buka seluruh kotak aman untuk memenangkan misi!</span>
+                </div>
+            </div>
+            <button id="btn-close-guide" class="cyber-btn primary" style="padding:12px;">MENGERTI</button>
+        </div>
+    </div>
+
+    <!-- MODAL: SETTINGS -->
+    <div id="modal-settings" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <h2 class="font-cyber" style="color:var(--neon-cyan); font-size:1.3rem;">PENGATURAN</h2>
+            
+            <div class="setting-row">
+                <span style="font-weight:600; font-size:1.05rem;">Efek Suara (Synth Audio)</span>
+                <button id="btn-toggle-audio-setting" class="toggle-pill">AKTIF</button>
+            </div>
+
+            <div class="setting-row">
+                <span style="font-weight:600; font-size:1.05rem;">Getaran Haptic (Mobile)</span>
+                <button id="btn-toggle-haptic-setting" class="toggle-pill">AKTIF</button>
+            </div>
+
+            <button id="btn-close-settings" class="cyber-btn primary" style="padding:12px; margin-top:8px;">SIMPAN</button>
+        </div>
+    </div>
+
+    <!-- MODAL: GAME OVER / VICTORY RESULT -->
+    <div id="modal-result" class="modal-overlay hidden">
+        <div class="modal-card glass-panel">
+            <h2 id="result-title" class="font-cyber" style="font-size:1.8rem; letter-spacing:2px;">VICTORY!</h2>
+            <p id="result-subtitle" style="color:#475569; font-size:0.95rem; font-weight:600; margin-top:4px;">Semua ranjau berhasil dihindari!</p>
+
+            <div id="result-stats" class="stats-grid">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+                <button id="btn-play-again" class="cyber-btn primary">PLAY AGAIN</button>
+                <button id="btn-result-menu" class="cyber-btn">MAIN MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. WEB AUDIO SYNTHESIZER (Zero external audio files needed)
+         * ============================================================================
+         */
+        class CyberAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.hapticEnabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            vibrate(pattern) {
+                if (this.hapticEnabled && navigator.vibrate) {
+                    try { navigator.vibrate(pattern); } catch (e) {}
+                }
+            }
+
+            playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                }
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            uiClick() {
+                this.playTone(680, 'sine', 0.08, 0.12, 920);
+                this.vibrate(12);
+            }
+
+            revealTile(pitchStep = 0) {
+                const base = 420 + Math.min(pitchStep * 25, 400);
+                this.playTone(base, 'triangle', 0.11, 0.12, base * 1.25);
+            }
+
+            toggleFlag(placed) {
+                if (placed) {
+                    this.playTone(520, 'sine', 0.12, 0.16, 880);
+                    this.vibrate(25);
+                } else {
+                    this.playTone(620, 'sine', 0.1, 0.12, 340);
+                    this.vibrate(15);
+                }
+            }
+
+            flagModeSwitch(active) {
+                if (active) {
+                    this.playTone(440, 'square', 0.09, 0.08, 660);
+                } else {
+                    this.playTone(660, 'square', 0.09, 0.08, 440);
+                }
+                this.vibrate(20);
+            }
+
+            explosion() {
+                if (!this.enabled) return;
+                this.init();
+                this.vibrate([80, 40, 140]);
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Sub-bass boom
+                this.playTone(130, 'sawtooth', 0.65, 0.3, 28);
+
+                // White noise burst
+                const bufferSize = this.ctx.sampleRate * 0.6;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.18));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(900, now);
+                filter.frequency.exponentialRampToValueAtTime(120, now + 0.6);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            victory() {
+                this.vibrate([40, 30, 40, 30, 90]);
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => {
+                        this.playTone(freq, 'triangle', 0.35, 0.18);
+                    }, idx * 95);
+                });
+            }
+        }
+
+        const audio = new CyberAudio();
+
+        /**
+         * ============================================================================
+         * 2. LIGHTWEIGHT PARTICLE CANVAS ENGINE
+         * ============================================================================
+         */
+        class ParticleSystem {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.particles = [];
+                this.running = false;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            spawnBurst(x, y, colors, count = 10, speed = 3.5, size = 3) {
+                if (this.particles.length > 60) return;
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = (Math.random() * 0.7 + 0.3) * speed;
+                    this.particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * velocity,
+                        vy: Math.sin(angle) * velocity,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1,
+                        decay: Math.random() * 0.035 + 0.025,
+                        size: Math.random() * size + 1.5,
+                        gravity: 0.06,
+                        isRect: false
+                    });
+                }
+                this.startLoop();
+            }
+
+            spawnConfetti() {
+                const colors = ['#00f3ff', '#ffd700', '#ff2a5f', '#4ade80', '#b537f2'];
+                for (let i = 0; i < 45; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: -20 - Math.random() * 100,
+                        vx: (Math.random() - 0.5) * 3.5,
+                        vy: Math.random() * 3 + 2.5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1,
+                        decay: 0.009,
+                        size: Math.random() * 5 + 4,
+                        gravity: 0.05,
+                        isRect: true,
+                        rot: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 8
+                    });
+                }
+                this.startLoop();
+            }
+
+            startLoop() {
+                if (this.running) return;
+                this.running = true;
+                const step = () => {
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        const p = this.particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += p.gravity;
+                        p.alpha -= p.decay;
+
+                        if (p.alpha <= 0) {
+                            this.particles.splice(i, 1);
+                            continue;
+                        }
+
+                        this.ctx.save();
+                        this.ctx.globalAlpha = p.alpha;
+                        this.ctx.fillStyle = p.color;
+
+                        if (p.isRect) {
+                            p.rot += p.vRot;
+                            this.ctx.translate(p.x, p.y);
+                            this.ctx.rotate((p.rot * Math.PI) / 180);
+                            this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                        } else {
+                            this.ctx.beginPath();
+                            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                            this.ctx.fill();
+                        }
+                        this.ctx.restore();
+                    }
+
+                    if (this.particles.length > 0) {
+                        requestAnimationFrame(step);
+                    } else {
+                        this.running = false;
+                    }
+                };
+                requestAnimationFrame(step);
+            }
+        }
+
+        const fx = new ParticleSystem('fx-canvas');
+
+        /**
+         * ============================================================================
+         * 3. CORE MINESWEEPER ENGINE & UI CONTROLLER
+         * ============================================================================
+         */
+        const MINE_SVG = `
+            <svg class="mine-svg" viewBox="0 0 100 100" fill="none">
+                <line x1="50" y1="8" x2="50" y2="92" stroke="#ff2a5f" stroke-width="7" stroke-linecap="round"/>
+                <line x1="8" y1="50" x2="92" y2="50" stroke="#ff2a5f" stroke-width="7" stroke-linecap="round"/>
+                <line x1="20" y1="20" x2="80" y2="80" stroke="#ff2a5f" stroke-width="6" stroke-linecap="round"/>
+                <line x1="80" y1="20" x2="20" y2="80" stroke="#ff2a5f" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="50" cy="50" r="26" fill="#1e1b2e" stroke="#ff2a5f" stroke-width="5"/>
+                <circle cx="50" cy="50" r="12" fill="#ff8800"/>
+            </svg>
+        `;
+
+        const FLAG_SVG = `
+            <svg class="flag-icon" viewBox="0 0 24 24" fill="none">
+                <path d="M5 4L19 9L5 14V4Z" fill="#0284c7" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>
+                <line x1="5" y1="3" x2="5" y2="21" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+        `;
+
+        const state = {
+            mode: 'EASY',
+            rows: 8,
+            cols: 8,
+            totalMines: 10,
+            board: [],
+            cellElements: [],
+            isFirstClick: true,
+            gameOver: false,
+            flagMode: false,
+            flagsPlaced: 0,
+            revealedCount: 0,
+            totalActions: 0,
+            score: 0,
+            seconds: 0,
+            timerInterval: null
+        };
+
+        // DOM Elements
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const mineGridEl = document.getElementById('mine-grid');
+        const hologramFrame = document.getElementById('hologram-frame');
+        const boardWrapper = document.getElementById('board-wrapper');
+
+        const hudLevel = document.getElementById('hud-level');
+        const hudMines = document.getElementById('hud-mines');
+        const hudTimer = document.getElementById('hud-timer');
+        const hudScore = document.getElementById('hud-score');
+        const btnFlagMode = document.getElementById('btn-flag-mode');
+
+        // Modals
+        const modalModes = document.getElementById('modal-modes');
+        const modalGuide = document.getElementById('modal-guide');
+        const modalSettings = document.getElementById('modal-settings');
+        const modalResult = document.getElementById('modal-result');
+
+        /**
+         * Dynamic Responsive Cell Sizing (Guarantees zero horizontal overflow)
+         */
+        function calculateCellSize() {
+            const wrapperRect = boardWrapper.getBoundingClientRect();
+            const availW = Math.min(wrapperRect.width, window.innerWidth - 24) - 22;
+            const availH = (wrapperRect.height || window.innerHeight * 0.56) - 22;
+
+            const gap = 3;
+            const maxCellW = Math.floor((availW - (state.cols - 1) * gap) / state.cols);
+            const maxCellH = Math.floor((availH - (state.rows - 1) * gap) / state.rows);
+
+            const size = Math.max(18, Math.min(44, maxCellW, maxCellH));
+            document.documentElement.style.setProperty('--cell-size', `${size}px`);
+        }
+
+        window.addEventListener('resize', () => {
+            if (!gameScreen.classList.contains('hidden')) {
+                calculateCellSize();
+            }
+        });
+
+        /**
+         * Initialize & Build New Game Board
+         */
+        function startNewGame() {
+            clearInterval(state.timerInterval);
+            state.board = [];
+            state.cellElements = [];
+            state.isFirstClick = true;
+            state.gameOver = false;
+            state.flagMode = false;
+            state.flagsPlaced = 0;
+            state.revealedCount = 0;
+            state.totalActions = 0;
+            state.score = 0;
+            state.seconds = 0;
+
+            btnFlagMode.classList.remove('active');
+            hologramFrame.classList.remove('victory-glow');
+            gameScreen.classList.remove('shake');
+
+            hudLevel.textContent = state.mode;
+            hudMines.textContent = state.totalMines;
+            hudTimer.textContent = '00:00';
+            hudScore.textContent = '0';
+
+            menuScreen.classList.add('hidden');
+            modalResult.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            calculateCellSize();
+
+            // Setup CSS Grid
+            mineGridEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
+            mineGridEl.innerHTML = '';
+
+            const fragment = document.createDocumentFragment();
+
+            for (let r = 0; r < state.rows; r++) {
+                const rowData = [];
+                const rowDom = [];
+                for (let c = 0; c < state.cols; c++) {
+                    rowData.push({
+                        r,
+                        c,
+                        isMine: false,
+                        isRevealed: false,
+                        isFlagged: false,
+                        neighborMines: 0
+                    });
+
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+
+                    fragment.appendChild(cell);
+                    rowDom.push(cell);
+                }
+                state.board.push(rowData);
+                state.cellElements.push(rowDom);
+            }
+
+            mineGridEl.appendChild(fragment);
+        }
+
+        /**
+         * Place Mines Safely (Excluding first clicked cell & its immediate neighbors)
+         */
+        function generateMines(safeR, safeC) {
+            let placed = 0;
+            const totalCells = state.rows * state.cols;
+            const maxSafeRadius = totalCells - state.totalMines > 9 ? 1 : 0;
+
+            while (placed < state.totalMines) {
+                const r = Math.floor(Math.random() * state.rows);
+                const c = Math.floor(Math.random() * state.cols);
+
+                if (state.board[r][c].isMine) continue;
+                if (Math.abs(r - safeR) <= maxSafeRadius && Math.abs(c - safeC) <= maxSafeRadius) {
+                    continue;
+                }
+
+                state.board[r][c].isMine = true;
+                placed++;
+            }
+
+            // Calculate Neighbor Counts
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    if (state.board[r][c].isMine) continue;
+                    let count = 0;
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (dr === 0 && dc === 0) continue;
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+                                if (state.board[nr][nc].isMine) count++;
+                            }
+                        }
+                    }
+                    state.board[r][c].neighborMines = count;
+                }
+            }
+        }
+
+        function startTimer() {
+            state.timerInterval = setInterval(() => {
+                if (state.gameOver) return;
+                state.seconds++;
+                const mins = String(Math.floor(state.seconds / 60)).padStart(2, '0');
+                const secs = String(state.seconds % 60).padStart(2, '0');
+                hudTimer.textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function updateScore(points) {
+            state.score = Math.max(0, state.score + points);
+            hudScore.textContent = state.score;
+        }
+
+        /**
+         * Event Delegation on Mine Grid (Instant Pointerdown for Zero-Delay Touch)
+         */
+        mineGridEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            const cellEl = e.target.closest('.cell');
+            if (!cellEl || state.gameOver) return;
+
+            const r = parseInt(cellEl.dataset.r, 10);
+            const c = parseInt(cellEl.dataset.c, 10);
+            handleCellTap(r, c);
+        });
+
+        // Support Right Click on Desktop as convenient shortcut for Flag
+        mineGridEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const cellEl = e.target.closest('.cell');
+            if (!cellEl || state.gameOver) return;
+            const r = parseInt(cellEl.dataset.r, 10);
+            const c = parseInt(cellEl.dataset.c, 10);
+            toggleFlagCell(r, c);
+        });
+
+        function handleCellTap(r, c) {
+            const cell = state.board[r][c];
+            if (cell.isRevealed) return;
+
+            if (state.flagMode) {
+                toggleFlagCell(r, c);
+                return;
+            }
+
+            if (cell.isFlagged) return;
+
+            state.totalActions++;
+
+            if (state.isFirstClick) {
+                state.isFirstClick = false;
+                generateMines(r, c);
+                startTimer();
+            }
+
+            if (cell.isMine) {
+                triggerGameOver(r, c);
+                return;
+            }
+
+            revealCellsFloodFill(r, c);
+            checkVictory();
+        }
+
+        function toggleFlagCell(r, c) {
+            const cell = state.board[r][c];
+            if (cell.isRevealed) return;
+
+            state.totalActions++;
+            const domEl = state.cellElements[r][c];
+
+            if (!cell.isFlagged) {
+                if (state.flagsPlaced >= state.totalMines) return;
+                cell.isFlagged = true;
+                state.flagsPlaced++;
+                domEl.innerHTML = FLAG_SVG;
+                audio.toggleFlag(true);
+
+                // Lightweight spark particles on flag placement
+                const rect = domEl.getBoundingClientRect();
+                fx.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#0284c7', '#2563eb'], 6, 2.2, 2);
+            } else {
+                cell.isFlagged = false;
+                state.flagsPlaced--;
+                domEl.innerHTML = '';
+                audio.toggleFlag(false);
+            }
+
+            hudMines.textContent = state.totalMines - state.flagsPlaced;
+        }
+
+        /**
+         * Fast BFS Flood Fill with Snappy Wave Animation
+         */
+        function revealCellsFloodFill(startR, startC) {
+            const queue = [{ r: startR, c: startC, dist: 0 }];
+            const visited = new Set([`${startR},${startC}`]);
+            let stepCount = 0;
+
+            while (queue.length > 0) {
+                const { r, c, dist } = queue.shift();
+                const cell = state.board[r][c];
+
+                if (cell.isRevealed || cell.isFlagged || cell.isMine) continue;
+
+                cell.isRevealed = true;
+                state.revealedCount++;
+                stepCount++;
+
+                // Calculate score bonus
+                const basePts = cell.neighborMines > 0 ? cell.neighborMines * 15 : 10;
+                updateScore(basePts);
+
+                const renderTile = () => {
+                    if (state.gameOver) return;
+                    const domEl = state.cellElements[r][c];
+                    domEl.classList.add('revealed');
+                    if (cell.neighborMines > 0) {
+                        domEl.innerHTML = `<span class="cell-num n-${cell.neighborMines}">${cell.neighborMines}</span>`;
+                    }
+                };
+
+                if (dist === 0) {
+                    renderTile();
+                    audio.revealTile(1);
+                    const rect = state.cellElements[r][c].getBoundingClientRect();
+                    fx.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#00f3ff', '#38bdf8'], 5, 2, 2);
+                } else {
+                    const delay = Math.min(dist * 10, 140);
+                    if (stepCount <= 4) {
+                        setTimeout(() => audio.revealTile(stepCount), delay);
+                    }
+                    setTimeout(renderTile, delay);
+                }
+
+                // Expand neighbors if cell is empty (0 mines around)
+                if (cell.neighborMines === 0) {
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (dr === 0 && dc === 0) continue;
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            const key = `${nr},${nc}`;
+                            if (
+                                nr >= 0 && nr < state.rows &&
+                                nc >= 0 && nc < state.cols &&
+                                !visited.has(key)
+                            ) {
+                                visited.add(key);
+                                queue.push({ r: nr, c: nc, dist: dist + 1 });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * Victory Condition & Celebration Effects
+         */
+        function checkVictory() {
+            const totalSafeCells = state.rows * state.cols - state.totalMines;
+            if (state.revealedCount === totalSafeCells && !state.gameOver) {
+                state.gameOver = true;
+                clearInterval(state.timerInterval);
+
+                // Time bonus
+                const timeBonus = Math.max(0, 500 - state.seconds * 3);
+                updateScore(timeBonus);
+
+                // Auto-flag remaining mines visually
+                for (let r = 0; r < state.rows; r++) {
+                    for (let c = 0; c < state.cols; c++) {
+                        const cell = state.board[r][c];
+                        if (cell.isMine && !cell.isFlagged) {
+                            cell.isFlagged = true;
+                            state.cellElements[r][c].innerHTML = FLAG_SVG;
+                        }
+                    }
+                }
+                hudMines.textContent = '0';
+
+                hologramFrame.classList.add('victory-glow');
+                audio.victory();
+                fx.spawnConfetti();
+
+                setTimeout(() => {
+                    showResultModal(true);
+                }, 950);
+            }
+        }
+
+        /**
+         * Game Over Sequence & Mine Chain Reveal
+         */
+        function triggerGameOver(hitR, hitC) {
+            state.gameOver = true;
+            clearInterval(state.timerInterval);
+
+            // Screen Shake & Explosion Audio
+            gameScreen.classList.add('shake');
+            audio.explosion();
+
+            const hitDom = state.cellElements[hitR][hitC];
+            hitDom.classList.add('mine-exploded');
+            hitDom.innerHTML = MINE_SVG;
+
+            const rect = hitDom.getBoundingClientRect();
+            fx.spawnBurst(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2,
+                ['#ff2a5f', '#ff8800', '#ffd700', '#ffffff'],
+                42,
+                6.5,
+                4.5
+            );
+
+            // Reveal all remaining mines with staggered wave
+            let delayCounter = 1;
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    if (r === hitR && c === hitC) continue;
+                    const cell = state.board[r][c];
+                    if (cell.isMine && !cell.isFlagged) {
+                        const delay = Math.min(delayCounter * 35, 700);
+                        delayCounter++;
+                        setTimeout(() => {
+                            const el = state.cellElements[r][c];
+                            el.classList.add('mine-revealed');
+                            el.innerHTML = MINE_SVG;
+                        }, delay);
+                    }
+                }
+            }
+
+            setTimeout(() => {
+                showResultModal(false);
+            }, 1150);
+        }
+
+        /**
+         * Result Summary Modal
+         */
+        function showResultModal(isVictory) {
+            const titleEl = document.getElementById('result-title');
+            const subEl = document.getElementById('result-subtitle');
+            const statsEl = document.getElementById('result-stats');
+
+            const timeStr = hudTimer.textContent;
+            const totalSafe = state.rows * state.cols - state.totalMines;
+            const accuracy = state.totalActions > 0
+                ? Math.min(100, Math.round(((state.revealedCount + state.flagsPlaced) / state.totalActions) * 100))
+                : 100;
+
+            if (isVictory) {
+                titleEl.textContent = 'VICTORY!';
+                titleEl.style.color = 'var(--neon-gold)';
+                titleEl.style.textShadow = '0 0 18px rgba(255, 215, 0, 0.7)';
+                subEl.textContent = 'Sektor berhasil diamankan sepenuhnya!';
+
+                statsEl.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-box-label">Total Waktu</div>
+                        <div class="stat-box-val" style="color:var(--neon-cyan);">${timeStr}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-box-label">Total Skor</div>
+                        <div class="stat-box-val" style="color:var(--neon-gold);">${state.score}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-box-label">Kotak Dibuka</div>
+                        <div class="stat-box-val">${state.revealedCount}/${totalSafe}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-box-label">Akurasi</div>
+                        <div class="stat-box-val" style="color:#16a34a;">${accuracy}%</div>
+                    </div>
+                `;
+            } else {
+                // Count correctly flagged mines
+                let foundMines = 0;
+                for (let r = 0; r < state.rows; r++) {
+                    for (let c = 0; c < state.cols; c++) {
+                        if (state.board[r][c].isMine && state.board[r][c].isFlagged) {
+                            foundMines++;
+                        }
+                    }
+                }
+
+                titleEl.textContent = 'GAME OVER';
+                titleEl.style.color = 'var(--neon-red)';
+                titleEl.style.textShadow = '0 0 18px rgba(255, 42, 95, 0.7)';
+                subEl.textContent = 'Ranjau terpicu! Operasi dihentikan.';
+
+                statsEl.innerHTML = `
+                    <div class="stat-box">
+                        <div class="stat-box-label">Ranjau Ditemukan</div>
+                        <div class="stat-box-val" style="color:var(--neon-red);">${foundMines}/${state.totalMines}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-box-label">Total Waktu</div>
+                        <div class="stat-box-val" style="color:var(--neon-cyan);">${timeStr}</div>
+                    </div>
+                    <div class="stat-box" style="grid-column: span 2;">
+                        <div class="stat-box-label">Total Skor</div>
+                        <div class="stat-box-val" style="color:var(--neon-gold);">${state.score}</div>
+                    </div>
+                `;
+            }
+
+            modalResult.classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * 4. UI EVENT LISTENERS & NAVIGATION
+         * ============================================================================
+         */
+        // Main Menu Buttons
+        document.getElementById('btn-open-modes').addEventListener('click', () => {
+            audio.uiClick();
+            modalModes.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-close-modes').addEventListener('click', () => {
+            audio.uiClick();
+            modalModes.classList.add('hidden');
+        });
+
+        document.getElementById('btn-how-to-play').addEventListener('click', () => {
+            audio.uiClick();
+            modalGuide.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-close-guide').addEventListener('click', () => {
+            audio.uiClick();
+            modalGuide.classList.add('hidden');
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            audio.uiClick();
+            modalSettings.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-close-settings').addEventListener('click', () => {
+            audio.uiClick();
+            modalSettings.classList.add('hidden');
+        });
+
+        // Mode Selection Cards
+        const diffCards = document.querySelectorAll('.diff-card');
+        const customBox = document.getElementById('custom-settings-box');
+        const sliderSize = document.getElementById('slider-size');
+        const sliderMines = document.getElementById('slider-mines');
+        const customSizeVal = document.getElementById('custom-size-val');
+        const customMinesVal = document.getElementById('custom-mines-val');
+
+        let selectedConfig = { mode: 'EASY', rows: 8, cols: 8, mines: 10 };
+
+        diffCards.forEach(card => {
+            card.addEventListener('click', () => {
+                audio.uiClick();
+                diffCards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+
+                const mode = card.dataset.mode;
+                if (mode === 'CUSTOM') {
+                    customBox.classList.remove('hidden');
+                    syncCustomSliders();
+                } else {
+                    customBox.classList.add('hidden');
+                    selectedConfig = {
+                        mode,
+                        rows: parseInt(card.dataset.rows, 10),
+                        cols: parseInt(card.dataset.cols, 10),
+                        mines: parseInt(card.dataset.mines, 10)
+                    };
+                }
+            });
+        });
+
+        function syncCustomSliders() {
+            const size = parseInt(sliderSize.value, 10);
+            const maxMines = Math.floor(size * size * 0.35);
+            sliderMines.max = maxMines;
+            if (parseInt(sliderMines.value, 10) > maxMines) {
+                sliderMines.value = maxMines;
+            }
+            const mines = parseInt(sliderMines.value, 10);
+
+            customSizeVal.textContent = `${size} × ${size}`;
+            customMinesVal.textContent = mines;
+
+            selectedConfig = {
+                mode: 'CUSTOM',
+                rows: size,
+                cols: size,
+                mines
+            };
+        }
+
+        sliderSize.addEventListener('input', syncCustomSliders);
+        sliderMines.addEventListener('input', syncCustomSliders);
+
+        document.getElementById('btn-start-selected').addEventListener('click', () => {
+            audio.uiClick();
+            state.mode = selectedConfig.mode;
+            state.rows = selectedConfig.rows;
+            state.cols = selectedConfig.cols;
+            state.totalMines = selectedConfig.mines;
+
+            modalModes.classList.add('hidden');
+            startNewGame();
+        });
+
+        // In-Game Controls
+        btnFlagMode.addEventListener('click', () => {
+            if (state.gameOver) return;
+            state.flagMode = !state.flagMode;
+            btnFlagMode.classList.toggle('active', state.flagMode);
+            audio.flagModeSwitch(state.flagMode);
+        });
+
+        document.getElementById('btn-restart-game').addEventListener('click', () => {
+            audio.uiClick();
+            startNewGame();
+        });
+
+        document.getElementById('btn-back-menu').addEventListener('click', () => {
+            audio.uiClick();
+            clearInterval(state.timerInterval);
+            gameScreen.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+        });
+
+        // Result Modal Buttons
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            audio.uiClick();
+            startNewGame();
+        });
+
+        document.getElementById('btn-result-menu').addEventListener('click', () => {
+            audio.uiClick();
+            modalResult.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+        });
+
+        // Sound & Haptic Toggles
+        const btnMuteGame = document.getElementById('btn-mute-game');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const btnToggleAudioSetting = document.getElementById('btn-toggle-audio-setting');
+        const btnToggleHapticSetting = document.getElementById('btn-toggle-haptic-setting');
+
+        function updateAudioUI() {
+            if (audio.enabled) {
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+                btnToggleAudioSetting.textContent = 'AKTIF';
+                btnToggleAudioSetting.classList.remove('off');
+            } else {
+                iconSoundOn.classList.add('hidden');
+                iconSoundOff.classList.remove('hidden');
+                btnToggleAudioSetting.textContent = 'MATI';
+                btnToggleAudioSetting.classList.add('off');
+            }
+        }
+
+        btnMuteGame.addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            updateAudioUI();
+            if (audio.enabled) audio.uiClick();
+        });
+
+        btnToggleAudioSetting.addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            updateAudioUI();
+            if (audio.enabled) audio.uiClick();
+        });
+
+        btnToggleHapticSetting.addEventListener('click', () => {
+            audio.hapticEnabled = !audio.hapticEnabled;
+            if (audio.hapticEnabled) {
+                btnToggleHapticSetting.textContent = 'AKTIF';
+                btnToggleHapticSetting.classList.remove('off');
+                audio.vibrate(25);
+            } else {
+                btnToggleHapticSetting.textContent = 'MATI';
+                btnToggleHapticSetting.classList.add('off');
+            }
+        });
+    </script>
+<script src="/vexel-leaderboard.js" data-game-id="mines-paper" defer></script></body>
+</html>
