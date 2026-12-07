@@ -1740,7 +1740,18 @@ function renderScene() {
     }
     ctx.globalAlpha = 1;
 
-    // 2b. Aura Atmosfer Biru (atau Cahaya Magma jika Inti Bumi Terekspos)
+    // 2b. Koreksi rasio tampilan agar Bumi tetap bulat pada layar fullscreen.
+    // Canvas internal 216x384 dapat dipaksa mengikuti rasio layar perangkat.
+    // Kompensasi hanya diterapkan pada planet dan auranya, tanpa mengubah fisika/gameplay.
+    const earthDisplayYScale = canvas.clientHeight > 0
+        ? (canvas.clientWidth / canvas.clientHeight) * (PIXEL_H / PIXEL_W)
+        : 1;
+    ctx.save();
+    ctx.translate(EARTH_CX, EARTH_CY);
+    ctx.scale(1, earthDisplayYScale);
+    ctx.translate(-EARTH_CX, -EARTH_CY);
+
+    // Aura atmosfer ikut dikoreksi agar tetap melingkar.
     if (!isEarthDestroyed) {
         const crustRatio = Math.max(0, Math.min(1, currentAliveCells / totalInitialCells));
         const atmoGrad = ctx.createRadialGradient(
@@ -1764,6 +1775,7 @@ function renderScene() {
     // 3. Gambar Planet Bumi Berotasi 3D + Bola Inti Pijar (1x Fast Buffer Blit)
     updateEarthPixelBuffer();
     ctx.drawImage(earthCanvas, BOX_MIN_X, BOX_MIN_Y);
+    ctx.restore(); // Elemen game lain tetap memakai koordinat aslinya.
 
     // 4. Gambar Sinar Laser Aktif jika jari sedang menekan dengan mode Laser atau Pembeku
     if (isPointerDown && (currentWeapon === 'laser' || currentWeapon === 'freeze')) {
