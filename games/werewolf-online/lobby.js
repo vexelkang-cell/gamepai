@@ -182,12 +182,12 @@
     ensureGameTheme();
     el.className="fixed inset-0 z-[9999] overflow-y-auto text-white p-3 sm:p-5 "+(night?"ww-night":"ww-day");
     const discussion=g.phase==="day",voteIntro=g.phase==="vote_intro",voting=g.phase==="voting";
-    const secondsTotal=night?60:discussion?60:voting?30:0;
+    const secondsTotal=night?30:discussion?30:voting?15:0;
     const phaseLabel=night?"MALAM":discussion?"DISKUSI":voteIntro?"BERSIAP VOTING":voting?"VOTING":"SELESAI";
     const actionAllowed=night&&me.alive&&["werewolf","seer","bodyguard","villager"].includes(me.role);
     const voteAllowed=voting&&!gameover&&me.alive;
     const selectedTarget=me.role==="villager"?(g.helpAction?.targetId||null):(g.nightActions?.self||null);
-    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu pemain untuk mengirim serangan.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":me.role==="villager"?"Pilih satu pemain untuk kamu bantu secara rahasia. Bantuan tidak mengubah kemampuan atau hasil permainan.":"Kamu menunggu malam berlalu."):discussion?"Sesi diskusi 60 detik. Sampaikan pendapat di chat; voting belum dibuka.":voteIntro?"Diskusi selesai. Bersiap memilih pemain yang akan divoting.":voting?"Pilih satu pemain yang masih hidup. Waktu voting 30 detik.":"Permainan selesai.";
+    const actionCopy=night?(me.role==="werewolf"?"Pilih kartu pemain untuk mengirim serangan.":me.role==="seer"?"Pilih kartu pemain untuk menerawang.":me.role==="bodyguard"?"Pilih kartu pemain yang ingin kamu lindungi.":me.role==="villager"?"Pilih satu pemain untuk kamu bantu secara rahasia. Bantuan tidak mengubah kemampuan atau hasil permainan.":"Kamu menunggu malam berlalu."):discussion?"Sesi diskusi 30 detik. Sampaikan pendapat di chat; voting belum dibuka.":voteIntro?"Diskusi selesai. Bersiap memilih pemain yang akan divoting.":voting?"Pilih satu pemain yang masih hidup. Waktu voting 15 detik.":"Permainan selesai.";
     el.innerHTML=`<div class="max-w-2xl mx-auto space-y-3 pb-6">
       <section class="ww-panel ww-panel-top p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -206,7 +206,7 @@
         <div id="ww-action-feedback" class="text-[11px] text-amber-200 min-h-[16px]">${selectedTarget?"Aksi malammu sudah dikirim.":""}</div>
       </section>
       <section class="ww-panel p-3 sm:p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">💬 ${night?"CHAT RAHASIA":"CHAT DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${night?(me.role==="werewolf"?"Hanya Werewolf yang dapat membaca dan mengirim pesan di sini.":"Chat desa dikunci selama malam."):discussion?"Diskusi terbuka selama 60 detik. Chat dikunci saat voting dimulai.":voteIntro?"Diskusi telah ditutup. Voting segera dibuka.":"Sesi voting berlangsung 30 detik."}</p></div><span class="rounded-full px-2 py-1 text-[9px] font-bold ${night?"bg-rose-950 text-rose-200":"bg-emerald-950 text-emerald-200"}">${night?"🌙 RAHASIA":"☀️ TERBUKA"}</span></div>
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-fantasy font-bold text-sm">💬 ${night?"CHAT RAHASIA":"CHAT DESA"}</h3><p class="text-[10px] text-slate-400 mt-1">${night?(me.role==="werewolf"?"Hanya Werewolf yang dapat membaca dan mengirim pesan di sini.":"Chat desa dikunci selama malam."):discussion?"Diskusi terbuka selama 30 detik. Chat dikunci saat voting dimulai.":voteIntro?"Diskusi telah ditutup. Voting segera dibuka.":"Sesi voting berlangsung 15 detik."}</p></div><span class="rounded-full px-2 py-1 text-[9px] font-bold ${night?"bg-rose-950 text-rose-200":"bg-emerald-950 text-emerald-200"}">${night?"🌙 RAHASIA":"☀️ TERBUKA"}</span></div>
         <div id="ww-game-chat-log" class="ww-chat-log" aria-live="polite"></div>
         ${!gameover&&me.alive&&(discussion||night&&me.role==="werewolf")?'<form id="ww-game-chat" class="flex gap-2"><input id="ww-game-chat-input" class="ww-input" maxlength="180" placeholder="'+(night?"Pesan rahasia untuk sesama Werewolf...":"Tulis pendapatmu kepada warga...")+'"><button class="rounded-xl px-4 bg-indigo-600 hover:bg-indigo-500 font-bold text-xs">Kirim</button></form>':""}
       </section>
