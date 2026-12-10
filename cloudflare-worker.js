@@ -2060,8 +2060,8 @@ export default {
             const targetHealth=await env.DB.prepare("SELECT hp,ko_until AS koUntil FROM quiz_attack_health WHERE room_code=? AND player_id=?").bind(code,targetId).first();
             if(targetHealth?.koUntil&&targetHealth.koUntil>now)return response({error:"Pemain tersebut sedang KO. Pilih pemain lain."},409,origin);
           }
-          const choice=await env.DB.prepare("INSERT INTO quiz_attack_choices(room_code,player_id,milestone,power_type,target_id,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(room_code,player_id,milestone) DO NOTHING").bind(code,member.id,milestone,type,type==="attack"?targetId:null,now).run();
-          if(!choice.meta?.changes)return response({error:"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
+          const choice=await env.DB.prepare("INSERT INTO quiz_attack_choices(room_code,player_id,milestone,power_type,target_id,created_at) SELECT ?,?,?,?,?,? WHERE ?<>'defend' OR NOT EXISTS (SELECT 1 FROM quiz_attack_choices WHERE room_code=? AND player_id=? AND power_type='defend') ON CONFLICT(room_code,player_id,milestone) DO NOTHING").bind(code,member.id,milestone,type,type==="attack"?targetId:null,now,type,code,member.id).run();
+          if(!choice.meta?.changes)return response({error:type==="defend"?"Bertahan hanya dapat digunakan satu kali selama permainan.":"Kekuatan pada kesempatan ini sudah digunakan."},409,origin);
           await env.DB.prepare("UPDATE quiz_room_players SET score=?,game_score=?,last_seen=? WHERE id=? AND room_code=?").bind(submittedGameScore,submittedGameScore,now,member.id,code).run();
           let attackEventId=null,attackEventType="",targetHp=null,targetKoUntil=null;
           let eventActorId=member.id,eventTargetId=targetId,damage=0;
