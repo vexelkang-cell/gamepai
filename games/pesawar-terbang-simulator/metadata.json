@@ -1,0 +1,6 @@
+{
+  "name": "Cakrawala 3D Flight Sandbox",
+  "description": "Game 3D Sandbox Flight Simulator ringan dalam satu file HTML dengan Three.js CDN, floating touch joystick, throttle, dan eksplorasi kepulauan tanpa batas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
