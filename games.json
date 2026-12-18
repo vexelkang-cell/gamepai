@@ -302,6 +302,17 @@
     "url": "games/perang-bangunan-pai/index.html"
   },
   {
+    "name": "Pesawar terbang simulator",
+    "category": "Simulasi",
+    "categories": [
+      "Simulasi"
+    ],
+    "description": "Pesawar sandbox",
+    "image": "games/pesawar-terbang-simulator/__vexel/cover.png",
+    "emoji": "🎮",
+    "url": "games/pesawar-terbang-simulator/index.html"
+  },
+  {
     "name": "Pesawat Bom Cerdas",
     "category": "Edukasi",
     "categories": [
