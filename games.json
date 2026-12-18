@@ -302,6 +302,18 @@
     "url": "games/perang-bangunan-pai/index.html"
   },
   {
+    "name": "Pesawat Bom Cerdas",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/pesawat-bom-cerdas/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/pesawat-bom-cerdas/index.html"
+  },
+  {
     "name": "Petualangan Harta karun",
     "category": "Game Score",
     "categories": [
