@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Math Dash – Balapan Matematika Cepat</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#070a20;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:280px}
+#bar{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#10173d;border-bottom:2px solid #263070}
+#bar div{display:flex;gap:6px;min-width:96px}
+#bar div:last-child{justify-content:flex-end}
+#bar button{font:inherit;font-size:20px;font-weight:800;min-width:44px;height:38px;padding:0 10px;border-radius:10px;border:2px solid #3a4790;background:#18215a;color:#fff;cursor:pointer}
+#bar button:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+#tm{font-weight:900;font-size:24px;color:#ffd54a;font-variant-numeric:tabular-nums}
+#wrap{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ov{position:absolute;inset:0;z-index:5;background:rgba(7,10,32,.96);display:flex;overflow:auto;padding:12px}
+.ov.hide{display:none}
+.box{margin:auto;width:100%;max-width:640px;text-align:center}
+h1{margin:0;font-size:clamp(30px,8vw,52px);font-weight:900;letter-spacing:-1px;color:#ffd54a;line-height:1}
+h2{margin:6px 0 2px;font-size:15px;color:#a9b6ff;font-weight:700}
+.sub{margin:6px 0 12px;color:#cfd6ff;font-size:clamp(14px,3.5vw,18px)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}
+.seg button,.btn{font:inherit;font-weight:800;font-size:clamp(14px,3.6vw,18px);padding:10px 14px;min-height:52px;border-radius:14px;border:3px solid #3a4790;background:#18215a;color:#fff;cursor:pointer;flex:1 1 110px}
+.seg button.on{background:#ffd54a;color:#1a1a1a;border-color:#fff}
+.btn.go{background:#22c55e;color:#04210f;border-color:#fff;font-size:22px;width:100%;margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row .btn{flex:1 1 140px}
+.hint{margin-top:12px;font-size:13px;line-height:1.5;color:#a9b6ff}
+#hi{font-weight:800;color:#ffd54a;min-height:22px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:clamp(14px,3.6vw,18px)}
+td,th{padding:8px 6px;border-bottom:1px solid #2c3777}
+th{color:#ffd54a}
+td.w{background:rgba(34,197,94,.25);font-weight:900}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <div><button id="bPause" title="Pause" aria-label="Pause">⏸</button><button id="bMute" title="Suara" aria-label="Suara">🔊</button></div>
+    <span id="tm">⏱ 90</span>
+    <div><button id="bMenu" title="Menu" aria-label="Kembali ke menu">☰ Menu</button></div>
+  </div>
+  <div id="wrap"><canvas id="c"></canvas></div>
+
+  <div id="menu" class="ov"><div class="box">
+    <h1>🏎️ MATH DASH</h1>
+    <p class="sub">Balapan Matematika Cepat: tabrak gerbang dengan jawaban yang benar!</p>
+    <h2>Mode</h2>
+    <div class="seg" data-k="mode"><button class="on" data-v="1">1 Pemain (Solo)</button><button data-v="2">2 Pemain (Duel)</button></div>
+    <h2>Jenjang</h2>
+    <div class="seg" data-k="lvl"><button data-v="0">SD Kelas 1–3</button><button class="on" data-v="1">SD Kelas 4–6</button><button data-v="2">SMP</button></div>
+    <h2>Operasi</h2>
+    <div class="seg" data-k="op"><button data-v="add">＋ Tambah</button><button data-v="sub">− Kurang</button><button data-v="mul">× Kali</button><button data-v="div">÷ Bagi</button><button class="on" data-v="mix">Campur</button></div>
+    <h2>Kecepatan gerbang</h2>
+    <div class="seg" data-k="spd"><button class="on" data-v="0.7">🐢 Santai</button><button data-v="1">Normal</button><button data-v="1.5">🚀 Cepat</button></div>
+    <h2>Durasi</h2>
+    <div class="seg" data-k="dur"><button data-v="90">90 detik</button><button class="on" data-v="120">2 menit</button><button data-v="180">3 menit</button></div>
+    <div id="hi"></div>
+    <button class="btn go" id="bStart">MULAI!</button>
+    <p class="hint">Pemain 1: <b>A / D</b> (W = boost) &nbsp;|&nbsp; Pemain 2: <b>← / →</b> (↑ = boost)<br>Layar sentuh: ketuk sisi kiri/kanan lintasan atau tombol panah di bawahnya.<br>3 nyawa per pemain. Gerbang salah = nyawa berkurang.</p>
+  </div></div>
+
+  <div id="pause" class="ov hide"><div class="box">
+    <h1>⏸ Jeda</h1>
+    <div class="row"><button class="btn go" id="bResume">Lanjut</button><button class="btn" id="bQuit">Kembali ke Menu</button></div>
+  </div></div>
+
+  <div id="result" class="ov hide"><div class="box" id="resBox"></div></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+const GC=['#2563eb','#9333ea','#ea580c'];
+const cfg={mode:1,lvl:1,op:'mix',spd:.7,dur:120};
+let W=0,H=0,g=null,muted=false,ac=null,last=0;
+const keys=new Set();
+
+/* ---------- storage aman (iframe bisa memblokir) ---------- */
+const st={get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const hiKey=()=>'mathdash_hi_'+cfg.lvl+'_'+cfg.op+'_'+cfg.spd+'_'+cfg.dur;
+
+/* ---------- audio ---------- */
+function initAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f,d,type,v,dl){if(muted||!ac)return;const t=ac.currentTime+(dl||0),o=ac.createOscillator(),n=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);n.gain.setValueAtTime(v||.15,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+const sfx={
+ ok(s){const k=Math.min(s,10)*25;tone(660+k,.12,'triangle');tone(880+k,.18,'triangle',.15,.1)},
+ bad(){tone(180,.3,'sawtooth',.12);tone(120,.35,'sawtooth',.1,.1)},
+ win(){[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.16,i*.15))},
+ mv(){tone(420,.04,'square',.03)},
+ tick(){tone(500,.1,'square',.06)}
+};
+
+/* ---------- soal ---------- */
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const R=[
+ {add:[1,20,1,20],sub:[5,40,1,30],mul:[2,5,1,5],div:[2,5,1,5]},
+ {add:[10,99,10,99],sub:[20,150,10,99],mul:[2,12,2,12],div:[2,12,2,12]},
+ {add:[100,999,100,999],sub:[100,999,50,900],mul:[6,25,3,15],div:[3,20,5,25]}
+];
+let Qs=[];
+function makeQ(){
+ const op=cfg.op==='mix'?['add','sub','mul','div'][ri(0,3)]:cfg.op,r=R[cfg.lvl][op];
+ let a=ri(r[0],r[1]),b=ri(r[2],r[3]),ans,s;
+ if(op==='add'){ans=a+b;s='+'}
+ else if(op==='sub'){if(b>a){const t=a;a=b;b=t}ans=a-b;s='−'}
+ else if(op==='mul'){ans=a*b;s='×'}
+ else{const d=a,qn=b;a=d*qn;b=d;ans=qn;s='÷'}   // selalu bilangan bulat
+ const ds=[],mx=Math.max(3,Math.min(12,Math.round(ans*.3)));
+ while(ds.length<2){const v=ans+ri(1,mx)*(Math.random()<.5?-1:1);if(v>=0&&v!==ans&&!ds.includes(v))ds.push(v)}
+ const o=[ans,ds[0],ds[1]];
+ for(let i=2;i>0;i--){const j=ri(0,i),t=o[i];o[i]=o[j];o[j]=t}
+ return{t:a+' '+s+' '+b+' = ?',o,c:o.indexOf(ans),ans};
+}
+// soal dibuat sekali lalu dibagi: pemain ke-n selalu dapat soal ke-n yang sama (adil)
+function getQ(i){while(Qs.length<=i)Qs.push(makeQ());return Qs[i]}
+
+/* ---------- pemain ---------- */
+function newPlayer(i,duo){
+ return{i,name:duo?'P'+(i+1):'SOLO',col:duo?(i?'#ff4d6d':'#2f9bff'):'#ffb020',
+  L:duo?(i?['ArrowLeft']:['a']):['a','ArrowLeft'],R:duo?(i?['ArrowRight']:['d']):['d','ArrowRight'],B:duo?(i?['ArrowUp']:['w']):['w','ArrowUp'],
+  lane:1,vx:1,hp:3,score:0,streak:0,best:0,ok:0,bad:0,speed:1,qi:0,t:0,gate:false,wait:.4,resolved:false,result:0,
+  shake:0,flash:0,fc:'',off:0,parts:[],pops:[],alive:true,boost:false,pL:0,pR:0,cy:.7};
+}
+function start(){
+ initAudio();Qs=[];
+ const duo=cfg.mode===2;
+ g={state:'count',cd:3,time:cfg.dur,mode:cfg.mode,players:duo?[newPlayer(0,1),newPlayer(1,1)]:[newPlayer(0,0)],views:[]};
+ ['menu','pause','result'].forEach(x=>$(x).classList.add('hide'));
+ $('bPause').textContent='⏸';$('tm').textContent='⏱ '+cfg.dur;sfx.tick();
+}
+function toMenu(){g=null;['pause','result'].forEach(x=>$(x).classList.add('hide'));$('menu').classList.remove('hide');$('tm').textContent='⏱ '+cfg.dur;$('bPause').textContent='⏸';showHi()}
+function togglePause(){
+ if(!g)return;
+ if(g.state==='play'){g.state='pause';$('pause').classList.remove('hide');$('bPause').textContent='▶'}
+ else if(g.state==='pause'){g.state='play';$('pause').classList.add('hide');$('bPause').textContent='⏸'}
+}
+function move(p,d){
+ if(!p.alive)return;
+ const n=Math.max(0,Math.min(2,p.lane+d));
+ if(d<0)p.pL=.15;else p.pR=.15;
+ if(n!==p.lane){p.lane=n;sfx.mv()}
+}
+
+/* ---------- logika ---------- */
+function burst(p,col){for(let i=0;i<16;i++){const a=Math.random()*6.28,s=.2+Math.random()*.5;p.parts.push({x:.5+(p.lane-1)*.3,y:p.cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.3,l:.6+Math.random()*.4,c:col})}}
+function pop(p,t,c){p.pops.push({t,c,l:1.2})}
+function hit(p){
+ const q=getQ(p.qi);p.resolved=true;
+ if(p.lane===q.c){
+  p.result=1;p.ok++;p.streak++;p.best=Math.max(p.best,p.streak);
+  const pts=10+Math.min(p.streak,10)*2;p.score+=pts;p.speed=Math.min(1.6,p.speed+.04);
+  pop(p,'+'+pts+(p.streak>1?'  🔥x'+p.streak:''),'#4ade80');burst(p,'#4ade80');p.flash=.25;p.fc='34,197,94';sfx.ok(p.streak);
+ }else{
+  p.result=2;p.bad++;p.hp--;p.streak=0;p.speed=Math.max(1,p.speed-.15);p.shake=.35;
+  pop(p,'✖ Jawaban: '+q.ans,'#f87171');burst(p,'#ef4444');p.flash=.35;p.fc='239,68,68';sfx.bad();
+  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+  if(p.hp<=0)p.alive=false;
+ }
+}
+function step(p,dt){
+ p.boost=p.B.some(k=>keys.has(k));
+ if(p.gate){
+  p.t+=dt*.16*cfg.spd*p.speed*(p.boost?1.35:1)*(p.resolved?3:1);
+  if(!p.resolved&&p.t>=.9)hit(p);
+  if(p.t>=1.2){p.gate=false;p.wait=.6;p.qi++}
+ }else{p.wait-=dt;if(p.wait<=0){p.gate=true;p.t=0;p.resolved=false;p.result=0}}
+}
+function anim(p,dt){
+ p.vx+=(p.lane-p.vx)*Math.min(1,dt*14);
+ p.shake=Math.max(0,p.shake-dt);p.flash=Math.max(0,p.flash-dt);p.pL=Math.max(0,p.pL-dt);p.pR=Math.max(0,p.pR-dt);
+ p.off+=dt*(.5+.6*p.speed)*(p.alive?1:.2);
+ p.parts.forEach(a=>{a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=.9*dt;a.l-=dt});p.parts=p.parts.filter(a=>a.l>0);
+ p.pops.forEach(a=>a.l-=dt);p.pops=p.pops.filter(a=>a.l>0);
+}
+function update(dt){
+ if(g.state==='count'){
+  const n=Math.ceil(g.cd);g.cd-=dt;
+  if(g.cd>0&&Math.ceil(g.cd)!==n)sfx.tick();
+  g.players.forEach(p=>anim(p,dt));
+  if(g.cd<=0){g.state='play';sfx.ok(3)}
+  return;
+ }
+ if(g.state!=='play')return;
+ g.time-=dt;$('tm').textContent='⏱ '+Math.max(0,Math.ceil(g.time));
+ g.players.forEach(p=>{anim(p,dt);if(p.alive)step(p,dt)});
+ if(g.time<=0)end();else if(g.players.every(p=>!p.alive))end();
+}
+const acc=p=>{const t=p.ok+p.bad;return t?Math.round(p.ok/t*100):0};
+function end(){
+ g.state='over';const P=g.players;let title,extra='';
+ if(g.mode===1){
+  const k=hiKey(),hi=st.get(k),rec=P[0].score>hi&&P[0].score>0;
+  if(rec)st.set(k,P[0].score);
+  title=rec?'🏆 Rekor Baru!':(P[0].hp<=0?'Nyawa Habis!':'Waktu Habis!');
+  extra='<p class="sub">Rekor tertinggi: <b>'+Math.max(hi,P[0].score)+'</b></p>';
+ }else{
+  const a=P[0].score,b=P[1].score;
+  title=a>b?'🏆 Pemain 1 Menang!':b>a?'🏆 Pemain 2 Menang!':'🤝 Seri!';
+ }
+ const duo=g.mode===2,w=duo&&P[0].score!==P[1].score?(P[0].score>P[1].score?0:1):-1;
+ const row=(l,f)=>'<tr><td>'+l+'</td>'+P.map((p,i)=>'<td class="'+(i===w&&l==='Skor'?'w':'')+'">'+f(p)+'</td>').join('')+'</tr>';
+ $('resBox').innerHTML='<h1>'+title+'</h1>'+extra+'<table><tr><th></th>'+P.map(p=>'<th>'+(duo?'Pemain '+(p.i+1):'Kamu')+'</th>').join('')+'</tr>'+
+  row('Skor',p=>p.score)+row('Akurasi',p=>acc(p)+'%')+row('Benar',p=>p.ok)+row('Salah',p=>p.bad)+row('Streak terbaik',p=>p.best)+'</table>'+
+  '<div class="row"><button class="btn go" id="bAgain">Main Lagi</button><button class="btn" id="bBack">Kembali ke Menu</button></div>';
+ $('bAgain').onclick=start;$('bBack').onclick=toMenu;
+ sfx.win();setTimeout(()=>{if(g&&g.state==='over')$('result').classList.remove('hide')},700);
+}
+
+/* ---------- gambar ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function car(x,y,w,h,col,boost){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,h*.42,w*.65,h*.12,0,0,6.3);ctx.fill();
+ ctx.fillStyle='#0c0c14';rr(-w*.62,h*.05,w*.18,h*.36,w*.05);ctx.fill();rr(w*.44,h*.05,w*.18,h*.36,w*.05);ctx.fill();
+ ctx.fillStyle=col;rr(-w/2,-h*.12,w,h*.52,w*.14);ctx.fill();
+ rr(-w*.37,-h*.5,w*.74,h*.44,w*.13);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.22)';rr(-w*.37,-h*.5,w*.74,h*.44,w*.13);ctx.fill();
+ ctx.fillStyle='#bfe8ff';rr(-w*.29,-h*.44,w*.58,h*.28,w*.08);ctx.fill();
+ ctx.fillStyle='#ff2a4d';rr(-w*.45,h*.03,w*.2,h*.1,w*.03);ctx.fill();rr(w*.25,h*.03,w*.2,h*.1,w*.03);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.35)';rr(-w*.3,h*.2,w*.6,h*.08,w*.03);ctx.fill();
+ if(boost){ctx.fillStyle='#ffd54a';ctx.beginPath();ctx.moveTo(-w*.2,h*.4);ctx.lineTo(0,h*.4+w*.5);ctx.lineTo(w*.2,h*.4);ctx.fill()}
+ ctx.restore();
+}
+function drawView(p,vx,vy,vw,vh){
+ const u=Math.max(.6,Math.min(2,Math.min(vw/420,vh/520)));
+ const hh=34*u,qh=64*u,ch=Math.max(60,Math.min(110,vh*.17));
+ const y0=vy+hh+qh,yb=vy+vh-ch,cx=vx+vw/2;
+ const rw=q=>vw*(.2+.76*q),Y=q=>y0+(yb-y0)*q;
+ ctx.save();ctx.beginPath();ctx.rect(vx,vy,vw,vh);ctx.clip();
+ if(p.shake>0)ctx.translate((Math.random()-.5)*12*u*p.shake/.35,(Math.random()-.5)*7*u*p.shake/.35);
+ const bg=ctx.createLinearGradient(0,vy,0,yb);bg.addColorStop(0,'#0a0e2e');bg.addColorStop(1,'#16205a');
+ ctx.fillStyle=bg;ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
+ ctx.fillStyle='#0f2a3d';ctx.fillRect(vx-20,y0,vw+40,yb-y0+20);
+ // jalan
+ ctx.fillStyle='#2a3160';ctx.beginPath();ctx.moveTo(cx-rw(0)/2,y0);ctx.lineTo(cx+rw(0)/2,y0);ctx.lineTo(cx+rw(1)/2,yb);ctx.lineTo(cx-rw(1)/2,yb);ctx.fill();
+ ctx.strokeStyle='#ffd54a';ctx.lineWidth=3*u;ctx.beginPath();
+ ctx.moveTo(cx-rw(0)/2,y0);ctx.lineTo(cx-rw(1)/2,yb);ctx.moveTo(cx+rw(0)/2,y0);ctx.lineTo(cx+rw(1)/2,yb);ctx.stroke();
+ for(let k=0;k<10;k++){
+  const q=((k+p.off)%10)/10,a=q*q,b=(q+.045)*(q+.045);
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  for(const s of[-1,1]){const xa=cx+s*rw(a)/6,xb=cx+s*rw(b)/6,wa=rw(a)*.008,wb=rw(b)*.008;
+   ctx.beginPath();ctx.moveTo(xa-wa,Y(a));ctx.lineTo(xa+wa,Y(a));ctx.lineTo(xb+wb,Y(b));ctx.lineTo(xb-wb,Y(b));ctx.fill()}
+  const lq=((k+p.off)%10)/10,lp=lq*lq;
+  for(const s of[-1,1]){const lx=cx+s*(rw(lp)/2+vw*.05*(.3+lp)),lh=vw*.09*(.15+lp),lw=Math.max(2,vw*.012*(.3+lp));
+   ctx.fillStyle='#3a4790';ctx.fillRect(lx-lw/2,Y(lp)-lh,lw,lh);ctx.fillStyle='#ffd54a';ctx.fillRect(lx-lw*1.2,Y(lp)-lh-lw*1.4,lw*2.4,lw*1.4)}
+ }
+ // gerbang
+ const q=getQ(p.qi);
+ if(p.gate){
+  const gp=.3+.7*Math.pow(p.t,1.3),gy=Y(gp),lw=rw(gp)/3,gw=lw*.88,gh=lw*.56;
+  ctx.globalAlpha=Math.min(1,p.t*6);
+  for(let i=0;i<3;i++){
+   const gx=cx+(i-1)*lw;let col=GC[i];
+   if(p.result){col=i===q.c?'#22c55e':(i===p.lane?'#ef4444':'#475069')}
+   ctx.fillStyle=col;rr(gx-gw/2,gy-gh/2,gw,gh,gh*.2);ctx.fill();
+   ctx.lineWidth=Math.max(2,lw*.035);ctx.strokeStyle='#fff';ctx.stroke();
+   const s=String(q.o[i]),fs=lw*(s.length<=2?.46:s.length===3?.38:.3);
+   ctx.font='900 '+fs+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.lineWidth=fs*.12;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(s,gx,gy+fs*.04);ctx.fillStyle='#fff';ctx.fillText(s,gx,gy+fs*.04);
+  }
+  ctx.globalAlpha=1;
+ }
+ // mobil
+ const cw=rw(.93)/3*.5,cy=Y(.93);p.cy=(cy-vy)/vh;
+ car(cx+(p.vx-1)*rw(.93)/3,cy,cw,cw*1.15,p.col,p.boost&&p.alive);
+ // partikel & teks
+ p.parts.forEach(a=>{ctx.globalAlpha=Math.max(0,a.l);ctx.fillStyle=a.c;ctx.fillRect(vx+a.x*vw,vy+a.y*vh,5*u,5*u)});ctx.globalAlpha=1;
+ p.pops.forEach(a=>{ctx.globalAlpha=Math.min(1,a.l*1.5);ctx.font='900 '+22*u+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const py=vy+vh*(p.cy-.12)-(1.2-a.l)*50*u;ctx.lineWidth=4*u;ctx.strokeStyle='#000';ctx.strokeText(a.t,cx,py);ctx.fillStyle=a.c;ctx.fillText(a.t,cx,py)});ctx.globalAlpha=1;
+ if(p.flash>0){ctx.fillStyle='rgba('+p.fc+','+p.flash*.4+')';ctx.fillRect(vx,vy,vw,vh)}
+ // info di jalan
+ ctx.textBaseline='middle';ctx.font='800 '+15*u+'px system-ui,sans-serif';
+ ctx.textAlign='left';ctx.fillStyle='#ffd54a';ctx.fillText(p.streak>0?'🔥 x'+p.streak:'',vx+10*u,y0+16*u);
+ ctx.textAlign='right';ctx.fillStyle='#8be9ff';ctx.fillText('⚡ '+p.speed.toFixed(1)+'x',vx+vw-10*u,y0+16*u);
+ // HUD
+ ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(vx,vy,vw,hh);
+ ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='900 '+17*u+'px system-ui,sans-serif';ctx.fillStyle=p.col;ctx.fillText(p.name,vx+10*u,vy+hh/2);
+ ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 '+19*u+'px system-ui,sans-serif';ctx.fillText('★ '+p.score,cx,vy+hh/2);
+ ctx.font='900 '+20*u+'px system-ui,sans-serif';
+ for(let i=0;i<3;i++){ctx.fillStyle=i<p.hp?'#ff4d6d':'#3a3f66';ctx.fillText('♥',vx+vw-(3-i)*20*u,vy+hh/2)}
+ // soal
+ ctx.fillStyle='#fff';rr(vx+8*u,vy+hh+6*u,vw-16*u,qh-10*u,14*u);ctx.fill();
+ let fs=34*u;ctx.font='900 '+fs+'px system-ui,sans-serif';const mw=vw-34*u,tw=ctx.measureText(q.t).width;
+ if(tw>mw){fs*=mw/tw;ctx.font='900 '+fs+'px system-ui,sans-serif'}
+ ctx.fillStyle='#10173d';ctx.textAlign='center';ctx.fillText(q.t,cx,vy+hh+qh/2+1*u);
+ // tombol panah
+ ctx.fillStyle='#0a0d22';ctx.fillRect(vx,yb,vw,vh-(yb-vy));
+ const bw=vw/2-15*u,bh=vh-(yb-vy)-16*u,by=yb+8*u;
+ [[vx+10*u,p.pL],[vx+vw/2+5*u,p.pR]].forEach((b,i)=>{
+  ctx.fillStyle=b[1]>0?p.col:'#1e2a5e';rr(b[0],by,bw,bh,16*u);ctx.fill();
+  ctx.lineWidth=3*u;ctx.strokeStyle=p.col;ctx.stroke();
+  const mx=b[0]+bw/2,my=by+bh/2,s=Math.min(bw,bh)*.28,d=i?-1:1;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(mx+d*s*.7,my-s);ctx.lineTo(mx-d*s*.8,my);ctx.lineTo(mx+d*s*.7,my+s);ctx.fill();
+ });
+ if(!p.alive){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(vx,vy+hh,vw,vh-hh);ctx.fillStyle='#fff';ctx.textAlign='center';
+  ctx.font='900 '+30*u+'px system-ui,sans-serif';ctx.fillText('NYAWA HABIS',cx,vy+vh*.45);ctx.font='800 '+20*u+'px system-ui,sans-serif';ctx.fillText('Skor: '+p.score,cx,vy+vh*.45+36*u)}
+ ctx.restore();
+}
+function render(){
+ ctx.fillStyle='#070a20';ctx.fillRect(0,0,W,H);
+ const slots=g.mode===2?[[0,W/2],[W/2,W/2]]:[[0,W]];g.views=[];
+ slots.forEach((s,i)=>{
+  const vw=Math.min(s[1],Math.max(360,H*1.1)),vx=s[0]+(s[1]-vw)/2;
+  g.views.push({p:g.players[i],sx:s[0],sw:s[1],h:H});drawView(g.players[i],vx,0,vw,H);
+ });
+ if(g.mode===2){ctx.fillStyle='#ffd54a';ctx.fillRect(W/2-2,0,4,H)}
+ if(g.state==='count'){
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffd54a';ctx.textAlign='center';ctx.textBaseline='middle';
+  const f=Math.min(W,H)*.35;ctx.font='900 '+f+'px system-ui,sans-serif';ctx.fillText(Math.ceil(g.cd),W/2,H/2);
+ }
+}
+
+/* ---------- loop & ukuran ---------- */
+function resize(){
+ const r=$('wrap').getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5);
+ W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);
+}
+function loop(ts){
+ const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(g){update(dt);if(g)render()}
+ requestAnimationFrame(loop);
+}
+window.addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe($('wrap'));
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{
+ if(!g||g.state!=='play')return;e.preventDefault();
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ g.views.forEach(v=>{if(x>=v.sx&&x<v.sx+v.sw&&y>=0&&y<v.h)move(v.p,x<v.sx+v.sw/2?-1:1)});
+});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)&&g)e.preventDefault();
+ keys.add(k);
+ if(!g||e.repeat)return;
+ if(k==='p'||k==='Escape'){togglePause();return}
+ if(g.state!=='play')return;
+ g.players.forEach(p=>{if(p.L.includes(k))move(p,-1);if(p.R.includes(k))move(p,1)});
+});
+addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+addEventListener('blur',()=>keys.clear());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&g.state==='play')togglePause()});
+
+/* ---------- menu & tombol ---------- */
+function showHi(){$('hi').textContent=cfg.mode===1?'🏆 Rekor solo (pengaturan ini): '+st.get(hiKey()):'⚔️ Duel: skor tertinggi menang!'}
+document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ s.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ cfg[s.dataset.k]=isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v;showHi();
+});
+$('bStart').onclick=start;
+$('bPause').onclick=togglePause;
+$('bResume').onclick=togglePause;
+$('bQuit').onclick=toMenu;
+$('bMenu').onclick=toMenu;
+$('bMute').onclick=()=>{muted=!muted;$('bMute').textContent=muted?'🔇':'🔊';initAudio()};
+
+resize();showHi();requestAnimationFrame(loop);
+})();
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="mobil-matematika" defer></script></body>
+</html>
