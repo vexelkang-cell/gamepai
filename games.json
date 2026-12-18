@@ -193,6 +193,18 @@
     "url": "games/mines-paper/index.html"
   },
   {
+    "name": "Mobil Matematika",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/mobil-matematika/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/mobil-matematika/index.html"
+  },
+  {
     "name": "Mobil Penembak",
     "category": "Multiplayer",
     "categories": [
