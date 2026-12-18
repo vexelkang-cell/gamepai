@@ -407,6 +407,18 @@
     "url": "games/water-simulator/index.html"
   },
   {
+    "name": "Simulasi Gerhana",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/simulasi-gerhana/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/simulasi-gerhana/index.html"
+  },
+  {
     "name": "Sudoku",
     "category": "Lainnya",
     "categories": [
