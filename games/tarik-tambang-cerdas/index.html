@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VEXEL GAME – Tarik Tambang Cerdas</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Trebuchet MS',system-ui,sans-serif;background:#1b2a49;color:#fff}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.hid{display:none!important}
+#home,#setup{align-items:center;justify-content:center;gap:1.6vh;background:radial-gradient(circle at 50% 30%,#3b82f6,#1b2a49 70%);text-align:center;padding:2vh;overflow:auto}
+h1{margin:0;font-size:clamp(26px,7vw,64px);text-shadow:0 4px 0 #0006;color:#ffe066}
+h2{margin:.6vh 0;font-size:clamp(13px,2.4vw,22px)}
+.sub{font-size:clamp(16px,3.6vw,34px);font-weight:900;color:#fff}
+.btn{border:0;border-radius:14px;padding:1.2vh 2vw;font:bold clamp(12px,2.2vw,20px) inherit;background:#fff;color:#1b2a49;cursor:pointer;box-shadow:0 4px 0 #0004;margin:3px}
+.btn.sel{background:#ffe066;outline:3px solid #fff}
+.btn.big{background:#22c55e;color:#fff;font-size:clamp(16px,3vw,28px);padding:1.6vh 4vw}
+.grp{display:flex;flex-wrap:wrap;justify-content:center}
+.small{font-size:clamp(11px,1.8vw,16px);opacity:.85;margin:0}
+header{flex:0 0 auto;height:9vh;min-height:36px;display:flex;align-items:center;gap:1.2vw;padding:0 1.5vw;background:#0f1b36;font-size:clamp(10px,1.7vw,16px)}
+header .logo{font-weight:900;color:#ffe066;font-size:clamp(11px,2vw,20px)}
+header .mid{flex:1;text-align:center;line-height:1.15}
+header .mid b{display:block}
+#mbw{height:5px;background:#fff3;border-radius:3px;margin-top:2px}#mb{height:100%;background:#22c55e;border-radius:3px}
+header button{border:0;border-radius:8px;background:#fff2;color:#fff;font-size:inherit;padding:.6vh 1vw;cursor:pointer}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:.8vw;padding:.8vw}
+.pn{display:flex;flex-direction:column;gap:.8vh;padding:.8vh .8vw;border-radius:16px;font-size:clamp(10px,min(1.9vw,3.3vh),22px);min-height:0}
+.pn.b{background:linear-gradient(#2563eb,#1e3a8a);border:3px solid #93c5fd}
+.pn.r{background:linear-gradient(#ef4444,#991b1b);border:3px solid #fca5a5}
+.th{display:flex;justify-content:space-between;font-weight:900}
+.nm{font-size:.85em;opacity:.9}
+.qq{background:#fffffff2;color:#111;border-radius:10px;padding:.8vh .6vw;font-weight:bold;flex:0 0 24%;display:flex;align-items:center;justify-content:center;text-align:center;overflow:auto}
+.ans{flex:1;display:flex;flex-direction:column;gap:.6vh;min-height:0}
+.ans button{flex:1;border:0;border-radius:10px;font:bold 1em inherit;text-align:left;padding:0 .7vw;background:#fff;color:#1b2a49;cursor:pointer;box-shadow:0 3px 0 #0005;min-height:0;overflow:hidden}
+.ans button:active{transform:scale(.97)}
+.ans button.good{background:#22c55e;color:#fff}
+.ans button.wrong{background:#111827;color:#fff}
+.tb{height:.9em;background:#0005;border-radius:6px;overflow:hidden}.tb div{height:100%;width:100%;background:#facc15}.tb .low{background:#ff3b3b}
+.shk{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#arena{position:relative;border-radius:16px;overflow:hidden;border:3px solid #fff;min-height:0}
+#cv{display:block;width:100%;height:100%}
+#adv{position:absolute;top:4px;left:50%;transform:translateX(-50%);background:#000a;border-radius:10px;padding:3px 10px;font-size:clamp(10px,1.7vw,16px);font-weight:bold;white-space:nowrap;text-align:center}
+#advb{position:relative;height:8px;width:min(24vw,200px);margin-top:3px;border-radius:5px;background:linear-gradient(90deg,#3b82f6,#fff,#ef4444)}
+#advd{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;background:#facc15;border:2px solid #000;transform:translateX(-50%);left:50%;transition:left .3s}
+#ban{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,6vw,70px);font-weight:900;text-shadow:0 5px 0 #000;z-index:5;pointer-events:none;text-align:center;color:#ffe066}
+#rot{display:none;position:absolute;bottom:0;left:0;right:0;background:#facc15;color:#000;text-align:center;font-size:12px;padding:3px;z-index:6}
+@media(orientation:portrait){#rot{display:block}}
+#result{background:#000b;align-items:center;justify-content:center;z-index:10;padding:2vh;overflow:auto}
+.box{background:#fff;color:#1b2a49;border-radius:20px;padding:2vh 3vw;text-align:center;max-width:560px;width:100%}
+.box h2{font-size:clamp(18px,4vw,34px)}
+table{width:100%;border-collapse:collapse;font-size:clamp(11px,2vw,18px);margin:1vh 0}
+td,th{padding:.5vh 4px;border-bottom:1px solid #ddd}th.b{color:#2563eb}th.r{color:#dc2626}
+</style></head><body>
+
+<div id="home" class="scr"><div style="font-weight:900;color:#fff;font-size:clamp(14px,3vw,28px)">VEXEL GAME</div><h1>TARIK TAMBANG CERDAS</h1><div class="sub">🔵🐻 vs 🦊🔴</div><p class="small">Dua pemain, satu layar, jawab lebih cepat dan benar untuk menarik tali!</p><button class="btn big" id="play">▶ MAIN</button></div>
+
+<div id="setup" class="scr hid"><h1 style="font-size:clamp(20px,4vw,38px)">PERSIAPAN PERTANDINGAN</h1>
+<h2>PILIH MATA PELAJARAN</h2>
+<div class="grp" data-k="subj"><button class="btn sel" data-v="mat">1. Matematika</button><button class="btn" data-v="ipas">2. IPAS</button><button class="btn" data-v="pan">3. Pendidikan Pancasila</button><button class="btn" data-v="pai">4. Pendidikan Agama Islam</button></div>
+<h2>PILIH TINGKAT KELAS</h2>
+<div class="grp" data-k="g"><button class="btn sel" data-v="1">Kelas 1–2 SD</button><button class="btn" data-v="3">Kelas 3–4 SD</button><button class="btn" data-v="5">Kelas 5–6 SD</button></div>
+<h2>WAKTU PERTANDINGAN</h2>
+<div class="grp" data-k="mins"><button class="btn" data-v="2">2 menit</button><button class="btn sel" data-v="3">3 menit</button><button class="btn" data-v="5">5 menit</button></div>
+<p class="small">50 soal per pemain · 15 detik per soal · tali mulai di tengah</p>
+<button class="btn big" id="go">MULAI PERTANDINGAN</button></div>
+
+<div id="game" class="scr hid">
+<header><span class="logo">VEXEL GAME</span><div class="mid"><b id="ttl">TARIK TAMBANG CERDAS</b><span id="sub"></span><div id="mbw"><div id="mb"></div></div></div><span id="tm">0:00</span><span id="pg"></span><button id="bs">🔊</button><button id="bm">🎵</button><button id="bx">✖ Menu</button></header>
+<main id="main"></main>
+<div id="ban" class="hid"></div><div id="rot">📱 Putar HP ke mode landscape agar nyaman bermain</div></div>
+<div id="result" class="scr hid"></div>
+
+<script>
+/* ===== BANK SOAL (format: soal|jawabanBenar|salah1|salah2|salah3) ===== */
+const QB={
+ipas:{1:["Alat tubuh untuk melihat adalah?|Mata|Telinga|Hidung|Lidah","Hewan yang bertelur adalah?|Ayam|Kucing|Sapi|Kambing","Matahari terbit dari arah?|Timur|Barat|Utara|Selatan","Tumbuhan membutuhkan air dan?|Cahaya matahari|Permen|Plastik|Batu","Anggota tubuh untuk mencium bau?|Hidung|Mata|Tangan|Kaki","Air mendidih menghasilkan?|Uap|Es|Batu|Tanah","Hewan yang hidup di air adalah?|Ikan|Burung|Kucing|Kelinci","Alat indra pendengar adalah?|Telinga|Mata|Lidah|Kulit","Saat air turun dari langit disebut?|Hujan|Cerah|Panas|Kering","Daun biasanya berwarna?|Hijau|Biru|Ungu|Hitam"],
+3:["Perubahan zat cair menjadi gas disebut?|Menguap|Membeku|Mencair|Mengembun","Bagian tumbuhan penyerap air dari tanah?|Akar|Daun|Bunga|Buah","Planet tempat tinggal kita?|Bumi|Mars|Venus|Jupiter","Sumber cahaya dan panas utama bagi bumi?|Matahari|Bulan|Petir|Awan","Hewan pemakan tumbuhan disebut?|Herbivora|Karnivora|Omnivora|Insektivora","Alat gerak pada manusia?|Tulang dan otot|Paru-paru|Jantung|Lambung","Gaya yang menarik benda ke bumi?|Gravitasi|Magnet|Gesek|Listrik","Proses tumbuhan membuat makanan?|Fotosintesis|Respirasi|Evaporasi|Kondensasi","Benda yang ditarik magnet?|Paku besi|Kertas|Kayu|Plastik","Organ pernapasan manusia?|Paru-paru|Jantung|Hati|Ginjal"],
+5:["Lapisan bumi paling luar?|Kerak bumi|Mantel|Inti luar|Inti dalam","Zat hijau daun disebut?|Klorofil|Hemoglobin|Plasma|Enzim","Planet terbesar di tata surya?|Jupiter|Bumi|Mars|Merkurius","Rantai makanan dimulai dari?|Produsen|Konsumen|Pengurai|Predator","Gerhana matahari terjadi saat?|Bulan di antara Matahari dan Bumi|Bumi di antara Matahari dan Bulan|Matahari di antara Bumi dan Bulan|Mars di antara Bumi dan Bulan","Darah dipompa ke seluruh tubuh oleh?|Jantung|Paru-paru|Lambung|Usus","Sumber daya alam tak dapat diperbarui?|Minyak bumi|Air|Hutan|Ikan","Satuan gaya adalah?|Newton|Joule|Watt|Meter","Hewan berkembang biak dengan melahirkan?|Sapi|Katak|Penyu|Bebek","Contoh pengurai?|Jamur|Rumput|Sapi|Elang"]},
+pan:{1:["Sila pertama Pancasila?|Ketuhanan Yang Maha Esa|Persatuan Indonesia|Keadilan sosial|Kerakyatan","Lambang negara Indonesia?|Garuda Pancasila|Singa|Naga|Harimau","Warna bendera Indonesia?|Merah putih|Merah biru|Putih hijau|Kuning hijau","Terhadap teman kita harus?|Saling menolong|Bertengkar|Mengejek|Berbohong","Hari Kemerdekaan Indonesia?|17 Agustus|1 Juni|28 Oktober|10 November","Lagu kebangsaan Indonesia?|Indonesia Raya|Garuda Pancasila|Halo-Halo Bandung|Maju Tak Gentar","Lambang sila ketiga?|Pohon beringin|Bintang|Rantai|Padi dan kapas","Berdoa sebelum belajar sesuai sila ke?|1|2|3|4","Membuang sampah pada tempatnya berarti?|Menjaga kebersihan|Merusak|Malas|Boros","Menghormati guru adalah sikap?|Baik|Buruk|Malas|Nakal"],
+3:["Lambang sila kedua?|Rantai|Bintang|Pohon beringin|Kepala banteng","Sila keempat berbunyi?|Kerakyatan yang dipimpin oleh hikmat kebijaksanaan|Persatuan Indonesia|Kemanusiaan yang adil dan beradab|Ketuhanan Yang Maha Esa","Bhinneka Tunggal Ika artinya?|Berbeda-beda tetapi tetap satu|Bersatu kita teguh|Satu nusa satu bangsa|Maju terus","Musyawarah dilakukan untuk?|Mencapai mufakat|Bertengkar|Memaksa kehendak|Menang sendiri","Contoh gotong royong?|Kerja bakti|Bermain sendiri|Mengejek|Tidur saja","Hak anak adalah?|Mendapat pendidikan|Membolos|Berkelahi|Membuang sampah sembarangan","Kewajiban siswa adalah?|Menaati tata tertib|Membolos|Terlambat|Mencontek","Lambang sila kelima?|Padi dan kapas|Rantai|Bintang|Pohon beringin","Pancasila adalah ... negara Indonesia|Dasar|Lagu|Mata uang|Hari libur","Persatuan Indonesia adalah sila ke?|3|1|2|5"],
+5:["Hari Lahir Pancasila?|1 Juni|17 Agustus|28 Oktober|2 Mei","UUD 1945 disahkan pada?|18 Agustus 1945|17 Agustus 1945|1 Juni 1945|28 Oktober 1928","Sumpah Pemuda diikrarkan tahun?|1928|1945|1908|1966","Contoh pengamalan sila kelima?|Bersikap adil kepada sesama|Memaksakan kehendak|Memilih-milih teman|Mementingkan diri sendiri","Menyampaikan pendapat tanpa memaksa sesuai sila ke?|4|1|2|5","Teks Proklamasi diketik oleh?|Sayuti Melik|Ir. Soekarno|Moh. Hatta|Ahmad Soebardjo","Jumlah sila dalam Pancasila?|5|4|3|10","Sikap toleransi adalah?|Menghargai perbedaan agama|Mengejek teman|Memaksakan pendapat|Menjauhi teman berbeda suku","Presiden pertama Indonesia?|Ir. Soekarno|Soeharto|B.J. Habibie|Moh. Hatta","Lembaga pembuat undang-undang?|DPR|MA|BPK|KPK"]},
+pai:{1:["Jumlah Rukun Islam?|5|4|6|3","Kitab suci umat Islam?|Al-Qur'an|Injil|Taurat|Zabur","Nabi terakhir adalah?|Nabi Muhammad SAW|Nabi Isa AS|Nabi Musa AS|Nabi Adam AS","Salat wajib sehari semalam?|5 kali|3 kali|4 kali|6 kali","Ucapan sebelum makan?|Bismillah|Alhamdulillah|Astaghfirullah|Subhanallah","Ucapan sesudah makan?|Alhamdulillah|Bismillah|Innalillahi|Allahu Akbar","Puasa wajib dilakukan bulan?|Ramadan|Syawal|Muharram|Rajab","Tempat salat berjamaah?|Masjid|Pasar|Terminal|Kantor","Salam umat Islam?|Assalamualaikum|Selamat pagi|Halo|Sampai jumpa","Malaikat pembawa wahyu?|Jibril|Mikail|Israfil|Izrail"],
+3:["Jumlah Rukun Iman?|6|5|4|7","Jumlah rakaat salat Subuh?|2|3|4|1","Nabi Muhammad SAW lahir pada bulan?|Rabiulawal|Ramadan|Syawal|Zulhijah","Nabi yang membuat bahtera?|Nabi Nuh AS|Nabi Musa AS|Nabi Ibrahim AS|Nabi Yusuf AS","Malaikat peniup sangkakala?|Israfil|Jibril|Mikail|Munkar","Surah pembuka Al-Qur'an?|Al-Fatihah|Al-Ikhlas|An-Nas|Al-Baqarah","Zakat fitrah dibayar pada bulan?|Ramadan|Rajab|Muharram|Safar","Bersuci sebelum salat disebut?|Wudu|Mandi|Tayamum|Istinja","Hari raya setelah Ramadan?|Idulfitri|Iduladha|Maulid|Isra Miraj","Arah kiblat menuju?|Kakbah|Masjid Nabawi|Masjidil Aqsa|Gunung Uhud"],
+5:["Kota kelahiran Nabi Muhammad SAW?|Mekah|Madinah|Taif|Yerusalem","Nabi hijrah dari Mekah ke?|Madinah|Taif|Habasyah|Yaman","Kitab yang diturunkan kepada Nabi Daud AS?|Zabur|Taurat|Injil|Al-Qur'an","Wahyu pertama adalah surah?|Al-Alaq|Al-Fatihah|Al-Ikhlas|Al-Baqarah","Khalifah pertama setelah Rasulullah?|Abu Bakar Ash-Shiddiq|Umar bin Khattab|Utsman bin Affan|Ali bin Abi Thalib","Rukun Islam ke-4?|Puasa Ramadan|Salat|Zakat|Haji","Ibadah haji dilaksanakan di?|Mekah|Madinah|Jeddah|Kairo","Ibadah haji dilakukan pada bulan?|Zulhijah|Ramadan|Syawal|Muharram","Sifat wajib Rasul yang berarti jujur?|Siddiq|Amanah|Tabligh|Fathanah","Malam Lailatulkadar terdapat di bulan?|Ramadan|Syawal|Rajab|Safar"]}};
+const NM={mat:'Matematika',ipas:'IPAS',pan:'Pendidikan Pancasila',pai:'Pendidikan Agama Islam'},GL={1:'Kelas 1–2 SD',3:'Kelas 3–4 SD',5:'Kelas 5–6 SD'};
+
+/* ===== UTIL & GENERATOR MATEMATIKA ===== */
+const $=s=>document.querySelector(s),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+function mathQ(g){let q,a;
+ if(g==1){const x=R(1,12),y=R(1,9);if(R(0,1)){q=`${x} + ${y} = ?`;a=x+y}else{q=`${x+y} − ${y} = ?`;a=x}}
+ else if(g==3){const t=R(0,3),x=R(2,9),y=R(2,9);if(t==0){q=`${x} × ${y} = ?`;a=x*y}else if(t==1){q=`${x*y} ÷ ${x} = ?`;a=y}else if(t==2){const m=R(100,500),n=R(100,400);q=`${m} + ${n} = ?`;a=m+n}else{const m=R(300,900),n=R(100,299);q=`${m} − ${n} = ?`;a=m-n}}
+ else{const t=R(0,3);if(t==0){const x=R(11,25),y=R(3,12);q=`${x} × ${y} = ?`;a=x*y}else if(t==1){const p=[10,20,25,50][R(0,3)],n=R(1,10)*20;q=`${p}% dari ${n} = ?`;a=p*n/100}else if(t==2){const x=R(5,20),y=R(3,15);q=`Luas persegi panjang ${x} cm × ${y} cm = ... cm²`;a=x*y}else{const x=R(2,9),y=R(2,9),z=R(2,20);q=`${x} × ${y} + ${z} = ?`;a=x*y+z}}
+ const w=new Set();while(w.size<3){const v=a+R(1,6)*(R(0,1)?1:-1)*(g>1&&a>50?R(1,3):1);if(v>=0&&v!=a)w.add(''+v)}
+ return [q,''+a,...w]}
+const fmt=a=>{const o=shuf(a.slice(1));return{q:a[0],o,k:o.indexOf(a[1])}};
+function nextQ(k){if(cfg.subj=='mat'){let q,t=0;do{q=mathQ(+cfg.g);t++}while(G.seen.has(q[0])&&t<60);G.seen.add(q[0]);return fmt(q)}
+ if(!G.bank[k].length)G.bank[k]=shuf(G.pool[k]);return fmt(G.bank[k].pop())}
+
+/* ===== SUARA ===== */
+let AC,sfxOn=1,musOn=1,mt,mi=0;
+function tone(f,d,ty='sine',v=.12,w=0,sl){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();const t=AC.currentTime+w,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(sl)o.frequency.linearRampToValueAtTime(sl,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function sx(n){if(!sfxOn)return;if(n=='ok'){tone(660,.1);tone(880,.18,'sine',.12,.1)}else if(n=='bad')tone(220,.3,'sawtooth',.08,0,110);else if(n=='rope')tone(120,.12,'square',.05,0,80);else if(n=='win')[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.14,i*.14))}
+const N=[262,330,392,523,392,330,294,370,440,587,440,370];
+function music(on){clearInterval(mt);if(on&&musOn)mt=setInterval(()=>{tone(N[mi++%N.length],.22,'triangle',.04);if(mi%4==0)tone(131,.4,'sine',.05)},280)}
+
+/* ===== TAMPILAN ===== */
+const cfg={subj:'mat',g:'1',mins:'3'};let G=null;
+const panel=(id,nm,cls)=>`<div class="pn ${cls}" id="${id}"><div class="th"><span>${nm}</span><span>✔ <i id="${id}s">0</i></span></div><div class="nm" id="${id}n"></div><div class="qq" id="${id}q"></div><div class="ans">${[0,1,2,3].map(i=>`<button data-i="${i}"></button>`).join('')}</div><div class="tb"><div id="${id}t"></div></div></div>`;
+$('#main').innerHTML=panel('pa','🐻 TIM BIRU (Pemain 1)','b')+'<div id="arena"><canvas id="cv"></canvas><div id="adv"><span id="advt"></span><div id="advb"><div id="advd"></div></div></div></div>'+panel('pb','🦊 TIM MERAH (Pemain 2)','r');
+const btns=id=>[...document.querySelectorAll('#'+id+' .ans button')];
+['pa','pb'].forEach((id,k)=>btns(id).forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();ans(k,+b.dataset.i)})));
+const TB=[$('#pat'),$('#pbt')];
+function screen(id){['home','setup','game'].forEach(x=>$('#'+x).classList.toggle('hid',x!=id));$('#result').classList.add('hid')}
+function quit(to){if(G){G.over=true;G=null}music(0);screen(to)}
+$('#play').onclick=()=>{tone(1,.01);screen('setup')};
+document.querySelectorAll('.grp').forEach(gp=>gp.onclick=e=>{const b=e.target.closest('button');if(!b)return;gp.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');cfg[gp.dataset.k]=b.dataset.v});
+$('#go').onclick=start;$('#bx').onclick=()=>quit('home');
+$('#bs').onclick=function(){sfxOn^=1;this.style.opacity=sfxOn?1:.4};
+$('#bm').onclick=function(){musOn^=1;this.style.opacity=musOn?1:.4;music(G&&!G.over)};
+
+/* ===== MEKANIK ===== */
+function start(){const mins=+cfg.mins;let pool=null;
+ if(cfg.subj!='mat'){const all=shuf(QB[cfg.subj][cfg.g].map(s=>s.split('|')));pool=[all.filter((_,i)=>i%2==0),all.filter((_,i)=>i%2)]}
+ G={p:0,disp:0,over:false,sd:false,shake:0,parts:[],seen:new Set(),pool,bank:pool&&[shuf(pool[0]),shuf(pool[1])],total:mins*6e4,end:performance.now()+mins*6e4,t0:0,win:-1,pl:[0,1].map(()=>({i:0,ok:0,bad:0,lock:true,done:false,cur:null,dl:0}))};
+ screen('game');$('#sub').textContent=NM[cfg.subj]+' · '+GL[cfg.g];$('#ban').classList.add('hid');
+ $('#pas').textContent=0;$('#pbs').textContent=0;adv();show(0);show(1);music(1)}
+function show(k){const p=G.pl[k],id=k?'pb':'pa';
+ if(!G.sd&&p.i>=50){p.done=true;p.lock=true;$(`#${id}q`).textContent='Semua soal selesai ✔ Menunggu lawan';$(`#${id}n`).textContent='';btns(id).forEach(b=>{b.textContent='';b.className=''});if(G.pl[0].done&&G.pl[1].done)decide();return}
+ p.done=false;p.cur=nextQ(k);p.lock=false;p.dl=performance.now()+15000;
+ $(`#${id}n`).textContent='Soal '+(p.i+1)+(G.sd?' · SUDDEN DEATH':'/50');$(`#${id}q`).textContent=p.cur.q;
+ btns(id).forEach((b,i)=>{b.textContent='ABCD'[i]+'. '+p.cur.o[i];b.className=''})}
+function next(k,ms){const g=G;setTimeout(()=>{if(G===g&&!g.over){g.pl[k].i++;show(k)}},ms)}
+function flash(id){const e=$('#'+id);e.classList.remove('shk');void e.offsetWidth;e.classList.add('shk')}
+function ans(k,i){const g=G;if(!g||g.over)return;const p=g.pl[k];if(p.lock||p.done||!p.cur)return;p.lock=true;
+ const ok=i==p.cur.k,id=k?'pb':'pa';btns(id)[i].className=ok?'good':'wrong';
+ if(ok){p.ok++;$(`#${id}s`).textContent=p.ok;pull(k)}else{p.bad++;sx('bad');flash(id)}
+ if(!g.over)next(k,ok?400:650)}
+function pull(k){const g=G;g.p+=k?1:-1;g.shake=9;sx('ok');sx('rope');adv();spawn(k);if(g.sd||Math.abs(g.p)>=10)finish(k)}
+function adv(){const d=G.p;$('#advt').textContent=d==0?'⚖️ SERI':(d<0?'🔵 Biru unggul ':'🔴 Merah unggul ')+Math.abs(d)+' langkah';$('#advd').style.left=(50+d*5)+'%'}
+function decide(){if(G.over)return;if(G.p!=0)return finish(G.p<0?0:1);
+ G.sd=true;ban('⚡ SUDDEN DEATH ⚡<br>Jawaban benar pertama menang!',2200);[0,1].forEach(k=>{if(G.pl[k].done)show(k)})}
+function ban(t,ms){const b=$('#ban');b.innerHTML=t;b.classList.remove('hid');if(ms)setTimeout(()=>b.classList.add('hid'),ms)}
+function finish(k){const g=G;g.over=true;g.win=k;g.t0=performance.now();music(0);sx('win');
+ ban(k?'🔴 TIM MERAH MENANG! 🎉':'🔵 TIM BIRU MENANG! 🎉');
+ for(let i=0;i<140;i++)g.parts.push({x:R(0,cw),y:R(-ch,0),vx:R(-20,20)/10,vy:R(10,40)/10,c:['#ffe066','#ef4444','#3b82f6','#22c55e','#fff'][R(0,4)],s:R(3,6),l:300});
+ setTimeout(()=>{if(G===g)result()},3600)}
+function result(){$('#ban').classList.add('hid');const g=G,[a,b]=g.pl,ac=p=>{const n=p.ok+p.bad;return n?Math.round(p.ok/n*100):0};
+ $('#result').innerHTML=`<div class="box"><h2>${g.win?'🔴 TIM MERAH MENANG!':'🔵 TIM BIRU MENANG!'}</h2><table><tr><th></th><th class="b">🔵 Biru</th><th class="r">🔴 Merah</th></tr><tr><td>Jawaban benar</td><td>${a.ok}</td><td>${b.ok}</td></tr><tr><td>Jawaban salah</td><td>${a.bad}</td><td>${b.bad}</td></tr><tr><td>Soal dijawab</td><td>${a.ok+a.bad}</td><td>${b.ok+b.bad}</td></tr><tr><td>Akurasi</td><td>${ac(a)}%</td><td>${ac(b)}%</td></tr></table><p class="small" style="color:#1b2a49">Total salah: ${a.bad+b.bad} · Posisi akhir tali: ${g.p==0?'tengah':Math.abs(g.p)+' langkah ke '+(g.p<0?'Biru':'Merah')}</p><button class="btn big" id="r1">MAIN LAGI</button><button class="btn" id="r2" style="background:#e5e7eb">GANTI MATA PELAJARAN</button><button class="btn" id="r3" style="background:#e5e7eb">KEMBALI KE MENU</button></div>`;
+ $('#result').classList.remove('hid');$('#r1').onclick=start;$('#r2').onclick=()=>quit('setup');$('#r3').onclick=()=>quit('home')}
+
+/* ===== ARENA CANVAS ===== */
+const cv=$('#cv'),c=cv.getContext('2d');let cw=0,ch=0,dpr=1;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);cw=r.width;ch=r.height;cv.width=cw*dpr;cv.height=ch*dpr}
+new ResizeObserver(resize).observe($('#arena'));
+function spawn(k){const W=cw,mx=W/2+G.disp*W*.022,col=k?'#ef4444':'#3b82f6';for(let i=0;i<22;i++)G.parts.push({x:mx,y:ch*.55,vx:R(-30,30)/10,vy:R(-45,-10)/10,c:i%3?col:'#ffe066',s:R(2,5),l:40})}
+function person(x,y,u,col,dir,ang,face){c.save();c.translate(x,y);c.rotate(ang);c.lineCap='round';
+ c.strokeStyle='#333';c.lineWidth=u*.35;c.beginPath();c.moveTo(0,-1.3*u);c.lineTo(-dir*.5*u,0);c.moveTo(0,-1.3*u);c.lineTo(dir*.6*u,0);c.stroke();
+ c.fillStyle=col;c.beginPath();c.ellipse(0,-1.9*u,.6*u,.8*u,0,0,7);c.fill();
+ c.strokeStyle='#ffd9a8';c.lineWidth=.3*u;c.beginPath();c.moveTo(0,-2.3*u);c.lineTo(dir*1.3*u,-2.2*u);c.stroke();
+ c.fillStyle='#ffd9a8';c.beginPath();c.arc(0,-3.2*u,.65*u,0,7);c.fill();
+ c.fillStyle=col;c.beginPath();c.arc(0,-3.3*u,.68*u,Math.PI,0);c.fill();
+ c.fillStyle='#222';[.15,.45].forEach(e=>{c.beginPath();c.arc(dir*e*u,-3.2*u,.07*u,0,7);c.fill()});
+ c.strokeStyle='#222';c.lineWidth=.08*u;c.beginPath();
+ if(face==1)c.arc(dir*.3*u,-3*u,.2*u,0,Math.PI);else if(face==2)c.arc(dir*.3*u,-2.9*u,.14*u,0,7);else{c.moveTo(dir*.1*u,-2.95*u);c.lineTo(dir*.5*u,-2.95*u)}
+ c.stroke();c.restore()}
+function pit(x,gy,u,W){c.fillStyle='#6b4423';c.beginPath();c.ellipse(x,gy+u*.15,W*.06,u*.6,0,0,7);c.fill();c.fillStyle='#4a2f17';c.beginPath();c.ellipse(x,gy+u*.1,W*.045,u*.4,0,0,7);c.fill()}
+function draw(now){const W=cw,H=ch;if(!W||!H)return;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+ G.disp+=(G.p-G.disp)*.12;const sh=G.shake;G.shake*=.88;c.save();if(sh>.3)c.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
+ const gr=c.createLinearGradient(0,0,0,H*.66);gr.addColorStop(0,'#58b7ff');gr.addColorStop(1,'#dff3ff');c.fillStyle=gr;c.fillRect(0,0,W,H);
+ c.fillStyle='#ffe066';c.beginPath();c.arc(W*.5,H*.14,H*.07,0,7);c.fill();
+ c.fillStyle='#7fd36a';c.beginPath();c.ellipse(W*.22,H*.67,W*.4,H*.13,0,0,7);c.fill();c.beginPath();c.ellipse(W*.8,H*.68,W*.45,H*.12,0,0,7);c.fill();
+ c.fillStyle='#4cae3a';c.fillRect(0,H*.67,W,H*.33);c.fillStyle='#43a031';for(let i=0;i<8;i++)c.fillRect(0,H*.7+i*H*.04,W,H*.015);
+ const u=Math.min(W*.04,H*.11),gy=H*.8,cx=W/2,Rr=W*.22,mx=cx+G.disp*Rr/10,ry=gy-2.1*u,s=W*.085,t=now/1000;
+ pit(cx-Rr,gy,u,W);pit(cx+Rr,gy,u,W);
+ c.lineWidth=3;c.setLineDash([8,6]);c.strokeStyle='#fff';c.beginPath();c.moveTo(cx,gy-4.5*u);c.lineTo(cx,gy+u);c.stroke();
+ c.setLineDash([]);c.lineWidth=4;c.strokeStyle='#2563eb';c.beginPath();c.moveTo(cx-Rr,gy-4.5*u);c.lineTo(cx-Rr,gy-u);c.stroke();c.strokeStyle='#dc2626';c.beginPath();c.moveTo(cx+Rr,gy-4.5*u);c.lineTo(cx+Rr,gy-u);c.stroke();
+ c.font=`${u*1.2}px sans-serif`;c.textAlign='center';c.fillText('🏁',cx-Rr,gy-4.6*u);c.fillText('🏁',cx+Rr,gy-4.6*u);
+ /* tali */
+ c.strokeStyle='#a0652d';c.lineWidth=u*.4;c.lineCap='round';c.beginPath();c.moveTo(W*.02,ry);c.quadraticCurveTo(mx,ry+u*.35,W*.98,ry);c.stroke();
+ c.strokeStyle='#d9a066';c.lineWidth=u*.12;c.setLineDash([u*.3,u*.3]);c.stroke();c.setLineDash([]);
+ c.strokeStyle='#333';c.lineWidth=3;c.beginPath();c.moveTo(mx,ry);c.lineTo(mx,ry-1.8*u);c.stroke();c.fillStyle='#ffe066';c.beginPath();c.moveTo(mx,ry-1.8*u);c.lineTo(mx+u*.9,ry-1.4*u);c.lineTo(mx,ry-u);c.fill();c.fillStyle='#f97316';c.beginPath();c.arc(mx,ry+u*.2,u*.3,0,7);c.fill();
+ /* karakter */
+ const el=G.over?(now-G.t0)/1000:0;
+ for(let team=0;team<2;team++){const dir=team?-1:1,col=team?'#dc2626':'#2563eb';
+  for(let k=0;k<3;k++){let x=mx+(team?1:-1)*(k+1)*s,y=gy,lean=.3+.07*Math.sin(t*9+k+team*2),face=0;
+   if(G.over){if(G.win==team){face=1;lean=.05;y-=Math.abs(Math.sin(el*7+k))*u*.8}else{face=2;x+=(mx-x)*Math.min(1,el*.7);y+=Math.min(el*u*1.3,u*1.8);lean=lean+Math.min(el,1.2)}}
+   person(x,y,u,col,dir,-dir*lean,face)}}
+ if(G.over){pit(mx,gy,u,W)}
+ /* partikel */
+ for(const q of G.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=.12;q.l--;c.fillStyle=q.c;c.fillRect(q.x,q.y,q.s,q.s)}
+ G.parts=G.parts.filter(q=>q.l>0&&q.y<H+20);c.restore()}
+
+function loop(){requestAnimationFrame(loop);if(!G)return;const now=performance.now();
+ if(!G.over){
+  [0,1].forEach(k=>{const p=G.pl[k];if(p.lock||p.done||!p.cur)return;const left=p.dl-now;TB[k].style.width=Math.max(0,left/150)+'%';TB[k].className=left<5000?'low':'';
+   if(left<=0){p.lock=true;p.bad++;sx('bad');flash(k?'pb':'pa');next(k,500)}});
+  if(!G.sd){const rem=G.end-now;if(rem<=0)decide();else{$('#tm').textContent=Math.floor(rem/6e4)+':'+String(Math.floor(rem/1e3)%60).padStart(2,'0');$('#mb').style.width=rem/G.total*100+'%'}}else $('#tm').textContent='⚡SD';
+  $('#pg').textContent=`🔵${G.pl[0].i}/50 🔴${G.pl[1].i}/50`}
+ if(G)draw(now)}
+requestAnimationFrame(loop);
+</script><script src="/vexel-leaderboard.js" data-game-id="tarik-tambang-cerdas" defer></script></body></html>
