@@ -1,0 +1,12 @@
+{
+  "name": "Sumo Pintar",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Olahraga",
+    "Layar IFP"
+  ],
+  "description": "",
+  "image": "games/sumo-pintar/__vexel/cover.webp",
+  "emoji": "🎮"
+}
