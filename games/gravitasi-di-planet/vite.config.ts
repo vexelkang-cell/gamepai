@@ -10,9 +10,10 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into build/ for static production assets.
+      // Keep this folder available for legacy absolute asset references.
+      //
+      // Original note:       //
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -38,6 +39,13 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      outDir: 'build',
+      emptyOutDir: true,
+      rollupOptions: {
+        input: path.resolve(__dirname, 'vite-entry.html'),
       },
     },
     server: {
