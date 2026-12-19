@@ -1,0 +1,12 @@
+{
+  "name": "Vexel Light Lab",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Simulasi",
+    "Layar IFP"
+  ],
+  "description": "",
+  "image": "games/vexel-light-lab/__vexel/cover.webp",
+  "emoji": "🎮"
+}
