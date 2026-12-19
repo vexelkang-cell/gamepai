@@ -1,0 +1,57 @@
+name: Build Gravitasi di Planet
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/gravitasi-di-planet/src/**'
+      - 'games/gravitasi-di-planet/package.json'
+      - 'games/gravitasi-di-planet/vite.config.ts'
+      - 'games/gravitasi-di-planet/vite-entry.html'
+      - '.github/workflows/build-gravitasi-di-planet.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-gravitasi-di-planet
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/gravitasi-di-planet/package.json
+
+      - name: Install dependencies
+        working-directory: games/gravitasi-di-planet
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/gravitasi-di-planet
+        run: |
+          npm run build
+          cp build/vite-entry.html build/index.html
+          test -s build/index.html
+          grep -q '/games/gravitasi-di-planet/build/assets/' build/index.html
+
+      - name: Publish static build files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f games/gravitasi-di-planet/build
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build Gravitasi di Planet for Cloudflare Pages [skip ci]"
+            git push
+          fi
