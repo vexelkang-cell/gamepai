@@ -537,7 +537,7 @@
     "description": "Tsunami Simulator",
     "image": "games/tsunami-simulator/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/tsunami-simulator/index.html"
+    "url": "games/tsunami-simulator/build/index.html"
   },
   {
     "name": "ULTIMATE FIGHTER ARENA",
