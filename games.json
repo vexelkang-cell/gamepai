@@ -547,6 +547,19 @@
     "url": "games/vexel-legend-2-arena/index.html"
   },
   {
+    "name": "Vexel Light Lab",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/vexel-light-lab/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/vexel-light-lab/index.html"
+  },
+  {
     "name": "Vexel Pinball",
     "category": "Game Score",
     "categories": [
