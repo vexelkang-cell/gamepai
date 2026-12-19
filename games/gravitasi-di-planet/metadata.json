@@ -1,0 +1,6 @@
+{
+  "name": "Planet Gravity Lab",
+  "description": "Simulasi eksperimen fisika interaktif untuk menjatuhkan 20 objek di 6 planet dan mengamati gravitasi, kecepatan jatuh, pantulan, dan tumbukan secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
