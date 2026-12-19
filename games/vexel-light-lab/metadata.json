@@ -1,0 +1,6 @@
+{
+  "name": "VEXEL LIGHT LAB",
+  "description": "Interactive 2D light and optics physics sandbox with real-time ray tracing, reflection, Snell's law refraction, lenses, mirrors, prisms, and guided experiments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
