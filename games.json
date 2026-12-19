@@ -146,7 +146,7 @@
     "description": "Game seru untuk dimainkan langsung di browser.",
     "image": "games/gravitasi-di-planet/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/gravitasi-di-planet/index.html"
+    "url": "games/gravitasi-di-planet/build/index.html"
   },
   {
     "name": "Hutan Serigala",
