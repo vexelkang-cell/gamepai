@@ -1,0 +1,59 @@
+name: Build Tsunami Simulator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/tsunami-simulator/src/**'
+      - 'games/tsunami-simulator/package.json'
+      - 'games/tsunami-simulator/vite.config.ts'
+      - 'games/tsunami-simulator/vite-entry.html'
+      - '.github/workflows/build-tsunami-simulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-tsunami-simulator
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/tsunami-simulator/package.json
+
+      - name: Install dependencies
+        working-directory: games/tsunami-simulator
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/tsunami-simulator
+        run: |
+          npm run build
+          cp build/vite-entry.html build/index.html
+          test -s build/index.html
+          grep -q '/games/tsunami-simulator/build/assets/' build/index.html
+
+      - name: Publish static build files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node .github/scripts/generate-game-catalog.mjs
+          git add -f games/tsunami-simulator/build
+          git add games.json
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build Tsunami Simulator for Cloudflare Pages [skip ci]"
+            git push
+          fi
