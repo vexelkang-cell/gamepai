@@ -1,0 +1,12 @@
+{
+  "name": "Tsunami Simulator",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Simulasi",
+    "Layar IFP"
+  ],
+  "description": "Tsunami Simulator",
+  "image": "games/tsunami-simulator/__vexel/cover.webp",
+  "emoji": "🎮"
+}
