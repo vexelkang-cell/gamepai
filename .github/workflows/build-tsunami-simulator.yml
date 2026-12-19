@@ -54,6 +54,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No generated build changes."
           else
-            git commit -m "Build Tsunami Simulator for Cloudflare Pages [skip ci]"
+            git commit -m "Build Tsunami Simulator for Cloudflare Pages"
             git push
           fi
