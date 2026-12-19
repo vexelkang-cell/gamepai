@@ -430,6 +430,19 @@
     "url": "games/sudoku/index.html"
   },
   {
+    "name": "Sumo Pintar",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Olahraga",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/sumo-pintar/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/sumo-pintar/index.html"
+  },
+  {
     "name": "Tank battle arena PAI",
     "category": "Edukasi",
     "categories": [
