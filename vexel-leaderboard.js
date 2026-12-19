@@ -153,20 +153,38 @@
     }catch(e){if(status)status.textContent=e.message;const oldStatus=$('#ms');if(oldStatus)oldStatus.textContent=e.message;throw e}
     finally{submitting=false}
   }
+  async function isGameScore(){
+    // Fail-closed: panel hanya boleh muncul jika katalog resmi secara eksplisit
+    // menandai game ini sebagai kategori "Game Score".
+    try{
+      const response=await fetch('/games.json',{cache:'no-store'});
+      if(!response.ok) return false;
+      const catalog=await response.json();
+      if(!Array.isArray(catalog)) return false;
+      const entry=catalog.find(game=>{
+        const url=String(game&&game.url||'');
+        const slug=url.match(/^games\/([^/]+)\//);
+        return (slug&&slug[1]===GAME_ID) || String(game&&game.id||'')===GAME_ID;
+      });
+      if(!entry) return false;
+      const categories=Array.isArray(entry.categories)?entry.categories:[entry.category];
+      return categories.some(category=>String(category||'').trim().toLowerCase()==='game score');
+    }catch(_){return false}
+  }
   function init(options={}){
     if(initialized) return api;
     initialized=true;
     setupBackConfirmation();
     if(options.gameId) GAME_ID=options.gameId;
-    // Game non-Score diberi penanda oleh launcher VEXEL GAMES.
-    // Jangan buat panel peringkat sama sekali; fitur submit skor SDK tetap tersedia.
-    const hidePanel=(script&&script.dataset.hidePanel==='true') ||
+    const explicitlyHidden=(script&&script.dataset.hidePanel==='true') ||
       new URLSearchParams(window.location.search).get('vexelHideLeaderboard')==='1';
-    if(!hidePanel){
+    if(explicitlyHidden) return api;
+    isGameScore().then(show=>{
+      if(!show) return;
       ensurePanel();
       setupLeaderboardVisibility();
       refresh();
-    }
+    });
     return api;
   }
   const api={init,refresh,submitScore,getPlayer:loadProfile,get gameId(){return GAME_ID}};
