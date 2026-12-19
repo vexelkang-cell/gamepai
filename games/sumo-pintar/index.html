@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VEXEL SUMO QUIZ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1340;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+.hide{display:none!important}
+#menu{align-items:center;justify-content:center;gap:9px;padding:14px;background:radial-gradient(circle at 50% 15%,#ffc14d,#ff5f6d 55%,#3b1e6e);color:#fff;text-align:center;overflow:auto}
+#menu h1{margin:0;font-size:clamp(34px,11vw,60px);line-height:.95;letter-spacing:1px;text-shadow:0 4px 0 #8a1c3c,0 8px 14px rgba(0,0,0,.35);transform:rotate(-2deg)}
+#menu h1 span{color:#ffe14d}
+.tag{font-weight:bold;font-size:clamp(11px,3.4vw,15px);background:#2b1a5c;padding:5px 12px;border-radius:20px}
+.row{width:min(440px,100%);background:rgba(43,26,92,.75);border-radius:14px;padding:8px 10px}
+.row label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px;color:#ffe14d}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px 2px;border:0;border-radius:9px;background:#fff3;color:#fff;font-weight:bold;font-size:14px}
+.seg button.on{background:#ffe14d;color:#3b1e6e;box-shadow:0 3px 0 #c79a00}
+.big{border:0;border-radius:16px;padding:14px 34px;font-size:22px;font-weight:bold;background:#35d07f;color:#073b20;box-shadow:0 6px 0 #1b8f54;margin-top:4px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #1b8f54}
+.big.alt{background:#fff;color:#3b1e6e;box-shadow:0 6px 0 #aaa;font-size:16px;padding:10px 22px}
+.how{font-size:12px;opacity:.9;max-width:420px}
+#game{display:grid;grid-template-rows:42px minmax(0,1fr) 47%;background:#2a1a5e}
+#hd{display:flex;align-items:center;gap:8px;padding:0 8px;color:#fff;background:#3b1e6e}
+#hd .lg{font-weight:bold;font-size:15px;color:#ffe14d;white-space:nowrap}
+#ri{flex:1;text-align:center;font-size:12px;font-weight:bold}
+#tm{font-size:15px;font-weight:bold;min-width:46px;text-align:right}
+#hd button{width:32px;height:32px;border:0;border-radius:8px;background:#fff3;color:#fff;font-size:16px}
+#cv{width:100%;height:100%;display:block}
+#panels{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;min-height:0}
+.pnl{display:flex;flex-direction:column;gap:4px;min-height:0;border-radius:12px;padding:6px;background:#fff;border-top:5px solid}
+#p0{border-color:#e53935;background:#fff1f0}
+#p1{border-color:#1e88e5;background:#eef6ff}
+.ph{display:flex;justify-content:space-between;font-size:12px;font-weight:bold}
+#p0 .ph{color:#c62828}#p1 .ph{color:#1565c0}
+.pi{font-size:11px;color:#666;margin-top:-3px}
+.tb{height:6px;border-radius:4px;background:#ddd;overflow:hidden}
+.tb i{display:block;height:100%;width:100%;background:#4caf50}
+.q{font-size:clamp(12px,3.5vw,15px);font-weight:bold;color:#222;line-height:1.2;min-height:3.6em;display:flex;align-items:center}
+.fb{height:16px;font-size:12px;font-weight:bold}
+.fb.g{color:#1b8f3a}.fb.b{color:#d32f2f}
+.an{flex:1;display:grid;grid-template-rows:repeat(4,1fr);gap:4px;min-height:0}
+.an button{border:2px solid #cfd3da;border-radius:9px;background:#fff;font-size:clamp(12px,3.3vw,14px);font-weight:bold;color:#222;padding:2px 4px;line-height:1.1}
+.an button:active{background:#ffe9a8}
+.an button.good{background:#4caf50;border-color:#2e7d32;color:#fff}
+.an button.bad{background:#e53935;border-color:#b71c1c;color:#fff}
+#end{align-items:center;justify-content:center;background:rgba(20,10,50,.86);z-index:5}
+.box{width:min(400px,92%);background:#fff;border-radius:20px;padding:16px;text-align:center;box-shadow:0 10px 40px #0008}
+.box h2{margin:0;font-size:clamp(24px,8vw,34px)}
+.box p{margin:4px 0 10px;color:#555;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid #eee}
+th:nth-child(2){color:#c62828}th:nth-child(3){color:#1565c0}
+.box .big{font-size:18px;padding:10px 20px;margin:4px}
+</style>
+</head>
+<body>
+<div id="menu" class="screen">
+  <h1>VEXEL<br><span>SUMO QUIZ</span></h1>
+  <div class="tag">THINK FAST. PUSH HARD. WIN THE MATCH!</div>
+  <div class="row"><label>Jumlah soal per pemain</label><div class="seg" data-k="n"><button data-v="10" class="on">10</button><button data-v="15">15</button><button data-v="20">20</button></div></div>
+  <div class="row"><label>Waktu menjawab (detik)</label><div class="seg" data-k="t"><button data-v="10">10</button><button data-v="15" class="on">15</button><button data-v="20">20</button><button data-v="0">Bebas</button></div></div>
+  <div class="row"><label>Tingkat kesulitan</label><div class="seg" data-k="d"><button data-v="mudah">Mudah</button><button data-v="sedang">Sedang</button><button data-v="campur" class="on">Campuran</button></div></div>
+  <button class="big" id="go">MULAI!</button>
+  <div class="how">Dua pemain berbagi satu layar. Jawab benar di panel masing-masing untuk mendorong lawan keluar arena.</div>
+</div>
+
+<div id="game" class="screen hide">
+  <div id="hd"><span class="lg">VEXEL SUMO QUIZ</span><span id="ri"></span><span id="tm">0:00</span><button id="rs" title="Ulangi">↻</button><button id="mn" title="Menu">✕</button></div>
+  <canvas id="cv"></canvas>
+  <div id="panels"><section class="pnl" id="p0"></section><section class="pnl" id="p1"></section></div>
+</div>
+
+<div id="end" class="screen hide"><div class="box">
+  <h2 id="et"></h2><p id="er"></p>
+  <table id="es"></table>
+  <button class="big" id="again">MAIN LAGI</button>
+  <button class="big alt" id="tomenu">KEMBALI KE MENU</button>
+</div></div>
+
+<script>
+"use strict";
+/* ===== BANK SOAL: pertanyaan|benar|salah1|salah2|salah3|level (1 mudah, 2 sedang) ===== */
+const BANK={
+sains:`Planet yang paling dekat dengan Matahari adalah?|Merkurius|Venus|Bumi|Mars|1
+Gas yang kita hirup untuk bernapas adalah?|Oksigen|Karbon dioksida|Nitrogen|Helium|1
+Air membeku pada suhu berapa derajat Celsius?|0°C|10°C|50°C|100°C|1
+Benda langit yang mengelilingi Bumi adalah?|Bulan|Matahari|Mars|Bintang|1
+Berapa jumlah planet di tata surya?|8|7|9|10|2
+Alat untuk mengukur suhu disebut?|Termometer|Barometer|Penggaris|Timbangan|1
+Tumbuhan membuat makanan melalui proses?|Fotosintesis|Respirasi|Evaporasi|Kondensasi|2
+Wujud air ketika menjadi uap adalah?|Gas|Padat|Cair|Es|1
+Alat indera untuk melihat adalah?|Mata|Telinga|Hidung|Lidah|1
+Planet yang dijuluki planet merah adalah?|Mars|Venus|Jupiter|Saturnus|1
+Bagian bunga yang menghasilkan serbuk sari adalah?|Benang sari|Putik|Mahkota|Kelopak|2
+Gaya tarik Bumi yang membuat benda jatuh disebut?|Gravitasi|Magnet|Gesekan|Listrik|2
+Siang dan malam terjadi karena?|Rotasi Bumi|Revolusi Bumi|Gerhana|Pasang surut|2
+Hewan yang berkembang biak dengan bertelur disebut?|Ovipar|Vivipar|Herbivora|Karnivora|2
+Zat hijau pada daun disebut?|Klorofil|Hemoglobin|Protein|Kalsium|2
+Benda yang ditarik oleh magnet adalah?|Paku besi|Kertas|Plastik|Kayu|1
+Sumber energi utama bagi Bumi adalah?|Matahari|Bulan|Angin|Batu bara|1
+Organ tubuh yang memompa darah adalah?|Jantung|Paru-paru|Lambung|Hati|1
+Es berubah menjadi air disebut?|Mencair|Membeku|Menguap|Mengembun|1
+Pelangi muncul karena cahaya diuraikan oleh?|Tetes air hujan|Angin|Awan hitam|Petir|2`,
+sejarah:`Siapa presiden pertama Indonesia?|Ir. Soekarno|Soeharto|B.J. Habibie|Joko Widodo|1
+Indonesia merdeka pada tanggal?|17 Agustus 1945|17 Agustus 1950|1 Juni 1945|28 Oktober 1928|1
+Siapa yang membacakan teks Proklamasi?|Soekarno|Jenderal Sudirman|Sutan Sjahrir|Ki Hajar Dewantara|2
+Hari Sumpah Pemuda diperingati setiap tanggal?|28 Oktober|10 November|2 Mei|21 April|1
+Bapak Pendidikan Nasional adalah?|Ki Hajar Dewantara|Diponegoro|Imam Bonjol|Sultan Hasanuddin|2
+Hari Pahlawan diperingati setiap tanggal?|10 November|17 Agustus|1 Oktober|20 Mei|1
+Pencipta lagu Indonesia Raya adalah?|W.R. Supratman|Ismail Marzuki|Ibu Sud|C. Simanjuntak|2
+Kerajaan Hindu terbesar di Jawa Timur adalah?|Majapahit|Sriwijaya|Demak|Mataram Islam|2
+Candi Buddha terbesar di Indonesia adalah?|Borobudur|Prambanan|Penataran|Mendut|2
+Bangsa yang paling lama menjajah Indonesia adalah?|Belanda|Inggris|Portugis|Prancis|1
+Pahlawan wanita dari Aceh adalah?|Cut Nyak Dien|R.A. Kartini|Dewi Sartika|Laksamana Malahayati|2
+R.A. Kartini memperjuangkan?|Pendidikan perempuan|Perdagangan|Pertanian|Pelayaran|2
+Pangeran Diponegoro memimpin perang di pulau?|Jawa|Sumatra|Sulawesi|Kalimantan|2
+Lambang negara Indonesia adalah?|Garuda Pancasila|Harimau|Banteng|Elang Jawa|1
+Kerajaan Islam pertama di Jawa adalah?|Demak|Majapahit|Kediri|Singasari|2`,
+geo:`Gunung tertinggi di Indonesia adalah?|Puncak Jaya|Semeru|Rinjani|Merapi|2
+Sungai terpanjang di Indonesia adalah?|Kapuas|Bengawan Solo|Musi|Citarum|2
+Pulau yang paling padat penduduknya adalah?|Jawa|Sumatra|Papua|Sulawesi|1
+Indonesia terletak di benua?|Asia|Eropa|Afrika|Amerika|1
+Samudra terluas di dunia adalah?|Pasifik|Atlantik|Hindia|Arktik|1
+Ibu kota Provinsi Jawa Timur adalah?|Surabaya|Malang|Jombang|Kediri|1
+Negara yang berbatasan darat dengan Kalimantan adalah?|Malaysia|Australia|Thailand|Vietnam|2
+Pulau Dewata adalah sebutan untuk pulau?|Bali|Lombok|Jawa|Sumba|1
+Negeri Sakura adalah julukan negara?|Jepang|Korea|Cina|India|1
+Arah mata angin yang berlawanan dengan utara adalah?|Selatan|Timur|Barat|Timur laut|1
+Ibu kota negara Jepang adalah?|Tokyo|Beijing|Seoul|Bangkok|1
+Gunung Krakatau berada di antara Pulau Jawa dan?|Sumatra|Bali|Sulawesi|Papua|2
+Negara terluas di dunia adalah?|Rusia|Cina|Amerika Serikat|Kanada|2
+Garis khayal yang membagi Bumi menjadi utara dan selatan?|Khatulistiwa|Garis bujur|Garis pantai|Garis batas|2
+Danau Toba terletak di provinsi?|Sumatra Utara|Jawa Barat|Bali|Sulawesi Selatan|2`,
+hewan:`Hewan darat yang berlari paling cepat adalah?|Cheetah|Singa|Kuda|Kijang|1
+Hewan terbesar di dunia adalah?|Paus biru|Gajah|Jerapah|Hiu|2
+Hewan khas Pulau Komodo adalah?|Komodo|Harimau|Orang utan|Badak|1
+Hewan yang memiliki belalai adalah?|Gajah|Jerapah|Badak|Kuda nil|1
+Anak katak disebut?|Berudu|Ulat|Tukik|Pupa|2
+Tumbuhan pemakan serangga adalah?|Kantong semar|Mawar|Melati|Anggrek|2
+Bunga langka terbesar di dunia dari Sumatra adalah?|Rafflesia arnoldii|Melati|Mawar|Teratai|2
+Akar tumbuhan berfungsi untuk?|Menyerap air|Membuat bunga|Menghasilkan buah|Menyerbuk|1
+Hewan pemakan tumbuhan disebut?|Herbivora|Karnivora|Omnivora|Insektivora|1
+Mamalia yang dapat terbang adalah?|Kelelawar|Burung hantu|Elang|Camar|1
+Tahap setelah ulat pada kupu-kupu adalah?|Kepompong|Telur|Kupu-kupu dewasa|Tukik|2
+Hewan yang punya kantung di perutnya adalah?|Kanguru|Zebra|Rusa|Macan|1
+Buah yang dijuluki raja buah adalah?|Durian|Mangga|Apel|Jeruk|1
+Orang utan hidup di hutan pulau?|Kalimantan dan Sumatra|Papua dan Maluku|Bali dan Lombok|Jawa dan Madura|2
+Hewan yang bernapas dengan insang adalah?|Ikan|Paus|Kadal|Kelelawar|2`,
+tek:`Alat untuk mengetik huruf di komputer adalah?|Keyboard|Mouse|Printer|Monitor|1
+Alat untuk mencetak dokumen ke kertas adalah?|Printer|Scanner|Speaker|Webcam|1
+Penemu lampu pijar adalah?|Thomas Edison|Albert Einstein|Isaac Newton|Graham Bell|2
+Alat untuk menelepon orang jauh adalah?|Telepon|Mikroskop|Teleskop|Kalkulator|1
+Singkatan WWW adalah?|World Wide Web|World Web Wide|Wide World Web|Web World Wide|2
+Alat untuk melihat bintang adalah?|Teleskop|Mikroskop|Periskop|Stetoskop|1
+Alat penunjuk arah yang memakai magnet adalah?|Kompas|Jam|Termos|Radio|1
+Contoh mesin pencari di internet adalah?|Google|Excel|Paint|Notepad|1
+Pesawat terbang pertama dibuat oleh?|Wright bersaudara|Edison|Newton|Graham Bell|2
+Bagian komputer yang menampilkan gambar adalah?|Monitor|Mouse|Keyboard|Speaker|1`,
+budaya:`Alat musik bambu dari Jawa Barat adalah?|Angklung|Sasando|Tifa|Kolintang|1
+Tari Kecak berasal dari daerah?|Bali|Aceh|Papua|Jawa Timur|1
+Rumah adat Minangkabau adalah?|Rumah Gadang|Joglo|Honai|Tongkonan|2
+Kain tradisional Indonesia yang diakui UNESCO adalah?|Batik|Denim|Sutra|Beludru|1
+Wayang kulit sangat terkenal di pulau?|Jawa|Papua|Nusa Tenggara|Maluku|1
+Tifa adalah alat musik dari?|Papua|Jawa Barat|Nusa Tenggara|Sumatra|2
+Tari Saman berasal dari?|Aceh|Bali|Betawi|Bugis|2
+Lagu Cublak-Cublak Suweng berasal dari daerah?|Jawa|Aceh|Papua|Maluku|2
+Senjata tradisional dari Jawa adalah?|Keris|Mandau|Rencong|Badik|1
+Rumah adat Papua adalah?|Honai|Rumah Gadang|Joglo|Tongkonan|2`,
+harian:`Berapa hari dalam satu minggu?|7|5|6|8|1
+Berapa bulan dalam satu tahun?|12|10|11|13|1
+Campuran warna merah dan kuning menjadi?|Oranye|Hijau|Ungu|Biru|1
+Hari setelah hari Senin adalah?|Selasa|Rabu|Minggu|Kamis|1
+Hasil dari 8 + 7 adalah?|15|14|16|13|1
+Hasil dari 6 x 7 adalah?|42|36|48|49|2
+Lampu lalu lintas berwarna apa saat kita harus berhenti?|Merah|Hijau|Kuning|Biru|1
+Agar gigi sehat, sebaiknya kita?|Menyikat gigi|Banyak makan permen|Tidur siang|Minum es terus|1
+Segitiga memiliki berapa sisi?|3|4|5|6|1
+Mata uang negara Indonesia adalah?|Rupiah|Ringgit|Dolar|Yen|1
+Sebelum makan sebaiknya kita?|Mencuci tangan|Berlari|Tidur|Bermain lumpur|1
+Satu jam sama dengan berapa menit?|60|30|100|24|1
+Hasil dari 100 - 45 adalah?|55|65|45|50|2
+Sampah plastik sebaiknya dibuang ke?|Tempat sampah|Sungai|Selokan|Halaman|1
+Bahasa nasional Indonesia adalah?|Bahasa Indonesia|Bahasa Jawa|Bahasa Inggris|Bahasa Sunda|1`};
+const Q=[];
+Object.values(BANK).forEach(s=>s.split("\n").forEach(l=>{const a=l.split("|");Q.push({q:a[0],c:a[1],w:[a[2],a[3],a[4]],l:+a[5]})}));
+
+/* ===== UTIL ===== */
+const $=s=>document.querySelector(s);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cfg={n:10,t:15,d:"campur"};
+const COL=["#e53935","#1e88e5"];
+const L=0.85;
+let G=null,W=0,H=0,DPR=1,uid=0;
+const C=$("#cv"),X=C.getContext("2d");
+
+/* ===== MENU ===== */
+document.querySelectorAll(".seg").forEach(sg=>sg.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  sg.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  cfg[sg.dataset.k]=sg.dataset.k==="d"?b.dataset.v:+b.dataset.v;
+}));
+$("#go").onclick=start;$("#again").onclick=start;$("#rs").onclick=start;
+$("#mn").onclick=toMenu;$("#tomenu").onclick=toMenu;
+function toMenu(){G=null;uid++;["#game","#end"].forEach(s=>$(s).classList.add("hide"));$("#menu").classList.remove("hide")}
+
+/* ===== PANEL ===== */
+function mkPanel(i){
+  const p=$("#p"+i);
+  p.innerHTML=`<div class="ph"><b>PEMAIN ${i+1}</b><span class="sc">✔ 0</span></div><div class="pi"></div><div class="tb"><i></i></div><div class="q"></div><div class="fb"></div><div class="an">${[0,1,2,3].map(k=>`<button data-k="${k}"></button>`).join("")}</div>`;
+  p.querySelectorAll("button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();answer(i,+b.dataset.k)}));
+}
+function rs(){DPR=Math.min(2,window.devicePixelRatio||1);W=C.clientWidth;H=C.clientHeight;C.width=W*DPR;C.height=H*DPR;X.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",()=>{if(G)rs()});
+
+/* ===== MULAI ===== */
+function deal(){
+  let pool=Q.filter(x=>cfg.d==="campur"||x.l===(cfg.d==="mudah"?1:2));
+  if(pool.length<cfg.n*2)pool=pool.concat(shuf(Q.filter(x=>!pool.includes(x))));
+  const e=shuf(pool.filter(x=>x.l===1)),m=shuf(pool.filter(x=>x.l===2)),a=[[],[]];
+  let k=0;[...e,...m].forEach(x=>a[k++%2].push(x));
+  return a.map(l=>shuf(l).slice(0,cfg.n).map(x=>{const o=shuf([x.c,...x.w]);return{q:x.q,o,a:o.indexOf(x.c)}}));
+}
+function start(){
+  const lists=deal();
+  uid++;
+  G={id:uid,x:0,v:0,over:false,win:-1,fall:null,fx:[],shake:0,t0:performance.now(),
+     pl:lists.map(l=>({list:l,i:0,ok:0,bad:0,tm:[],lock:false,done:false,t0:0,cur:null}))};
+  $("#menu").classList.add("hide");$("#end").classList.add("hide");$("#game").classList.remove("hide");
+  mkPanel(0);mkPanel(1);rs();info();show(0);show(1);
+}
+function info(){const a=G.pl[0],b=G.pl[1];$("#ri").textContent=`P1 ${a.ok+a.bad}/${cfg.n}  •  P2 ${b.ok+b.bad}/${cfg.n}`}
+function show(i){
+  const p=G.pl[i],el=$("#p"+i),q$=el.querySelector(".q");
+  if(p.i>=cfg.n){
+    p.done=true;q$.textContent="🏁 SELESAI! Menunggu lawan...";
+    el.querySelector(".an").style.visibility="hidden";el.querySelector(".fb").textContent="";el.querySelector(".tb").style.visibility="hidden";
+    check();return;
+  }
+  const q=p.list[p.i];p.cur=q;p.lock=false;p.t0=performance.now();
+  el.querySelector(".pi").textContent=`Soal ${p.i+1}/${cfg.n}`;
+  q$.textContent=q.q;
+  const f=el.querySelector(".fb");f.textContent="";f.className="fb";
+  el.querySelectorAll("button").forEach((b,k)=>{b.textContent=q.o[k];b.className=""});
+  el.querySelector(".tb").style.visibility=cfg.t?"visible":"hidden";
+}
+function answer(i,k){
+  const g=G;if(!g||g.over)return;
+  const p=g.pl[i];if(p.lock||p.done)return;
+  p.lock=true;p.tm.push((performance.now()-p.t0)/1000);
+  const ok=k===p.cur.a,el=$("#p"+i),bs=el.querySelectorAll("button"),f=el.querySelector(".fb");
+  bs[p.cur.a].classList.add("good");
+  if(!ok&&k>=0)bs[k].classList.add("bad");
+  f.textContent=ok?"✔ BENAR! +1 dorongan":k<0?"⏰ WAKTU HABIS":"✘ SALAH";
+  f.className="fb "+(ok?"g":"b");
+  if(ok){p.ok++;boom(i)}else p.bad++;
+  el.querySelector(".sc").textContent="✔ "+p.ok;info();
+  setTimeout(()=>{if(G&&G.id===g.id&&!G.over){p.i++;show(i)}},700);
+}
+function check(){
+  const g=G;if(g.over||!(g.pl[0].done&&g.pl[1].done))return;
+  const a=g.pl[0].ok,b=g.pl[1].ok;
+  finish(a>b?0:b>a?1:-1,"Jawaban benar terbanyak",false);
+}
+function finish(w,why,ring){
+  const g=G;g.over=true;g.win=w;g.why=why;
+  if(ring){g.fall={who:1-w,dir:w===0?1:-1,fx:0,fy:0,vy:-7,rot:0};g.shake=14;boom(w,true)}
+  const id=g.id;setTimeout(()=>{if(G&&G.id===id)results()},ring?2600:1800);
+}
+
+/* ===== EFEK ===== */
+const R=()=>W*.38,GY=()=>H*.78,GAP=()=>W*.075;
+const cpos=i=>W/2+G.x*R()+(i?1:-1)*GAP();
+function boom(i,big){
+  const cx=W/2+G.x*R(),y=GY()-55*sc();
+  for(let k=0;k<(big?3:1);k++)G.fx.push({t:"s",x:cx,y:y+(Math.random()-.5)*20,r:6,life:1,c:i?"#7cc4ff":"#ff8a80"});
+  for(let k=0;k<8;k++)G.fx.push({t:"d",x:cx,y:GY(),vx:(Math.random()-.5)*5,vy:-Math.random()*3,life:1,r:3+Math.random()*4});
+  if(!big)G.fx.push({t:"x",x:cpos(i),y:GY()-120*sc(),vy:-1,life:1,s:"+1",c:i?"#1565c0":"#c62828"});
+  G.shake=Math.max(G.shake,big?14:7);
+}
+const sc=()=>Math.min(W/430,H/260);
+
+/* ===== UPDATE ===== */
+let last=0;
+function update(dt,now){
+  const g=G,diff=g.pl[0].ok-g.pl[1].ok;
+  let target=diff*.15;
+  if(g.over&&g.win>=0&&g.fall)target=(g.win===0?1:-1)*L;
+  g.v+=(target-g.x)*.02*dt;g.v*=Math.pow(.82,dt);g.x+=g.v*dt;
+  if(!g.over&&Math.abs(g.x)>=L)finish(g.x>0?0:1,"Terdorong keluar arena!",true);
+  if(!g.over&&Math.abs(g.v)>.003&&Math.random()<.5){
+    const lo=diff>0?1:0;g.fx.push({t:"d",x:cpos(lo),y:GY(),vx:(Math.random()-.5)*2,vy:-Math.random()*1.4,life:1,r:3+Math.random()*4});
+  }
+  if(g.fall){const f=g.fall;f.fx+=f.dir*2.6*dt;f.vy+=.45*dt;f.fy+=f.vy*dt;f.rot+=.07*dt}
+  g.shake*=Math.pow(.88,dt);
+  g.fx.forEach(p=>{
+    p.life-=(p.t==="x"?.012:.03)*dt;
+    if(p.t==="d"){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=.1*dt}
+    else if(p.t==="s")p.r+=2.2*dt;
+    else p.y+=p.vy*dt;
+  });
+  g.fx=g.fx.filter(p=>p.life>0);
+  if(!g.over&&cfg.t)g.pl.forEach((p,i)=>{
+    if(p.lock||p.done)return;
+    const el=(now-p.t0)/1000,bar=$("#p"+i+" .tb i");
+    bar.style.width=Math.max(0,100-el/cfg.t*100)+"%";
+    bar.style.background=el/cfg.t>.7?"#e53935":el/cfg.t>.45?"#ffb300":"#4caf50";
+    if(el>cfg.t)answer(i,-1);
+  });
+  if(!g.over||!g.tmEnd){const s=((g.over?g.tmEnd||now:now)-g.t0)/1000|0;$("#tm").textContent=(s/60|0)+":"+String(s%60).padStart(2,"0");if(g.over)g.tmEnd=now}
+}
+
+/* ===== GAMBAR ===== */
+const el=(x,y,rx,ry)=>{X.beginPath();X.ellipse(x,y,rx,ry,0,0,7);X.fill()};
+function sumo(px,py,s,f,col,o){
+  X.fillStyle="rgba(0,0,0,.25)";X.beginPath();X.ellipse(px,py+2,36*s,7*s,0,0,7);X.fill();
+  X.save();X.translate(px,py+o.dy);X.scale(f*s,s);X.rotate(o.lean);
+  const SK="#ffcb9a",SD="#eea673",m=o.mode,t=o.t;
+  X.lineCap="round";
+  // lengan belakang
+  const E=m==="push"?[46+o.pu*8,-64+Math.sin(t*14)*3]:m==="pushed"?[28+Math.sin(t*12)*6,-92]:m==="win"?[36,-112]:m==="fall"?[30+Math.sin(t*15)*12,-96+Math.cos(t*15)*12]:[34,-54];
+  X.strokeStyle=SD;X.lineWidth=16;X.beginPath();X.moveTo(6,-66);X.lineTo(m==="win"?-8:E[0]-8,m==="win"?-116:E[1]+8);X.stroke();
+  // kaki
+  X.fillStyle=SD;el(-15,-14,13,15);X.fillStyle=SK;el(16,-14,13,15);
+  // badan
+  X.fillStyle=SK;el(0,-52,38,40);
+  X.fillStyle="rgba(255,255,255,.25)";el(-8,-60,16,18);
+  // mawashi
+  X.fillStyle=col;X.beginPath();X.ellipse(0,-27,38,11,0,0,7);X.fill();
+  X.fillStyle="#ffd54f";X.fillRect(-38,-29,76,4);el(-34,-26,7,7);
+  // lengan depan
+  X.strokeStyle=SK;X.lineWidth=17;X.beginPath();X.moveTo(20,-68);X.lineTo(E[0],E[1]);X.stroke();
+  // kepala
+  X.fillStyle=SK;el(8,-100,22,21);
+  X.fillStyle="#2b1d1a";X.beginPath();X.arc(8,-102,22.5,Math.PI*1.02,Math.PI*1.98);X.closePath();X.fill();
+  el(-3,-126,10,7);el(-6,-132,5,4);
+  X.fillStyle="rgba(255,120,140,.55)";el(8,-92,5,3.5);el(30,-92,5,3.5);
+  // mata
+  const dz=m==="fall";
+  if(dz){X.strokeStyle="#222";X.lineWidth=2.5;[[13,-104],[28,-104]].forEach(([a,b])=>{X.beginPath();X.moveTo(a-4,b-4);X.lineTo(a+4,b+4);X.moveTo(a+4,b-4);X.lineTo(a-4,b+4);X.stroke()})}
+  else{
+    const r=m==="pushed"?6.5:5.5;
+    X.fillStyle="#fff";el(13,-104,r,r);el(28,-104,r,r);
+    X.fillStyle="#222";el(15,-104,2.8,3);el(30,-104,2.8,3);
+    X.strokeStyle="#2b1d1a";X.lineWidth=2.5;X.beginPath();
+    if(m==="push"){X.moveTo(8,-114);X.lineTo(18,-110);X.moveTo(34,-114);X.lineTo(24,-110)}
+    else if(m==="pushed"||m==="lose"){X.moveTo(8,-110);X.lineTo(18,-113);X.moveTo(34,-110);X.lineTo(24,-113)}
+    X.stroke();
+    if(m==="lose"){X.fillStyle="#4fc3f7";el(11,-96,2,4)}
+  }
+  // mulut
+  X.strokeStyle="#7a2b2b";X.lineWidth=2.5;X.fillStyle="#7a2b2b";
+  if(m==="push"||m==="fall"){X.fillStyle="#7a2b2b";el(21,-90,5,m==="fall"?5:3.5)}
+  else if(m==="pushed"){X.fillStyle="#7a2b2b";el(21,-89,4,6)}
+  else if(m==="lose"){X.beginPath();X.arc(21,-84,6,Math.PI*1.15,Math.PI*1.85);X.stroke()}
+  else{X.beginPath();X.arc(21,-92,6,Math.PI*.15,Math.PI*.85);X.stroke()}
+  X.restore();
+}
+function mode(i){
+  const g=G;
+  if(g.fall&&g.fall.who===i)return"fall";
+  if(g.over){if(g.win===i)return"win";if(g.win>=0)return"lose";return"idle"}
+  const d=(g.pl[0].ok-g.pl[1].ok)*(i?-1:1);
+  return d>0?"push":d<0?"pushed":"idle";
+}
+function draw(now){
+  const t=now/1000;
+  X.clearRect(0,0,W,H);
+  // latar
+  let gr=X.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#7fd0ff");gr.addColorStop(.62,"#ffe9b8");gr.addColorStop(.62,"#8d5a3b");gr.addColorStop(1,"#5e3a24");
+  X.fillStyle=gr;X.fillRect(0,0,W,H);
+  X.fillStyle="#fff";[[.2,.28,22],[.62,.2,28],[.85,.34,18]].forEach(([a,b,r])=>{const cx=((a*W+t*6)%(W+80))-40;el(cx,b*H,r*1.6,r*.7);el(cx+r,b*H-r*.3,r,r*.7)});
+  ["#e53935","#1e88e5"].forEach((c,k)=>{const lx=W*(k?.92:.08),sw=Math.sin(t*2+k)*3;X.strokeStyle="#333";X.lineWidth=2;X.beginPath();X.moveTo(lx,0);X.lineTo(lx+sw,H*.12);X.stroke();X.fillStyle=c;el(lx+sw,H*.12+14,12,15)});
+  const cx=W/2,gy=GY(),r=R(),sh=G.shake;
+  X.save();if(sh>.3)X.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
+  // dohyo
+  const rx=r*1.08,ry=H*.1,sd=H*.09;
+  X.fillStyle="#6b3d1f";el(cx,gy+sd,rx,ry);X.fillRect(cx-rx,gy,rx*2,sd);
+  X.fillStyle="#a8662f";X.beginPath();X.ellipse(cx,gy+sd,rx,ry,0,0,Math.PI);X.fill();X.fillRect(cx-rx,gy,rx*2,sd*.98);
+  X.fillStyle="#a8662f";X.beginPath();X.ellipse(cx,gy+sd,rx,ry,0,0,Math.PI);X.fill();
+  X.fillStyle="#e9cf93";el(cx,gy,rx,ry);
+  X.strokeStyle="#fff";X.lineWidth=4;X.beginPath();X.ellipse(cx,gy,r,ry*.92,0,0,7);X.stroke();
+  X.strokeStyle="#c9a45c";X.lineWidth=2;X.beginPath();X.moveTo(cx-18,gy-3);X.lineTo(cx-18,gy+3);X.moveTo(cx+18,gy-3);X.lineTo(cx+18,gy+3);X.stroke();
+  // karakter
+  const s=sc();
+  [0,1].forEach(i=>{
+    const m=mode(i),adv=(G.pl[0].ok-G.pl[1].ok)*(i?-1:1),e=clamp(Math.abs(G.x)/L,0,1);
+    let lean=0,dy=Math.sin(t*4+i)*2,pu=Math.min(3,Math.abs(adv)/2);
+    if(m==="push"){lean=.12+Math.abs(G.v)*2.5;dy=Math.sin(t*10)*3}
+    else if(m==="pushed"){lean=-(.12+.22*e*e)+Math.sin(t*18)*.1*e*e;dy=Math.sin(t*9)*2}
+    else if(m==="win")dy=-Math.abs(Math.sin(t*6))*16;
+    else if(m==="lose")lean=.2;
+    let px=cpos(i),py=gy;
+    if(m==="fall"){const f=G.fall;px+=f.fx;py+=f.fy;lean=-f.rot;dy=0}
+    const sx=m==="fall"?0:1;
+    sumo(px,py,s,i?-1:1,COL[i],{mode:m,lean:lean,dy:dy,t:t,pu:pu});
+  });
+  // efek
+  G.fx.forEach(p=>{
+    X.globalAlpha=clamp(p.life,0,1);
+    if(p.t==="d"){X.fillStyle="#e8d2a6";el(p.x,p.y,p.r,p.r*.7)}
+    else if(p.t==="s"){X.fillStyle=p.c;X.strokeStyle="#fff";X.lineWidth=2;X.beginPath();for(let k=0;k<16;k++){const a=k*Math.PI/8,rr=k%2?p.r*.45:p.r;X.lineTo(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr)}X.closePath();X.fill();X.stroke()}
+    else{X.font="bold 22px Trebuchet MS";X.textAlign="center";X.lineWidth=4;X.strokeStyle="#fff";X.strokeText(p.s,p.x,p.y);X.fillStyle=p.c;X.fillText(p.s,p.x,p.y)}
+    X.globalAlpha=1;
+  });
+  X.restore();
+  // meter kekuatan
+  const bw=W*.62,bx=(W-bw)/2,by=10;
+  X.fillStyle="rgba(0,0,0,.35)";X.beginPath();X.roundRect(bx,by,bw,12,6);X.fill();
+  const mx=bx+bw*(.5+clamp(G.x/(2*L),-.5,.5));
+  X.fillStyle=COL[0];X.beginPath();X.roundRect(bx,by,Math.max(0,mx-bx),12,6);X.fill();
+  X.fillStyle=COL[1];X.beginPath();X.roundRect(mx,by,Math.max(0,bx+bw-mx),12,6);X.fill();
+  X.fillStyle="#fff";el(mx,by+6,8,8);X.strokeStyle="#333";X.lineWidth=2;X.beginPath();X.arc(mx,by+6,8,0,7);X.stroke();
+  X.font="bold 13px Trebuchet MS";X.textAlign="center";X.lineWidth=3;X.strokeStyle="#fff";
+  [[bx-20,0],[bx+bw+20,1]].forEach(([x,i])=>{const tx="⚡"+G.pl[i].ok;X.strokeText(tx,x,by+11);X.fillStyle=COL[i];X.fillText(tx,x,by+11)});
+  // banner
+  if(G.over){
+    const txt=G.win<0?"SERI!":"PEMAIN "+(G.win+1)+" MENANG!";
+    X.font="bold "+Math.min(34,W*.1)+"px Trebuchet MS";X.textAlign="center";X.lineWidth=6;X.strokeStyle="#fff";
+    X.strokeText(txt,W/2,H*.4);X.fillStyle=G.win<0?"#6a1b9a":COL[G.win];X.fillText(txt,W/2,H*.4);
+  }
+}
+
+/* ===== HASIL ===== */
+function results(){
+  const g=G,a=g.pl[0],b=g.pl[1];
+  const st=p=>({ok:p.ok,bad:p.bad,acc:p.ok+p.bad?Math.round(p.ok/(p.ok+p.bad)*100)+"%":"-",avg:p.tm.length?(p.tm.reduce((x,y)=>x+y,0)/p.tm.length).toFixed(1)+" dtk":"-"});
+  const A=st(a),B=st(b);
+  $("#et").textContent=g.win<0?"🤝 SERI!":"🏆 PEMAIN "+(g.win+1)+" MENANG!";
+  $("#et").style.color=g.win<0?"#6a1b9a":COL[g.win];
+  $("#er").textContent=g.win<0?"Jumlah jawaban benar sama":g.why;
+  $("#es").innerHTML=`<tr><th></th><th>PEMAIN 1</th><th>PEMAIN 2</th></tr>
+  <tr><td>Jawaban benar</td><td>${A.ok}</td><td>${B.ok}</td></tr>
+  <tr><td>Jawaban salah</td><td>${A.bad}</td><td>${B.bad}</td></tr>
+  <tr><td>Akurasi</td><td>${A.acc}</td><td>${B.acc}</td></tr>
+  <tr><td>Waktu rata-rata</td><td>${A.avg}</td><td>${B.avg}</td></tr>`;
+  $("#end").classList.remove("hide");
+}
+
+/* ===== LOOP ===== */
+function loop(ts){
+  const dt=Math.min(3,(ts-last)/16.67||1);last=ts;
+  if(G&&W>0){update(dt,performance.now());draw(ts)}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="sumo-pintar" defer></script></body>
+</html>
