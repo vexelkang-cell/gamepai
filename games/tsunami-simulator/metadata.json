@@ -1,0 +1,6 @@
+{
+  "name": "TSUNAMI SIMULATOR 2D",
+  "description": "Simulasi bencana tsunami 2D interaktif dengan fisika air pesisir, kerusakan bangunan bertahap, dan editor lingkungan sentuh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
