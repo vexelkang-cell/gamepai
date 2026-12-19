@@ -596,7 +596,7 @@
     "description": "Game seru untuk dimainkan langsung di browser.",
     "image": "games/vexel-light-lab/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/vexel-light-lab/index.html"
+    "url": "games/vexel-light-lab/build/index.html"
   },
   {
     "name": "Vexel Pinball",
