@@ -1,0 +1,57 @@
+name: Build VEXEL LIGHT LAB
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/vexel-light-lab/src/**'
+      - 'games/vexel-light-lab/package.json'
+      - 'games/vexel-light-lab/vite.config.ts'
+      - 'games/vexel-light-lab/vite-entry.html'
+      - '.github/workflows/build-vexel-light-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-vexel-light-lab
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/vexel-light-lab/package.json
+
+      - name: Install dependencies
+        working-directory: games/vexel-light-lab
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/vexel-light-lab
+        run: |
+          npm run build
+          cp build/vite-entry.html build/index.html
+          test -s build/index.html
+          grep -q '/games/vexel-light-lab/build/assets/' build/index.html
+
+      - name: Publish static build files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f games/vexel-light-lab/build
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build VEXEL LIGHT LAB for Cloudflare Pages [skip ci]"
+            git push
+          fi
