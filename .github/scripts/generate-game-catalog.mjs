@@ -79,7 +79,7 @@ if (fs.existsSync(gamesRoot)) {
       description: meta.description || "Game seru untuk dimainkan langsung di browser.",
       image: thumbnail,
       emoji: meta.emoji || categoryEmoji[category] || "🎮",
-      url: `games/${entry.name}/index.html`
+      url: fs.existsSync(path.join(folder, "build", "index.html")) ? `games/${entry.name}/build/index.html` : `games/${entry.name}/index.html`
     });
   }
 }
