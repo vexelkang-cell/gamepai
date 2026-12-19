@@ -136,6 +136,19 @@
     "url": "games/gosok-gosok-berhadiah/index.html"
   },
   {
+    "name": "Gravitasi di Planet",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/gravitasi-di-planet/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/gravitasi-di-planet/index.html"
+  },
+  {
     "name": "Hutan Serigala",
     "category": "Game Score",
     "categories": [
