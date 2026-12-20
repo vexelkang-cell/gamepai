@@ -361,6 +361,18 @@
     "url": "games/piano-online/index.html"
   },
   {
+    "name": "Pong Pong",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga",
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/pong-pong/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/pong-pong/index.html"
+  },
+  {
     "name": "Pop It",
     "category": "Lainnya",
     "categories": [
