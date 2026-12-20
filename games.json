@@ -443,17 +443,6 @@
     "url": "games/simulasi-gerhana/index.html"
   },
   {
-    "name": "Simulasi Mobil",
-    "category": "Simulasi",
-    "categories": [
-      "Simulasi"
-    ],
-    "description": "Simulasi Mobil",
-    "image": "games/simulasi-mobil/__vexel/cover.webp",
-    "emoji": "🎮",
-    "url": "games/simulasi-mobil/index.html"
-  },
-  {
     "name": "Sudoku",
     "category": "Lainnya",
     "categories": [
