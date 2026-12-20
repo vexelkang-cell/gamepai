@@ -1,0 +1,6 @@
+{
+  "name": "VEXEL DRIVE SCHOOL 3D",
+  "description": "Learn to drive. Drive with confidence. Realistic 3D first-person driving learning simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
