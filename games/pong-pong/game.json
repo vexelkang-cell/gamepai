@@ -1,0 +1,11 @@
+{
+  "name": "Pong Pong",
+  "category": "Olahraga",
+  "categories": [
+    "Olahraga",
+    "Simulasi"
+  ],
+  "description": "",
+  "image": "games/pong-pong/__vexel/cover.webp",
+  "emoji": "🎮"
+}
