@@ -1,0 +1,59 @@
+name: Build Simulasi Berkendara
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/simulasi-berkendara/src/**'
+      - 'games/simulasi-berkendara/index.html'
+      - 'games/simulasi-berkendara/package.json'
+      - 'games/simulasi-berkendara/vite.config.ts'
+      - '.github/workflows/build-simulasi-berkendara.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-simulasi-berkendara
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/simulasi-berkendara/package.json
+
+      - name: Install dependencies
+        working-directory: games/simulasi-berkendara
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/simulasi-berkendara
+        run: |
+          npm run build
+          test -s dist/index.html
+          grep -q './assets/' dist/index.html
+          test -d dist/assets
+
+      - name: Publish static build files
+        run: |
+          cp -a games/simulasi-berkendara/dist/. games/simulasi-berkendara/
+          rm -rf games/simulasi-berkendara/dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f games/simulasi-berkendara/index.html games/simulasi-berkendara/assets
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build Simulasi Berkendara for Cloudflare Pages"
+            git push
+          fi
