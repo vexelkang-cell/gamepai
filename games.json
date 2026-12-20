@@ -420,6 +420,17 @@
     "url": "games/water-simulator/index.html"
   },
   {
+    "name": "Simulasi berkendara",
+    "category": "Simulasi",
+    "categories": [
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/simulasi-berkendara/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/simulasi-berkendara/index.html"
+  },
+  {
     "name": "Simulasi Gerhana",
     "category": "Edukasi",
     "categories": [
