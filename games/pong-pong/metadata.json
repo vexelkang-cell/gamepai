@@ -1,0 +1,6 @@
+{
+  "name": "VEXEL PINGPONG",
+  "description": "Advanced swipe-control pseudo-3D table tennis simulator. MASTER THE SPIN. CONTROL THE GAME.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
