@@ -1,0 +1,57 @@
+name: Build VEXEL Ping Pong
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/pong-pong/src/**'
+      - 'games/pong-pong/index.html'
+      - 'games/pong-pong/vite-entry.html'
+      - 'games/pong-pong/package.json'
+      - 'games/pong-pong/vite.config.ts'
+      - '.github/workflows/build-pong-pong.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pong-pong
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/pong-pong/package.json
+
+      - name: Install dependencies
+        working-directory: games/pong-pong
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/pong-pong
+        run: |
+          npm run build
+          test -s build/index.html
+          grep -q '/games/pong-pong/build/assets/' build/index.html
+
+      - name: Publish static build files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f games/pong-pong/build
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build VEXEL Ping Pong for Cloudflare Pages [skip ci]"
+            git push
+          fi
