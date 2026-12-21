@@ -634,6 +634,17 @@
     "url": "games/vexel-light-lab/build/index.html"
   },
   {
+    "name": "Vexel Piano",
+    "category": "Lainnya",
+    "categories": [
+      "Lainnya"
+    ],
+    "description": "Main vexel piano 2.0",
+    "image": "games/vexel-piano/__vexel/cover.jpg",
+    "emoji": "🎮",
+    "url": "games/vexel-piano/index.html"
+  },
+  {
     "name": "Vexel Pinball",
     "category": "Game Score",
     "categories": [
