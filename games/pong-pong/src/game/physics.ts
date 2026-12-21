@@ -68,7 +68,7 @@ export function buildCameraConfig(viewportW: number, viewportH: number): CameraC
   const camY = isPortrait ? 1.6 : 1.32;
   const camZ = isPortrait ? -0.3 : -1.68;
   const pitchRad = isPortrait ? 1.25 : 0.46;
-  const verticalScale = isPortrait ? 1.5 : 1;
+  const verticalScale = isPortrait ? 1.1 : 1;
 
   const baseSpan = isPortrait
     ? viewportW * 0.92
