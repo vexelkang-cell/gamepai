@@ -1066,11 +1066,23 @@ export class VexelPingPongEngine {
     const world = screenToWorldPlane(screenX, screenY, worldPlaneZ, this.cam);
     this.playerPaddle.targetX = Math.max(-MAX_PADDLE_X, Math.min(MAX_PADDLE_X, world.x * 1.1));
 
-    // Map vertical finger position directly to racket height. Do not auto-follow the ball.
-    this.playerPaddle.targetY = Math.max(
-      MIN_PADDLE_Y,
-      Math.min(0.46, world.y * 0.5 + 0.18)
-    );
+    // Keep the racket at a playable height for incoming balls on mobile.
+    // This vertical assist does not change its forward/back position (Z), which remains finger-controlled.
+    if (
+      this.phase === 'in_play' &&
+      this.ball.active &&
+      this.ball.lastHitter === 'ai' &&
+      this.ball.z <= NET_Z + 0.15
+    ) {
+      const ballSafeY = Math.max(MIN_PADDLE_Y + 0.04, Math.min(MAX_PADDLE_Y - 0.1, this.ball.y));
+      const rawY = Math.max(MIN_PADDLE_Y, Math.min(MAX_PADDLE_Y, world.y * 0.45 + 0.16));
+      this.playerPaddle.targetY = ballSafeY * 0.72 + rawY * 0.28;
+    } else {
+      this.playerPaddle.targetY = Math.max(
+        MIN_PADDLE_Y,
+        Math.min(0.46, world.y * 0.5 + 0.18)
+      );
+    }
   }
 
   private getLocalPoint(e: PointerEvent): { x: number; y: number } {
