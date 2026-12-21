@@ -161,6 +161,8 @@ export interface CameraConfig {
   fovScale: number;
   centerX: number;
   centerY: number;
+  /** Portrait-only vertical framing multiplier; inverse-mapped for touch input. */
+  verticalScale: number;
   pitchSin: number;
   pitchCos: number;
   viewportW: number;
