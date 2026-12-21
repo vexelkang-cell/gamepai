@@ -59,7 +59,7 @@ export function createInitialBall(): BallState {
  */
 export function buildCameraConfig(viewportW: number, viewportH: number): CameraConfig {
   const aspect = viewportW / Math.max(1, viewportH);
-  const isPortrait = aspect < 0.85;
+  const isPortrait = aspect < 1.05;
 
   // Dramatic behind-player stadium view: larger near baseline on portrait mobile
   // while leaving clean side swipe margins and space for top HUD.
