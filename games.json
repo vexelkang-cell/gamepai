@@ -382,7 +382,7 @@
     "description": "Game seru untuk dimainkan langsung di browser.",
     "image": "games/pong-pong/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/pong-pong/index.html"
+    "url": "games/pong-pong/build/index.html"
   },
   {
     "name": "Pop It",
