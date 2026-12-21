@@ -541,41 +541,50 @@ export class VexelPingPongEngine {
           this.ball.z <= NET_Z - 0.08 &&
           this.ball.z >= PLAYER_BASE_Z - 0.48
         ) {
+          const canReturnServe = !this.ball.isServe || this.ball.bouncesPlayerSide >= 1;
           const activelySwiping = this.swipeSamples.length >= 2 && this.isRecentSwipe(220);
 
-          if (prevZ >= PLAYER_BASE_Z - 0.52) {
+          if (canReturnServe && prevZ >= PLAYER_BASE_Z - 0.52) {
             const dx = Math.abs(this.ball.x - this.playerPaddle.x);
             const dy = Math.abs(this.ball.y - this.playerPaddle.y);
             const nearNet = this.ball.z >= 0.42;
 
-            // Contact must be physically close to the racket in 3D.
-            // Screen-space proximity alone caused false hits and made the racket snap forward.
-            const depthDistance = Math.abs(this.ball.z - this.playerPaddle.z);
-            const maxDepth = activelySwiping ? 0.24 : 0.18;
-            const inDepthWindow = depthDistance <= maxDepth;
-
-            const hitRadiusX = activelySwiping ? 0.27 : 0.19;
-            const hitRadiusY = activelySwiping ? 0.32 : 0.24;
-            const worldHit = inDepthWindow && dx <= hitRadiusX && dy <= hitRadiusY;
-            const playerAttemptedContact =
-              (this.playerPaddle.pointerActive || activelySwiping) && worldHit;
-
-            // Table-tennis rule: the incoming ball must bounce once on the player's half before contact.
-            if (playerAttemptedContact && this.ball.bouncesPlayerSide < 1) {
-              this.awardRallyPoint('ai', 'Memukul sebelum bola memantul');
-              return;
+            // True screen-space alignment check so touching/swiping directly on a short/net ball ALWAYS works!
+            let screenHit = false;
+            if (this.lastPointerScreen) {
+              const ballProj = project3D(this.ball.x, this.ball.y, this.ball.z, this.cam);
+              if (ballProj.visible) {
+                const screenDist = Math.hypot(
+                  this.lastPointerScreen.x - ballProj.x,
+                  this.lastPointerScreen.y - ballProj.y
+                );
+                const maxScreenDist = activelySwiping ? 82 : 54;
+                if (screenDist <= maxScreenDist && (this.playerPaddle.pointerActive || activelySwiping)) {
+                  screenHit = true;
+                }
+              }
             }
 
-            const canReturnBall = this.ball.bouncesPlayerSide >= 1;
+            // World-space check near paddle depth (or deeper if ball already bounced short near net & player is close laterally!)
+            const inDepthWindow =
+              (this.ball.z <= this.playerPaddle.z + 0.34 && this.ball.z >= this.playerPaddle.z - 0.24) ||
+              (nearNet && this.ball.bouncesPlayerSide >= 1 && (this.playerPaddle.z >= 0.22 || screenHit));
+
+            // Generous yet fair touch tolerance (requires moving/swiping near the ball X!)
+            const hitRadiusX = activelySwiping ? 0.31 : 0.22;
+            const hitRadiusY = activelySwiping ? 0.38 : 0.28;
+            const worldHit = inDepthWindow && dx <= hitRadiusX && dy <= hitRadiusY;
+
+            // If player actively swiped across the short ball's lane near the net after bounce, catch it smoothly!
             const netShortRescue =
               nearNet &&
-              canReturnBall &&
+              this.ball.bouncesPlayerSide >= 1 &&
               activelySwiping &&
               dx <= 0.34 &&
               this.ball.y >= 0.01 &&
               this.ball.y <= 0.62;
 
-            if (canReturnBall && (worldHit || netShortRescue)) {
+            if (worldHit || screenHit || netShortRescue) {
               this.executePlayerReturnHit();
             }
           }
@@ -599,8 +608,17 @@ export class VexelPingPongEngine {
       false
     );
 
-    // Keep the racket at the player's actual touch-controlled position.
-    // Do not teleport it to the ball after a successful hit.
+    // Snap racket rubber face right to the ball contact point so visually the ball touches the bat!
+    const contactX = this.ball.x;
+    const contactY = Math.max(0.08, this.ball.y);
+    const contactZ = Math.min(NET_Z - 0.14, this.ball.z - 0.028);
+    this.playerPaddle.x = contactX;
+    this.playerPaddle.y = contactY;
+    this.playerPaddle.targetX = contactX;
+    this.playerPaddle.targetY = contactY;
+    this.playerPaddle.z = Math.max(PLAYER_BASE_Z - 0.22, contactZ);
+    this.playerTargetZ = this.playerPaddle.z;
+
     this.ball.vx = launch.vx;
     this.ball.vy = launch.vy;
     this.ball.vz = launch.vz;
