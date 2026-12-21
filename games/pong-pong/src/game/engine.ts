@@ -541,15 +541,14 @@ export class VexelPingPongEngine {
           this.ball.z <= NET_Z - 0.08 &&
           this.ball.z >= PLAYER_BASE_Z - 0.48
         ) {
-          const canReturnServe = !this.ball.isServe || this.ball.bouncesPlayerSide >= 1;
           const activelySwiping = this.swipeSamples.length >= 2 && this.isRecentSwipe(220);
 
-          if (canReturnServe && prevZ >= PLAYER_BASE_Z - 0.52) {
+          if (prevZ >= PLAYER_BASE_Z - 0.52) {
             const dx = Math.abs(this.ball.x - this.playerPaddle.x);
             const dy = Math.abs(this.ball.y - this.playerPaddle.y);
             const nearNet = this.ball.z >= 0.42;
 
-            // True screen-space alignment check so touching/swiping directly on a short/net ball ALWAYS works!
+            // Detect an actual attempted contact in screen space while the player is touching/swiping.
             let screenHit = false;
             if (this.lastPointerScreen) {
               const ballProj = project3D(this.ball.x, this.ball.y, this.ball.z, this.cam);
@@ -570,21 +569,28 @@ export class VexelPingPongEngine {
               (this.ball.z <= this.playerPaddle.z + 0.34 && this.ball.z >= this.playerPaddle.z - 0.24) ||
               (nearNet && this.ball.bouncesPlayerSide >= 1 && (this.playerPaddle.z >= 0.22 || screenHit));
 
-            // Generous yet fair touch tolerance (requires moving/swiping near the ball X!)
             const hitRadiusX = activelySwiping ? 0.31 : 0.22;
             const hitRadiusY = activelySwiping ? 0.38 : 0.28;
             const worldHit = inDepthWindow && dx <= hitRadiusX && dy <= hitRadiusY;
+            const playerAttemptedContact =
+              (this.playerPaddle.pointerActive || activelySwiping) && (worldHit || screenHit);
 
-            // If player actively swiped across the short ball's lane near the net after bounce, catch it smoothly!
+            // Table-tennis rule: the incoming ball must bounce once on the player's half before contact.
+            if (playerAttemptedContact && this.ball.bouncesPlayerSide < 1) {
+              this.awardRallyPoint('ai', 'Memukul sebelum bola memantul');
+              return;
+            }
+
+            const canReturnBall = this.ball.bouncesPlayerSide >= 1;
             const netShortRescue =
               nearNet &&
-              this.ball.bouncesPlayerSide >= 1 &&
+              canReturnBall &&
               activelySwiping &&
               dx <= 0.34 &&
               this.ball.y >= 0.01 &&
               this.ball.y <= 0.62;
 
-            if (worldHit || screenHit || netShortRescue) {
+            if (canReturnBall && (worldHit || screenHit || netShortRescue)) {
               this.executePlayerReturnHit();
             }
           }
