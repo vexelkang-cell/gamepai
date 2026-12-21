@@ -41,6 +41,8 @@ jobs:
         working-directory: games/pong-pong
         run: |
           npm run build
+          # Vite should emit index.html; keep a safe fallback for named HTML inputs.
+          if [ ! -s build/index.html ] && [ -s build/vite-entry.html ]; then mv build/vite-entry.html build/index.html; fi
           test -s build/index.html
           grep -q '/games/pong-pong/build/assets/' build/index.html
 
