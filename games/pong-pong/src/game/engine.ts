@@ -548,32 +548,17 @@ export class VexelPingPongEngine {
             const dy = Math.abs(this.ball.y - this.playerPaddle.y);
             const nearNet = this.ball.z >= 0.42;
 
-            // Detect an actual attempted contact in screen space while the player is touching/swiping.
-            let screenHit = false;
-            if (this.lastPointerScreen) {
-              const ballProj = project3D(this.ball.x, this.ball.y, this.ball.z, this.cam);
-              if (ballProj.visible) {
-                const screenDist = Math.hypot(
-                  this.lastPointerScreen.x - ballProj.x,
-                  this.lastPointerScreen.y - ballProj.y
-                );
-                const maxScreenDist = activelySwiping ? 82 : 54;
-                if (screenDist <= maxScreenDist && (this.playerPaddle.pointerActive || activelySwiping)) {
-                  screenHit = true;
-                }
-              }
-            }
+            // Contact must be physically close to the racket in 3D.
+            // Screen-space proximity alone caused false hits and made the racket snap forward.
+            const depthDistance = Math.abs(this.ball.z - this.playerPaddle.z);
+            const maxDepth = activelySwiping ? 0.24 : 0.18;
+            const inDepthWindow = depthDistance <= maxDepth;
 
-            // World-space check near paddle depth (or deeper if ball already bounced short near net & player is close laterally!)
-            const inDepthWindow =
-              (this.ball.z <= this.playerPaddle.z + 0.34 && this.ball.z >= this.playerPaddle.z - 0.24) ||
-              (nearNet && this.ball.bouncesPlayerSide >= 1 && (this.playerPaddle.z >= 0.22 || screenHit));
-
-            const hitRadiusX = activelySwiping ? 0.31 : 0.22;
-            const hitRadiusY = activelySwiping ? 0.38 : 0.28;
+            const hitRadiusX = activelySwiping ? 0.27 : 0.19;
+            const hitRadiusY = activelySwiping ? 0.32 : 0.24;
             const worldHit = inDepthWindow && dx <= hitRadiusX && dy <= hitRadiusY;
             const playerAttemptedContact =
-              (this.playerPaddle.pointerActive || activelySwiping) && (worldHit || screenHit);
+              (this.playerPaddle.pointerActive || activelySwiping) && worldHit;
 
             // Table-tennis rule: the incoming ball must bounce once on the player's half before contact.
             if (playerAttemptedContact && this.ball.bouncesPlayerSide < 1) {
@@ -614,17 +599,8 @@ export class VexelPingPongEngine {
       false
     );
 
-    // Snap racket rubber face right to the ball contact point so visually the ball touches the bat!
-    const contactX = this.ball.x;
-    const contactY = Math.max(0.08, this.ball.y);
-    const contactZ = Math.min(NET_Z - 0.14, this.ball.z - 0.028);
-    this.playerPaddle.x = contactX;
-    this.playerPaddle.y = contactY;
-    this.playerPaddle.targetX = contactX;
-    this.playerPaddle.targetY = contactY;
-    this.playerPaddle.z = Math.max(PLAYER_BASE_Z - 0.22, contactZ);
-    this.playerTargetZ = this.playerPaddle.z;
-
+    // Keep the racket at the player's actual touch-controlled position.
+    // Do not teleport it to the ball after a successful hit.
     this.ball.vx = launch.vx;
     this.ball.vy = launch.vy;
     this.ball.vz = launch.vz;
