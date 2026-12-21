@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // The game is served from a nested /games/pong-pong/ path, not the domain root.
+    // Relative asset URLs prevent the built app from requesting /assets/* at the wrong path.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
