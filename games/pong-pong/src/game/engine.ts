@@ -541,50 +541,15 @@ export class VexelPingPongEngine {
           this.ball.z <= NET_Z - 0.08 &&
           this.ball.z >= PLAYER_BASE_Z - 0.48
         ) {
-          const canReturnServe = !this.ball.isServe || this.ball.bouncesPlayerSide >= 1;
-          const activelySwiping = this.swipeSamples.length >= 2 && this.isRecentSwipe(220);
-
-          if (canReturnServe && prevZ >= PLAYER_BASE_Z - 0.52) {
+          // A legal return is only possible after the ball has bounced on the player's half.
+          // Keep contact local to the actual racket position; no screen-space rescue is allowed.
+          if (this.ball.bouncesPlayerSide >= 1 && prevZ >= PLAYER_BASE_Z - 0.52) {
             const dx = Math.abs(this.ball.x - this.playerPaddle.x);
             const dy = Math.abs(this.ball.y - this.playerPaddle.y);
-            const nearNet = this.ball.z >= 0.42;
+            const dz = Math.abs(this.ball.z - this.playerPaddle.z);
+            const worldHit = dz <= 0.2 && dx <= 0.2 && dy <= 0.24;
 
-            // True screen-space alignment check so touching/swiping directly on a short/net ball ALWAYS works!
-            let screenHit = false;
-            if (this.lastPointerScreen) {
-              const ballProj = project3D(this.ball.x, this.ball.y, this.ball.z, this.cam);
-              if (ballProj.visible) {
-                const screenDist = Math.hypot(
-                  this.lastPointerScreen.x - ballProj.x,
-                  this.lastPointerScreen.y - ballProj.y
-                );
-                const maxScreenDist = activelySwiping ? 82 : 54;
-                if (screenDist <= maxScreenDist && (this.playerPaddle.pointerActive || activelySwiping)) {
-                  screenHit = true;
-                }
-              }
-            }
-
-            // World-space check near paddle depth (or deeper if ball already bounced short near net & player is close laterally!)
-            const inDepthWindow =
-              (this.ball.z <= this.playerPaddle.z + 0.34 && this.ball.z >= this.playerPaddle.z - 0.24) ||
-              (nearNet && this.ball.bouncesPlayerSide >= 1 && (this.playerPaddle.z >= 0.22 || screenHit));
-
-            // Generous yet fair touch tolerance (requires moving/swiping near the ball X!)
-            const hitRadiusX = activelySwiping ? 0.31 : 0.22;
-            const hitRadiusY = activelySwiping ? 0.38 : 0.28;
-            const worldHit = inDepthWindow && dx <= hitRadiusX && dy <= hitRadiusY;
-
-            // If player actively swiped across the short ball's lane near the net after bounce, catch it smoothly!
-            const netShortRescue =
-              nearNet &&
-              this.ball.bouncesPlayerSide >= 1 &&
-              activelySwiping &&
-              dx <= 0.34 &&
-              this.ball.y >= 0.01 &&
-              this.ball.y <= 0.62;
-
-            if (worldHit || screenHit || netShortRescue) {
+            if (worldHit) {
               this.executePlayerReturnHit();
             }
           }
@@ -608,16 +573,7 @@ export class VexelPingPongEngine {
       false
     );
 
-    // Snap racket rubber face right to the ball contact point so visually the ball touches the bat!
-    const contactX = this.ball.x;
-    const contactY = Math.max(0.08, this.ball.y);
-    const contactZ = Math.min(NET_Z - 0.14, this.ball.z - 0.028);
-    this.playerPaddle.x = contactX;
-    this.playerPaddle.y = contactY;
-    this.playerPaddle.targetX = contactX;
-    this.playerPaddle.targetY = contactY;
-    this.playerPaddle.z = Math.max(PLAYER_BASE_Z - 0.22, contactZ);
-    this.playerTargetZ = this.playerPaddle.z;
+    // Keep the racket at the player's actual controlled position; collision is validated in world space.
 
     this.ball.vx = launch.vx;
     this.ball.vy = launch.vy;
@@ -1110,23 +1066,11 @@ export class VexelPingPongEngine {
     const world = screenToWorldPlane(screenX, screenY, worldPlaneZ, this.cam);
     this.playerPaddle.targetX = Math.max(-MAX_PADDLE_X, Math.min(MAX_PADDLE_X, world.x * 1.1));
 
-    // Keep paddle Y smartly anchored in the playable height zone above the table
-    if (
-      this.phase === 'in_play' &&
-      this.ball.active &&
-      this.ball.lastHitter === 'ai' &&
-      this.ball.z <= NET_Z + 0.15
-    ) {
-      // Gently align vertical height near the incoming ball's playable arc so fingers on a phone don't miss over/under!
-      const ballSafeY = Math.max(MIN_PADDLE_Y + 0.04, Math.min(MAX_PADDLE_Y - 0.1, this.ball.y));
-      const rawY = Math.max(MIN_PADDLE_Y, Math.min(MAX_PADDLE_Y, world.y * 0.45 + 0.16));
-      this.playerPaddle.targetY = ballSafeY * 0.72 + rawY * 0.28;
-    } else {
-      this.playerPaddle.targetY = Math.max(
-        MIN_PADDLE_Y,
-        Math.min(0.46, world.y * 0.5 + 0.18)
-      );
-    }
+    // Map vertical finger position directly to racket height. Do not auto-follow the ball.
+    this.playerPaddle.targetY = Math.max(
+      MIN_PADDLE_Y,
+      Math.min(0.46, world.y * 0.5 + 0.18)
+    );
   }
 
   private getLocalPoint(e: PointerEvent): { x: number; y: number } {
