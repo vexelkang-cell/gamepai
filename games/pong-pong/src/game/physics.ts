@@ -80,7 +80,7 @@ export function buildCameraConfig(viewportW: number, viewportH: number): CameraC
     camZ,
     fovScale: baseSpan,
     centerX: viewportW * 0.5,
-    centerY: viewportH * (isPortrait ? 0.78 : 0.49),
+    centerY: viewportH * (isPortrait ? 0.70 : 0.49),
     verticalScale,
     pitchSin: Math.sin(pitchRad),
     pitchCos: Math.cos(pitchRad),
