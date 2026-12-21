@@ -59,7 +59,7 @@ export function createInitialBall(): BallState {
  */
 export function buildCameraConfig(viewportW: number, viewportH: number): CameraConfig {
   const aspect = viewportW / Math.max(1, viewportH);
-  const isPortrait = aspect < 0.85;
+  const isPortrait = aspect < 1.05;
 
   // Portrait phones use a higher, steeper camera and a taller screen projection.
   // This makes the table occupy the vertical play area instead of appearing as a
