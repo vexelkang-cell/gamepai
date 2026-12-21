@@ -44,6 +44,18 @@
     "url": "games/batok-kelapa/index.html"
   },
   {
+    "name": "Bentengan",
+    "category": "Strategy",
+    "categories": [
+      "Strategy",
+      "Olahraga"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/bentengan/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/bentengan/index.html"
+  },
+  {
     "name": "Block puzzle",
     "category": "Game Score",
     "categories": [
