@@ -575,7 +575,7 @@ export class VexelPingPongEngine {
               this.ball.y >= 0.01 &&
               this.ball.y <= 0.62;
 
-            if (canReturnBall && (worldHit || screenHit || netShortRescue)) {
+            if (canReturnBall && (worldHit || netShortRescue)) {
               this.executePlayerReturnHit();
             }
           }
