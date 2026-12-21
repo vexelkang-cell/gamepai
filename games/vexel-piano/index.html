@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07070a">
+<title>VEXEL PIANO</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #07070a;
+    --bg-soft: #101014;
+    --white-top: #ffffff;
+    --white-mid: #f4f4f6;
+    --white-bot: #dcdce2;
+    --white-act: #c4c4cc;
+    --black-top: #26262d;
+    --black-bot: #000000;
+    --black-act: #4c4c58;
+    --line: rgba(255,255,255,0.10);
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* ---------------- HEADER ---------------- */
+  .header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .brand-main {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.34em;
+    color: #ffffff;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .brand-line {
+    width: 1px;
+    height: 15px;
+    background: rgba(255, 255, 255, 0.32);
+    flex: 0 0 auto;
+  }
+
+  .brand-sub {
+    font-size: 15px;
+    font-weight: 300;
+    letter-spacing: 0.34em;
+    color: rgba(255, 255, 255, 0.62);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .oct-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.08s linear, border-color 0.08s linear;
+    touch-action: manipulation;
+  }
+
+  .oct-btn:active {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .oct-label {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.55);
+    min-width: 30px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- SUSTAIN BUTTON --- */
+  .sustain-btn {
+    height: 34px;
+    padding: 0 13px;
+    margin-left: 4px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.08s linear, border-color 0.08s linear, color 0.08s linear;
+    touch-action: manipulation;
+  }
+
+  .sustain-btn:active {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .sustain-btn.active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #07070a;
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+  }
+
+  /* ---------------- STAGE / KEYBOARD ---------------- */
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    padding: 0 10px 12px;
+  }
+
+  .keyboard {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 10px 34px rgba(0, 0, 0, 0.9);
+    touch-action: none;
+  }
+
+  .key {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  /* --- WHITE KEYS --- */
+  .key.white {
+    flex: 1 1 0;
+    position: relative;
+    background: linear-gradient(180deg, var(--white-top) 0%, var(--white-mid) 74%, var(--white-bot) 100%);
+    border-right: 1px solid rgba(0, 0, 0, 0.20);
+    border-bottom: 3px solid rgba(0, 0, 0, 0.14);
+    transition: background 0.035s linear;
+  }
+
+  .key.white:last-child { border-right: none; }
+
+  .key.white.active {
+    background: linear-gradient(180deg, #cfcfd6 0%, var(--white-act) 100%);
+  }
+
+  /* --- BLACK KEYS --- */
+  .key.black {
+    position: absolute;
+    top: 0;
+    height: 62%;
+    z-index: 5;
+    background: linear-gradient(180deg, var(--black-top) 0%, #0c0c10 62%, var(--black-bot) 100%);
+    border-radius: 0 0 5px 5px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    transition: background 0.035s linear;
+  }
+
+  .key.black.active {
+    background: linear-gradient(180deg, var(--black-act) 0%, #2b2b34 100%);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* ---------------- RESPONSIVE TWEAKS ---------------- */
+  @media (max-height: 480px) {
+    .header { padding: 7px 14px 7px; }
+    .brand-main, .brand-sub { font-size: 13px; letter-spacing: 0.30em; }
+    .brand-line { height: 13px; }
+    .oct-btn { width: 30px; height: 30px; font-size: 16px; }
+    .sustain-btn { height: 30px; padding: 0 10px; font-size: 9.5px; }
+    .stage { padding: 0 8px 9px; }
+  }
+
+  @media (max-width: 400px) {
+    .brand-main, .brand-sub { font-size: 13px; letter-spacing: 0.26em; }
+    .brand { gap: 9px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="header">
+    <div class="brand">
+      <span class="brand-main">VEXEL</span>
+      <span class="brand-line"></span>
+      <span class="brand-sub">PIANO</span>
+    </div>
+    <div class="controls">
+      <button class="oct-btn" id="octDown" aria-label="Turunkan oktaf">−</button>
+      <span class="oct-label" id="octLabel">C3</span>
+      <button class="oct-btn" id="octUp" aria-label="Naikkan oktaf">+</button>
+      <button class="sustain-btn" id="sustainBtn" aria-label="Sustain pedal" aria-pressed="false">SUS</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="keyboard" id="keyboard"></div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+     AUDIO ENGINE
+     ===================================================================== */
+
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+
+  let ctx = null;
+  let master = null, comp = null, dryBus = null, reverbSend = null;
+  let convolver = null, pianoWave = null, noiseBuffer = null;
+  let audioReady = false;
+
+  const voices = new Map();   // midi -> { out, oscs, gain }
+
+  function buildAudio() {
+    if (audioReady) return;
+
+    ctx = new AudioCtor({ latencyHint: "interactive" });
+
+    /* ---- Master chain: gain -> compressor -> out ---- */
+    master = ctx.createGain();
+    master.gain.value = 1.0;
+
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -9;
+    comp.knee.value = 8;
+    comp.ratio.value = 14;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.18;
+
+    master.connect(comp);
+    comp.connect(ctx.destination);
+
+    /* ---- Dry bus ---- */
+    dryBus = ctx.createGain();
+    dryBus.gain.value = 1.0;
+    dryBus.connect(master);
+
+    /* ---- Reverb (shorter, tighter tail now) ---- */
+    convolver = ctx.createConvolver();
+    convolver.buffer = makeImpulseResponse(1.1, 3.2);
+
+    const revLP = ctx.createBiquadFilter();
+    revLP.type = "lowpass";
+    revLP.frequency.value = 3400;
+
+    reverbSend = ctx.createGain();
+    reverbSend.gain.value = 0.20;   // slightly less send so notes don't linger
+
+    reverbSend.connect(convolver);
+    convolver.connect(revLP);
+    revLP.connect(master);
+
+    /* ---- Cached buffers / waves ---- */
+    noiseBuffer = makeNoiseBuffer(0.25);
+    pianoWave = makePianoWave();
+
+    audioReady = true;
+  }
+
+  function resumeAudio() {
+    if (!audioReady) buildAudio();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(function () {});
+    }
+  }
+
+  function makeImpulseResponse(duration, decay) {
+    const rate = ctx.sampleRate;
+    const len = Math.floor(rate * duration);
+    const buf = ctx.createBuffer(2, len, rate);
+
+    for (let c = 0; c < 2; c++) {
+      const data = buf.getChannelData(c);
+      let smoothed = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const noise = Math.random() * 2 - 1;
+        smoothed = smoothed * 0.55 + noise * 0.45;
+        data[i] = smoothed * Math.pow(1 - t, decay);
+      }
+    }
+    return buf;
+  }
+
+  function makeNoiseBuffer(duration) {
+    const rate = ctx.sampleRate;
+    const len = Math.floor(rate * duration);
+    const buf = ctx.createBuffer(1, len, rate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  /* Additive piano-like harmonic spectrum — soft, warm upper partials */
+  function makePianoWave() {
+    const N = 24;
+    const real = new Float32Array(N);
+    const imag = new Float32Array(N);
+
+    for (let i = 1; i < N; i++) {
+      const amp = 1 / Math.pow(i, 1.85);
+      imag[i] = amp * (i % 2 === 0 ? 0.82 : 1);
+    }
+    return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  /* ---------------------------------------------------------------------
+     PLAY / STOP
+     --------------------------------------------------------------------- */
+
+  function playNote(midi, velocity) {
+    if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume().catch(function () {});
+    if (velocity === undefined) velocity = 1;
+
+    if (voices.has(midi)) stopNote(midi, true);
+
+    const t = ctx.currentTime + 0.002;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+    const out = ctx.createGain();
+    out.gain.value = 0.0001;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.Q.value = 0.55;
+
+    const bright = Math.min(Math.max(freq * 10, 1200), 8000);
+    const dark = Math.max(freq * 2.8, 500);
+    filter.frequency.setValueAtTime(bright, t);
+    filter.frequency.exponentialRampToValueAtTime(dark, t + 0.85);
+    filter.connect(out);
+
+    const oscs = [];
+
+    const o1 = ctx.createOscillator();
+    o1.setPeriodicWave(pianoWave);
+    o1.frequency.value = freq;
+    o1.connect(filter);
+    oscs.push(o1);
+
+    const o2 = ctx.createOscillator();
+    o2.setPeriodicWave(pianoWave);
+    o2.frequency.value = freq;
+    o2.detune.value = 5 + Math.random() * 4;
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.48;
+    o2.connect(g2);
+    g2.connect(filter);
+    oscs.push(o2);
+
+    /* Hammer transient */
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = Math.min(freq * 3.6, 5200);
+    bp.Q.value = 1.1;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.linearRampToValueAtTime(0.055 * velocity, t + 0.003);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(out);
+    src.start(t, Math.random() * 0.1);
+    src.stop(t + 0.09);
+
+    out.connect(dryBus);
+    out.connect(reverbSend);
+
+    /* Amplitude envelope — SHORTER decay than before */
+    const peak = 0.30 * velocity;
+    const dur = midi < 45 ? 3.2 : midi < 60 ? 2.4 : midi < 76 ? 1.7 : 1.1;
+
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(peak, t + 0.005);
+    out.gain.exponentialRampToValueAtTime(peak * 0.46, t + 0.14);
+    out.gain.exponentialRampToValueAtTime(peak * 0.16, t + dur);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 1.1);
+
+    o1.start(t);
+    o2.start(t);
+
+    voices.set(midi, { out: out, oscs: oscs, gain: out.gain });
+  }
+
+  function stopNote(midi, fast) {
+    const v = voices.get(midi);
+    if (!v || !ctx) return;
+    voices.delete(midi);
+
+    const t = ctx.currentTime;
+    const rel = fast ? 0.06 : 0.20;   // tighter release than before
+    const g = v.gain;
+
+    try {
+      if (typeof g.cancelAndHoldAtTime === "function") {
+        g.cancelAndHoldAtTime(t);
+      } else {
+        const cur = g.value;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(cur, 0.0001), t);
+      }
+      g.exponentialRampToValueAtTime(0.0001, t + rel);
+    } catch (e) { /* ignore */ }
+
+    for (let i = 0; i < v.oscs.length; i++) {
+      try { v.oscs[i].stop(t + rel + 0.04); } catch (e) {}
+    }
+
+    setTimeout(function () {
+      try { v.out.disconnect(); } catch (e) {}
+    }, (rel + 0.25) * 1000);
+  }
+
+  function releaseAllNotes() {
+    Array.from(voices.keys()).forEach(function (m) { stopNote(m, true); });
+  }
+
+  /* =====================================================================
+     SUSTAIN PEDAL STATE
+     ===================================================================== */
+
+  let sustainOn = false;
+  const sustainedNotes = new Set();
+
+  function isMidiHeld(midi) {
+    for (const rec of pointers.values()) {
+      if (rec.midi === midi) return true;
+    }
+    for (const m of heldKeys.values()) {
+      if (m === midi) return true;
+    }
+    return false;
+  }
+
+  function setSustain(on) {
+    if (on === sustainOn) return;
+    sustainOn = on;
+    sustainBtn.classList.toggle("active", on);
+    sustainBtn.setAttribute("aria-pressed", on ? "true" : "false");
+
+    if (!on) {
+      sustainedNotes.forEach(function (midi) {
+        if (!isMidiHeld(midi)) stopNote(midi);
+      });
+      sustainedNotes.clear();
+    }
+  }
+
+  /* =====================================================================
+     KEYBOARD UI
+     ===================================================================== */
+
+  const keyboardEl = document.getElementById("keyboard");
+  const octLabelEl = document.getElementById("octLabel");
+  const sustainBtn = document.getElementById("sustainBtn");
+
+  const WHITE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+  const BLACK_AFTER = { 0: 1, 1: 3, 3: 6, 4: 8, 5: 10 };
+
+  const state = {
+    baseMidi: null,
+    whiteCount: 14
+  };
+
+  const pointers = new Map();
+  const heldKeys = new Map();
+
+  /* Minimum 2 octaves (14 white keys), max 4 octaves (28 white keys). */
+  function computeWhiteCount(width) {
+    const octaves = Math.max(2, Math.min(4, Math.floor(width / (44 * 7))));
+    return octaves * 7;
+  }
+
+  function noteName(midi) {
+    const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    return names[midi % 12] + (Math.floor(midi / 12) - 1);
+  }
+
+  function buildKeyboard() {
+    const width = keyboardEl.clientWidth || window.innerWidth;
+    const whiteCount = computeWhiteCount(width);
+
+    if (state.baseMidi === null) {
+      state.baseMidi = 48;   // C3
+    }
+    state.whiteCount = whiteCount;
+
+    keyboardEl.innerHTML = "";
+
+    const unit = 100 / whiteCount;
+    const blackWidth = unit * 0.62;
+
+    const frag = document.createDocumentFragment();
+    const blacks = [];
+
+    for (let i = 0; i < whiteCount; i++) {
+      const octave = Math.floor(i / 7);
+      const midi = state.baseMidi + octave * 12 + WHITE_SEMITONES[i % 7];
+
+      const el = document.createElement("div");
+      el.className = "key white";
+      el.dataset.midi = midi;
+      el.dataset.type = "white";
+      frag.appendChild(el);
+
+      const rel = i % 7;
+      if (Object.prototype.hasOwnProperty.call(BLACK_AFTER, rel) && i < whiteCount - 1) {
+        const bMidi = state.baseMidi + octave * 12 + BLACK_AFTER[rel];
+        const b = document.createElement("div");
+        b.className = "key black";
+        b.dataset.midi = bMidi;
+        b.dataset.type = "black";
+        b.style.left = ((i + 1) * unit - blackWidth / 2) + "%";
+        b.style.width = blackWidth + "%";
+        blacks.push(b);
+      }
+    }
+
+    for (let i = 0; i < blacks.length; i++) frag.appendChild(blacks[i]);
+
+    keyboardEl.appendChild(frag);
+
+    octLabelEl.textContent = noteName(state.baseMidi);
+  }
+
+  /* ---- Press / release helpers ---- */
+
+  function pressKey(el, midi) {
+    sustainedNotes.delete(midi);
+
+    if (el.classList.contains("active")) return;
+    el.classList.add("active");
+    playNote(midi);
+  }
+
+  function releaseKey(el, midi) {
+    el.classList.remove("active");
+
+    if (sustainOn) {
+      sustainedNotes.add(midi);
+    } else {
+      stopNote(midi);
+    }
+  }
+
+  /* ---- Pointer handling ---- */
+
+  keyboardEl.addEventListener("pointerdown", function (e) {
+    const el = e.target.closest ? e.target.closest(".key") : null;
+    if (!el) return;
+
+    e.preventDefault();
+    resumeAudio();
+
+    const midi = parseInt(el.dataset.midi, 10);
+    pressKey(el, midi);
+    pointers.set(e.pointerId, { el: el, midi: midi });
+  }, { passive: false });
+
+  document.addEventListener("pointermove", function (e) {
+    const rec = pointers.get(e.pointerId);
+    if (!rec) return;
+
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const el = under && under.closest ? under.closest(".key") : null;
+    if (!el || el === rec.el) return;
+
+    releaseKey(rec.el, rec.midi);
+
+    const midi = parseInt(el.dataset.midi, 10);
+    pressKey(el, midi);
+
+    rec.el = el;
+    rec.midi = midi;
+  }, { passive: true });
+
+  function endPointer(e) {
+    const rec = pointers.get(e.pointerId);
+    if (!rec) return;
+    pointers.delete(e.pointerId);
+    releaseKey(rec.el, rec.midi);
+  }
+
+  document.addEventListener("pointerup", endPointer, { passive: true });
+  document.addEventListener("pointercancel", endPointer, { passive: true });
+
+  keyboardEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  /* =====================================================================
+     COMPUTER KEYBOARD SUPPORT
+     ===================================================================== */
+
+  const KEYMAP = {
+    "a": 0, "w": 1, "s": 2, "e": 3, "d": 4, "f": 5, "t": 6,
+    "g": 7, "y": 8, "h": 9, "u": 10, "j": 11,
+    "k": 12, "o": 13, "l": 14, "p": 15, ";": 16, "'": 17
+  };
+  const KB_BASE = 60;
+
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat) return;
+
+    if (e.code === "Space") {
+      e.preventDefault();
+      resumeAudio();
+      setSustain(!sustainOn);
+      return;
+    }
+
+    const k = e.key.toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(KEYMAP, k)) return;
+
+    e.preventDefault();
+    resumeAudio();
+
+    const midi = KB_BASE + KEYMAP[k];
+    if (heldKeys.has(k)) return;
+    heldKeys.set(k, midi);
+
+    sustainedNotes.delete(midi);
+
+    const el = keyboardEl.querySelector('.key[data-midi="' + midi + '"]');
+    if (el) el.classList.add("active");
+    playNote(midi);
+  });
+
+  window.addEventListener("keyup", function (e) {
+    const k = e.key.toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(KEYMAP, k)) return;
+
+    const midi = heldKeys.get(k);
+    if (midi === undefined) return;
+    heldKeys.delete(k);
+
+    const el = keyboardEl.querySelector('.key[data-midi="' + midi + '"]');
+    if (el) el.classList.remove("active");
+
+    if (sustainOn) {
+      sustainedNotes.add(midi);
+    } else {
+      stopNote(midi);
+    }
+  });
+
+  /* =====================================================================
+     OCTAVE CONTROLS
+     ===================================================================== */
+
+  function shiftOctave(dir) {
+    if (state.baseMidi === null) return;
+    const next = state.baseMidi + dir * 12;
+    if (next < 24 || next > 84) return;
+
+    releaseAllNotes();
+    sustainedNotes.clear();
+    pointers.clear();
+    heldKeys.clear();
+    document.querySelectorAll(".key.active").forEach(function (el) {
+      el.classList.remove("active");
+    });
+
+    state.baseMidi = next;
+    buildKeyboard();
+  }
+
+  document.getElementById("octDown").addEventListener("click", function () {
+    resumeAudio();
+    shiftOctave(-1);
+  });
+
+  document.getElementById("octUp").addEventListener("click", function () {
+    resumeAudio();
+    shiftOctave(1);
+  });
+
+  sustainBtn.addEventListener("click", function () {
+    resumeAudio();
+    setSustain(!sustainOn);
+  });
+
+  /* =====================================================================
+     RESIZE HANDLING
+     ===================================================================== */
+
+  let resizeTimer = null;
+
+  function handleResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      const width = keyboardEl.clientWidth || window.innerWidth;
+      const needed = computeWhiteCount(width);
+      if (needed !== state.whiteCount) {
+        releaseAllNotes();
+        sustainedNotes.clear();
+        pointers.clear();
+        buildKeyboard();
+      }
+    }, 140);
+  }
+
+  window.addEventListener("resize", handleResize);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(handleResize, 220);
+  });
+
+  /* =====================================================================
+     BOOT
+     ===================================================================== */
+
+  buildKeyboard();
+
+  try {
+    buildAudio();
+  } catch (err) {
+    console.warn("VEXEL PIANO: audio init failed, will retry on first gesture.", err);
+    audioReady = false;
+  }
+
+  ["pointerdown", "touchstart", "keydown"].forEach(function (evt) {
+    window.addEventListener(evt, resumeAudio, { once: true, passive: true });
+  });
+
+})();
+</script>
+<script src="/vexel-leaderboard.js" data-game-id="vexel-piano" defer></script></body>
+</html>
