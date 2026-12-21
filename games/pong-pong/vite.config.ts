@@ -8,7 +8,7 @@ export default defineConfig(() => {
   return {
     // The game is served from a nested /games/pong-pong/ path, not the domain root.
     // Relative asset URLs prevent the built app from requesting /assets/* at the wrong path.
-    base: './',
+    base: '/games/pong-pong/build/',
     plugins: [
       react(),
       tailwindcss(),
@@ -22,7 +22,7 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
+          const distDir = path.resolve(__dirname, 'build');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
@@ -40,6 +40,13 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      outDir: 'build',
+      emptyOutDir: true,
+      rollupOptions: {
+        input: path.resolve(__dirname, 'vite-entry.html'),
       },
     },
     server: {
