@@ -302,6 +302,18 @@
     "url": "games/pencernaan-simulator/index.html"
   },
   {
+    "name": "Penghancur Laptop",
+    "category": "Simulasi",
+    "categories": [
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/penghancur-laptop/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/penghancur-laptop/index.html"
+  },
+  {
     "name": "Penyihir Cerdas",
     "category": "Edukasi",
     "categories": [
