@@ -61,15 +61,17 @@ export function buildCameraConfig(viewportW: number, viewportH: number): CameraC
   const aspect = viewportW / Math.max(1, viewportH);
   const isPortrait = aspect < 0.85;
 
-  // Dramatic behind-player stadium view: larger near baseline on portrait mobile
-  // while leaving clean side swipe margins and space for top HUD.
+  // Portrait phones use a higher, steeper camera and a taller screen projection.
+  // This makes the table occupy the vertical play area instead of appearing as a
+  // small island in the middle, while keeping the horizontal paddle control scale.
   const camX = 0;
-  const camY = isPortrait ? 1.48 : 1.32;
-  const camZ = isPortrait ? -1.62 : -1.68;
-  const pitchRad = isPortrait ? 0.56 : 0.46;
+  const camY = isPortrait ? 1.6 : 1.32;
+  const camZ = isPortrait ? -0.3 : -1.68;
+  const pitchRad = isPortrait ? 1.25 : 0.46;
+  const verticalScale = isPortrait ? 1.7 : 1;
 
   const baseSpan = isPortrait
-    ? viewportW * 1.12
+    ? viewportW * 0.92
     : Math.min(viewportW * 0.88, viewportH * 1.28);
 
   return {
@@ -78,7 +80,8 @@ export function buildCameraConfig(viewportW: number, viewportH: number): CameraC
     camZ,
     fovScale: baseSpan,
     centerX: viewportW * 0.5,
-    centerY: viewportH * (isPortrait ? 0.455 : 0.49),
+    centerY: viewportH * (isPortrait ? 0.78 : 0.49),
+    verticalScale,
     pitchSin: Math.sin(pitchRad),
     pitchCos: Math.cos(pitchRad),
     viewportW,
@@ -105,7 +108,7 @@ export function project3D(x: number, y: number, z: number, cam: CameraConfig): P
   const scale = cam.fovScale / depth;
   return {
     x: cam.centerX + dx * scale,
-    y: cam.centerY - relY * scale,
+    y: cam.centerY - relY * scale * cam.verticalScale,
     scale,
     depth,
     visible: true,
@@ -122,7 +125,7 @@ export function screenToWorldPlane(
   cam: CameraConfig
 ): { x: number; y: number } {
   const nx = (screenX - cam.centerX) / cam.fovScale;
-  const ny = (cam.centerY - screenY) / cam.fovScale;
+  const ny = (cam.centerY - screenY) / (cam.fovScale * cam.verticalScale);
   const dz = planeZ - cam.camZ;
 
   // Solve:
