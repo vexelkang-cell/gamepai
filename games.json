@@ -32,7 +32,7 @@
     "description": "Game seru untuk dimainkan langsung di browser.",
     "image": "games/bangun-jembatan/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/bangun-jembatan/build/index.html"
+    "url": "games/bangun-jembatan/index.html"
   },
   {
     "name": "Basket Ball",
