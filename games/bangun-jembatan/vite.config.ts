@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Build assets relative to this game folder on Cloudflare Pages.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
