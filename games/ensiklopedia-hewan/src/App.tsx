@@ -89,6 +89,7 @@ export default function App() {
   const moreAbortRef = useRef<AbortController | null>(null);
   const loadMoreLockRef = useRef(false);
   const detailAbortRef = useRef<AbortController | null>(null);
+  const remotePageRef = useRef<Record<string, number>>({});
   const detailCacheRef = useRef<Map<string, SpeciesDetail>>(new Map());
 
   const loadSpeciesDetail = useCallback(async (species: SpeciesRecord) => {
@@ -197,6 +198,10 @@ export default function App() {
 
   // Reset pagination whenever search or filter changes
   useEffect(() => {
+    moreAbortRef.current?.abort();
+    moreAbortRef.current = null;
+    loadMoreLockRef.current = false;
+    setIsLoadingMore(false);
     setVisibleCount(PAGE_SIZE);
     setLiveError(null);
     setLoadMorePaused(false);
@@ -286,7 +291,7 @@ export default function App() {
     setLiveError(null);
 
     try {
-      const nextPage = Math.floor(matchedSpecies.length / PAGE_SIZE) + 1;
+      const nextPage = remotePageRef.current[activeFilter] ?? (Math.floor(matchedSpecies.length / PAGE_SIZE) + 1);
       const params = new URLSearchParams({
         group: activeFilter,
         page: String(nextPage),
@@ -298,6 +303,7 @@ export default function App() {
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = (await res.json()) as SpeciesQueryResponse;
+      remotePageRef.current[activeFilter] = nextPage + 1;
       if (data.items?.length) {
         mergeIntoCatalog(data.items);
         setVisibleCount((prev) => prev + PAGE_SIZE);
