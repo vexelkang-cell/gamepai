@@ -8,7 +8,6 @@ export default defineConfig(() => {
   return {
     // Build assets relative to this game's folder so it works inside the VEXEL iframe.
     base: './',
-    build: { outDir: 'build', emptyOutDir: true },
     plugins: [
       react(),
       tailwindcss(),
