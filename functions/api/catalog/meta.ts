@@ -1,4 +1,4 @@
-import seedData from "../../../../games/ensiklopedia-hewan/src/data/seedCatalog.json";
+import seedData from "../../../games/ensiklopedia-hewan/src/data/seedCatalog.json";
 
 type Seed = { totalGlobalSpecies?: number; species?: unknown[]; groupTotals?: Record<string, number>; updatedAt?: string };
 export async function onRequest() {
