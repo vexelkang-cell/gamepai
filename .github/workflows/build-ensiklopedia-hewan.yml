@@ -8,6 +8,7 @@ on:
       - 'games/ensiklopedia-hewan/index.html'
       - 'games/ensiklopedia-hewan/package.json'
       - 'games/ensiklopedia-hewan/vite.config.ts'
+      - 'games.json'
       - '.github/workflows/build-ensiklopedia-hewan.yml'
   workflow_dispatch:
 
@@ -46,12 +47,13 @@ jobs:
 
       - name: Publish static build files
         run: |
-          cp -a games/ensiklopedia-hewan/dist/. games/ensiklopedia-hewan/
+          mkdir -p games/ensiklopedia-hewan/build
+          rm -rf games/ensiklopedia-hewan/build/*
+          cp -a games/ensiklopedia-hewan/dist/. games/ensiklopedia-hewan/build/
           rm -rf games/ensiklopedia-hewan/dist
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f games/ensiklopedia-hewan/index.html games/ensiklopedia-hewan/assets
-          if [ -d games/ensiklopedia-hewan/src/assets ]; then git add -f games/ensiklopedia-hewan/src/assets; fi
+          git add -f games/ensiklopedia-hewan/build
           if git diff --cached --quiet; then
             echo "No generated build changes."
           else
