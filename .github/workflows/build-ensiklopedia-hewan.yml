@@ -6,6 +6,7 @@ on:
     paths:
       - 'games/ensiklopedia-hewan/src/**'
       - 'functions/api/species/**'
+      - 'functions/api/catalog/**'
       - 'games/ensiklopedia-hewan/index.html'
       - 'games/ensiklopedia-hewan/package.json'
       - 'games/ensiklopedia-hewan/vite.config.ts'
