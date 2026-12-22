@@ -1,0 +1,6 @@
+{
+  "name": "ENSIKLOPEDIA HEWAN DUNIA",
+  "description": "Katalog digital keanekaragaman spesies hewan di seluruh dunia lengkap dengan gambar, nama Indonesia, nama Latin, dan nama Inggris.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
