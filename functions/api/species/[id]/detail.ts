@@ -42,7 +42,7 @@ export async function onRequest(context: {
   env: Env;
 }) {
   const id = String(context.params.id || "").trim();
-  if (!/^inat-\\d+$/.test(id)) {
+  if (!/^inat-\d+$/.test(id)) {
     return Response.json({ error: "ID spesies tidak valid." }, { status: 400 });
   }
 
