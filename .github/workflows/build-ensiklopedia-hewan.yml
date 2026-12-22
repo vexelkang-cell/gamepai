@@ -1,0 +1,56 @@
+name: Build Ensiklopedia Hewan
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/ensiklopedia-hewan/src/**'
+      - 'games/ensiklopedia-hewan/index.html'
+      - 'games/ensiklopedia-hewan/package.json'
+      - 'games/ensiklopedia-hewan/vite.config.ts'
+      - '.github/workflows/build-ensiklopedia-hewan.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ensiklopedia-hewan
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/ensiklopedia-hewan/package.json
+
+      - name: Install dependencies
+        working-directory: games/ensiklopedia-hewan
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/ensiklopedia-hewan
+        run: |
+          npm run build
+          test -s build/index.html
+          grep -q './assets/' build/index.html
+
+      - name: Publish static build files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f games/ensiklopedia-hewan/build
+          if git diff --cached --quiet; then
+            echo "No generated build changes."
+          else
+            git commit -m "Build Ensiklopedia Hewan for Cloudflare Pages [skip ci]"
+            git push
+          fi
