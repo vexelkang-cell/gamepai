@@ -40,17 +40,20 @@ jobs:
         working-directory: games/ensiklopedia-hewan
         run: |
           npm run build
-          test -s build/index.html
-          grep -q './assets/' build/index.html
+          test -s dist/index.html
+          grep -q './assets/' dist/index.html
+          test -d dist/assets
 
       - name: Publish static build files
         run: |
+          cp -a games/ensiklopedia-hewan/dist/. games/ensiklopedia-hewan/
+          rm -rf games/ensiklopedia-hewan/dist
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f games/ensiklopedia-hewan/build
+          git add -f games/ensiklopedia-hewan/index.html games/ensiklopedia-hewan/assets games/ensiklopedia-hewan/src/assets
           if git diff --cached --quiet; then
             echo "No generated build changes."
           else
-            git commit -m "Build Ensiklopedia Hewan production assets"
+            git commit -m "Build Ensiklopedia Hewan for Cloudflare Pages"
             git push
           fi
