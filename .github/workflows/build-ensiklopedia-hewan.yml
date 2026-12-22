@@ -34,7 +34,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: games/ensiklopedia-hewan
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build production app
         working-directory: games/ensiklopedia-hewan
