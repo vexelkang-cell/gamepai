@@ -269,6 +269,7 @@ export default function App() {
       setVisibleCount((prev) => prev + PAGE_SIZE);
       // Pre-fetch next batch quietly when getting close to the end of local items
       if (visibleCount + PAGE_SIZE * 2 < matchedSpecies.length || !canExpandFromServer) {
+        loadMoreLockRef.current = false;
         return;
       }
     }
