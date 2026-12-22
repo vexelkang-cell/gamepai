@@ -51,6 +51,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No generated build changes."
           else
-            git commit -m "Build Ensiklopedia Hewan for Cloudflare Pages [skip ci]"
+            git commit -m "Build Ensiklopedia Hewan production assets"
             git push
           fi
