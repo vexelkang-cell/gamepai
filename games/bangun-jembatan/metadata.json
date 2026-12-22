@@ -1,0 +1,6 @@
+{
+  "name": "Vexel Bridge Builder",
+  "description": "Game simulasi konstruksi jembatan 2D dengan fisika rangka baja, kabel gantung, pengujian kendaraan, dan 20 level menantang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
