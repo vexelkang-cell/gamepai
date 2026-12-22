@@ -58,5 +58,6 @@ jobs:
             echo "No generated build changes."
           else
             git commit -m "Build Ensiklopedia Hewan for Cloudflare Pages [skip ci]"
+            git pull --rebase origin main
             git push
           fi
