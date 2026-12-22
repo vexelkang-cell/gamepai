@@ -1,0 +1,2709 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Sistem Pencernaan Manusia 3D</title>
+  <meta name="description" content="Simulasi edukasi 3D interaktif perjalanan makanan dan proses pencernaan manusia dari mulut hingga anus menggunakan Three.js." />
+  <meta property="og:title" content="Simulasi Sistem Pencernaan Manusia 3D" />
+  <meta property="og:description" content="Visualisasi anatomi 3D interaktif saluran pencernaan manusia beserta transformasi makanan, enzim, dan penyerapan nutrisi." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-canvas: #09101f;
+      --surface-panel: rgba(12, 20, 36, 0.90);
+      --surface-elevated: rgba(22, 33, 56, 0.92);
+      --surface-hover: rgba(36, 51, 82, 0.95);
+      --border-hairline: rgba(148, 163, 184, 0.20);
+      --border-strong: rgba(148, 163, 184, 0.36);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-primary: #38bdf8;
+      --accent-primary-ink: #082f49;
+      --accent-warm: #fb923c;
+      --accent-emerald: #34d399;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #canvas-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #canvas-mount canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Top Header */
+    .top-header {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      z-index: 20;
+      pointer-events: none;
+      max-width: min(520px, calc(100vw - 40px));
+    }
+
+    .top-header h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .top-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-actions-mobile {
+      display: none;
+    }
+
+    /* Hover Tooltip inside 3D Viewport */
+    .organ-tooltip {
+      position: absolute;
+      z-index: 25;
+      pointer-events: none;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 15, 28, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translate(-50%, -130%);
+      transition: opacity 140ms ease;
+    }
+
+    .organ-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Educational Info Panel (Top-Right on Desktop) */
+    .info-panel {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      width: 344px;
+      max-height: calc(100dvh - 188px);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+      z-index: 20;
+      overflow: hidden;
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+    }
+
+    .info-panel.collapsed {
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .info-reopen-btn {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-panel);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .info-reopen-btn.visible {
+      display: inline-flex;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .info-kicker {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .info-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .info-organ-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .info-stage-sub {
+      margin: 3px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .info-meta-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .info-meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .info-meta-label {
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .info-meta-value {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+    }
+
+    .info-summary {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin: 0;
+      user-select: text;
+    }
+
+    .bolus-meter {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bolus-meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .bolus-meter-state {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .bolus-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .bolus-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fbbf24, #fb923c, #a86472);
+      transition: width 80ms linear;
+    }
+
+    /* Bottom Control Dock */
+    .dock-wrapper {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(940px, calc(100vw - 32px));
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .dock-wrapper.collapsed {
+      transform: translate(-50%, calc(100% - 34px));
+    }
+
+    .dock-collapse-tab {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 10px 10px 0 0;
+      background: var(--surface-panel);
+      border: 1px solid var(--border-hairline);
+      border-bottom: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 34px;
+      white-space: nowrap;
+    }
+
+    .dock-collapse-tab:hover {
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+    }
+
+    /* Minimal floating restore button shown only when all controls are hidden */
+    .restore-controls-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 20px;
+      transform: translateY(16px);
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(12, 20, 36, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .restore-controls-btn:hover {
+      background: rgba(22, 33, 56, 0.94);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .restore-controls-btn:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen Clean Mode: hide all controls so 3D organs fill entire viewport */
+    body.ui-hidden .top-header {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+
+    body.ui-hidden .info-panel {
+      opacity: 0;
+      transform: translateX(calc(100% + 28px));
+      pointer-events: none;
+    }
+
+    body.ui-hidden .info-reopen-btn {
+      display: none !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.ui-hidden .dock-wrapper {
+      opacity: 0;
+      transform: translate(-50%, calc(100% + 24px));
+      pointer-events: none;
+    }
+
+    body.ui-hidden .dock-collapse-tab,
+    body.ui-hidden .control-dock {
+      pointer-events: none;
+    }
+
+    body.ui-hidden .restore-controls-btn {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .top-header {
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .control-dock {
+      pointer-events: auto;
+      width: 100%;
+      background: var(--surface-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 48px rgba(2, 6, 23, 0.65);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    button.btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    button.btn:focus-visible,
+    .dock-collapse-tab:focus-visible,
+    .info-reopen-btn:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    button.btn-primary {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary-ink);
+    }
+
+    button.btn-primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+      color: var(--accent-primary-ink);
+    }
+
+    button.btn-active {
+      background: rgba(56, 189, 248, 0.20);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+    }
+
+    button.btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+    }
+
+    /* Segmented button cluster */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      background: rgba(8, 13, 25, 0.75);
+      border: 1px solid var(--border-hairline);
+      gap: 2px;
+    }
+
+    .segmented button.seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      min-height: 30px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 130ms ease, color 130ms ease;
+    }
+
+    .segmented button.seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented button.seg-btn.active {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    /* Scrubber */
+    .scrubber-wrap {
+      flex: 1 1 210px;
+      min-width: 170px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrubber-label {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      cursor: pointer;
+    }
+
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #09101f;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"].scrubber::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #09101f;
+      cursor: pointer;
+    }
+
+    .scrubber-pct {
+      min-width: 40px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Stage Quick-Jump Row */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    button.stage-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: rgba(15, 24, 42, 0.72);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    button.stage-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    button.stage-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.60);
+      color: var(--text-primary);
+    }
+
+    .stage-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .stage-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Legend note inside control dock */
+    .interaction-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 900px) {
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .top-header {
+        position: relative;
+        top: auto;
+        left: auto;
+        max-width: 100%;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: rgba(9, 16, 31, 0.94);
+        border-bottom: 1px solid var(--border-hairline);
+        flex-shrink: 0;
+      }
+
+      .top-header h1 {
+        font-size: 0.98rem;
+      }
+
+      .top-subtitle {
+        display: none;
+      }
+
+      .top-actions-mobile {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      #canvas-mount {
+        position: relative;
+        inset: auto;
+        flex: 1 1 auto;
+        min-height: 36dvh;
+      }
+
+      .info-panel {
+        position: relative;
+        top: auto;
+        right: auto;
+        width: 100%;
+        max-height: 24dvh;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        box-shadow: none;
+        flex-shrink: 0;
+      }
+
+      .info-header {
+        padding: 8px 12px;
+      }
+
+      .info-body {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .info-organ-title {
+        font-size: 0.98rem;
+      }
+
+      .info-meta-grid {
+        padding-top: 8px;
+        gap: 6px;
+      }
+
+      .info-summary {
+        padding-top: 8px;
+        font-size: 0.8rem;
+        line-height: 1.48;
+      }
+
+      .info-panel.collapsed {
+        display: none;
+        transform: none;
+      }
+
+      .info-reopen-btn {
+        display: none !important;
+      }
+
+      .dock-wrapper {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        transform: none;
+        width: 100%;
+        flex-shrink: 0;
+        pointer-events: auto;
+      }
+
+      .dock-wrapper.collapsed {
+        transform: none;
+      }
+
+      .dock-wrapper.collapsed .control-dock {
+        display: none;
+      }
+
+      .dock-collapse-tab {
+        width: 100%;
+        justify-content: center;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: 1px solid var(--border-hairline);
+        min-height: 30px;
+        padding: 4px 12px;
+      }
+
+      .control-dock {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+
+      .dock-row {
+        gap: 6px;
+      }
+
+      .control-group {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .scrubber-wrap {
+        flex: 1 1 65%;
+        min-width: 140px;
+      }
+
+      .control-dock .segmented[aria-label="Fokus kamera cepat"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 3px;
+      }
+
+      .control-dock .segmented[aria-label="Fokus kamera cepat"] button.seg-btn {
+        width: 100%;
+        min-height: 32px;
+        padding: 4px 6px;
+        font-size: 0.72rem;
+      }
+
+      button.btn {
+        min-height: 36px;
+        padding: 5px 10px;
+        font-size: 0.75rem;
+      }
+
+      .stage-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        padding-top: 6px;
+      }
+
+      button.stage-btn {
+        min-height: 32px;
+        padding: 4px 6px;
+        font-size: 0.7rem;
+      }
+
+      .interaction-hint {
+        display: none;
+      }
+
+      /* Mobile Fullscreen Clean Mode: canvas occupies 100dvh */
+      body.ui-hidden .top-header,
+      body.ui-hidden .info-panel,
+      body.ui-hidden .dock-wrapper {
+        display: none !important;
+      }
+
+      body.ui-hidden #canvas-mount {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        min-height: 100dvh;
+      }
+
+      .restore-controls-btn {
+        right: auto;
+        left: 50%;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        transform: translateX(-50%) translateY(16px);
+        min-height: 40px;
+        padding: 8px 18px;
+      }
+
+      body.ui-hidden .restore-controls-btn {
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-stage="mouth" data-progress="0" data-playing="true" data-xray="false" data-ui-hidden="false">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div>
+        <h1>Sistem Pencernaan Manusia</h1>
+        <p class="top-subtitle">
+          <span>Visualisasi Anatomi 3D</span>
+          <span aria-hidden="true">·</span>
+          <span>Klik organ untuk detail atau seret untuk memutar 360°</span>
+        </p>
+      </div>
+      <div class="top-actions-mobile">
+        <button id="mobile-info-toggle" type="button" class="btn btn-sm" aria-expanded="true">
+          Info Tahap
+        </button>
+      </div>
+    </header>
+
+    <!-- 3D Viewport Mount -->
+    <main id="canvas-mount" data-testid="digestive-canvas-mount" aria-label="Kanvas simulasi 3D sistem pencernaan manusia"></main>
+
+    <!-- Hover Organ Tooltip -->
+    <div id="organ-tooltip" class="organ-tooltip" role="status" aria-live="polite"></div>
+
+    <!-- Reopen Info Button (Desktop when info collapsed) -->
+    <button id="info-reopen-btn" type="button" class="info-reopen-btn" aria-label="Tampilkan panel edukasi">
+      Info Edukasi
+    </button>
+
+    <!-- Educational Info Panel -->
+    <aside id="info-panel" class="info-panel" aria-label="Panel informasi tahap pencernaan">
+      <div class="info-header">
+        <span id="info-kicker" class="info-kicker">Tahap 1 dari 6 · Aktif</span>
+        <div class="info-header-actions">
+          <button id="follow-food-btn" type="button" class="btn btn-sm" style="display: none;">
+            Ikuti Makanan
+          </button>
+          <button id="info-close-btn" type="button" class="btn btn-sm" aria-label="Sembunyikan panel info">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <div class="info-body">
+        <div>
+          <h2 id="info-organ-name" class="info-organ-title">Mulut, Gigi &amp; Lidah</h2>
+          <p id="info-stage-name" class="info-stage-sub">Tahap 1: Ingesti &amp; Pencernaan Awal</p>
+        </div>
+
+        <div class="info-meta-grid">
+          <div class="info-meta-row">
+            <span class="info-meta-label">Estimasi Waktu Proses</span>
+            <span id="info-duration" class="info-meta-value tabular">10 – 30 detik</span>
+          </div>
+          <div class="info-meta-row">
+            <span class="info-meta-label">Jenis Pencernaan &amp; Enzim Utama</span>
+            <span id="info-digestion" class="info-meta-value">Mekanik &amp; Kimiawi — Enzim Amilase (Ptialin) dalam air liur</span>
+          </div>
+        </div>
+
+        <p id="info-summary" class="info-summary">
+          Gigi mengunyah makanan menjadi potongan kecil sementara lidah mencampurnya dengan air liur membentuk bolus lunak. Enzim amilase mulai memecah karbohidrat kompleks menjadi maltosa.
+        </p>
+
+        <div class="bolus-meter">
+          <div class="bolus-meter-head">
+            <span>Wujud Makanan</span>
+            <span id="bolus-state-text" class="bolus-meter-state">Potongan Makanan</span>
+          </div>
+          <div class="bolus-bar-track" aria-hidden="true">
+            <div id="bolus-bar-fill" class="bolus-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Minimal Restore Controls Button (visible when all controls are hidden) -->
+    <button id="restore-controls-btn" type="button" class="restore-controls-btn" aria-label="Tampilkan semua kontrol">
+      Tampilkan Kontrol
+    </button>
+
+    <!-- Unified Bottom Control Dock -->
+    <div id="dock-wrapper" class="dock-wrapper">
+      <button id="dock-collapse-btn" type="button" class="dock-collapse-tab" aria-expanded="true" aria-controls="control-dock" aria-label="Sembunyikan semua kontrol untuk tampilan layar penuh">
+        Sembunyikan Kontrol
+      </button>
+
+      <section id="control-dock" class="control-dock" aria-label="Kontrol simulasi dan kamera 3D">
+        <!-- Row 1: Playback, Speed, Scrubber, X-Ray -->
+        <div class="dock-row">
+          <div class="control-group">
+            <button id="play-pause-btn" type="button" class="btn btn-primary" aria-label="Putar atau jeda simulasi">
+              Jeda
+            </button>
+            <button id="reset-btn" type="button" class="btn" aria-label="Ulang simulasi dari awal">
+              Reset
+            </button>
+            <div class="segmented" role="group" aria-label="Kecepatan animasi">
+              <button type="button" class="seg-btn" data-speed="0.5">0.5x</button>
+              <button type="button" class="seg-btn active" data-speed="1">1x</button>
+              <button type="button" class="seg-btn" data-speed="2">2x</button>
+            </div>
+          </div>
+
+          <div class="scrubber-wrap">
+            <label for="progress-slider" class="scrubber-label">Tahap</label>
+            <input id="progress-slider" class="scrubber" type="range" min="0" max="100" step="0.2" value="0" aria-label="Slider progres perjalanan makanan" />
+            <span id="progress-pct" class="scrubber-pct">0%</span>
+          </div>
+
+          <div class="control-group">
+            <button id="xray-btn" type="button" class="btn" aria-pressed="false">
+              Mode X-Ray
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Camera Presets & Interaction Hint -->
+        <div class="dock-row">
+          <div class="control-group">
+            <span class="scrubber-label">Kamera:</span>
+            <div class="segmented" role="group" aria-label="Fokus kamera cepat">
+              <button type="button" class="seg-btn active" data-cam="full">Tampilan Penuh</button>
+              <button type="button" class="seg-btn" data-cam="upper">Mulut–Lambung</button>
+              <button type="button" class="seg-btn" data-cam="intestine">Fokus Usus</button>
+              <button type="button" class="seg-btn" data-cam="lower">Fokus Akhir</button>
+            </div>
+          </div>
+
+          <div class="interaction-hint">
+            <span>Seret: Putar 360°</span>
+            <span aria-hidden="true">·</span>
+            <span>Gulir: Zoom</span>
+            <span aria-hidden="true">·</span>
+            <span>Klik Organ: Detail</span>
+          </div>
+        </div>
+
+        <!-- Row 3: 6-Stage Quick Jump Buttons -->
+        <div class="stage-strip" role="group" aria-label="Lompat langsung ke tahap organ">
+          <button type="button" class="stage-btn active" data-jump="mouth">
+            <span class="stage-swatch" style="background:#e86f7c"></span>
+            <span class="stage-btn-label">1. Mulut</span>
+          </button>
+          <button type="button" class="stage-btn" data-jump="esophagus">
+            <span class="stage-swatch" style="background:#e07a72"></span>
+            <span class="stage-btn-label">2. Kerongkongan</span>
+          </button>
+          <button type="button" class="stage-btn" data-jump="stomach">
+            <span class="stage-swatch" style="background:#d9534f"></span>
+            <span class="stage-btn-label">3. Lambung</span>
+          </button>
+          <button type="button" class="stage-btn" data-jump="small_intestine">
+            <span class="stage-swatch" style="background:#f09b6c"></span>
+            <span class="stage-btn-label">4. Usus Halus</span>
+          </button>
+          <button type="button" class="stage-btn" data-jump="large_intestine">
+            <span class="stage-swatch" style="background:#a86472"></span>
+            <span class="stage-btn-label">5. Usus Besar</span>
+          </button>
+          <button type="button" class="stage-btn" data-jump="rectum">
+            <span class="stage-swatch" style="background:#8c525a"></span>
+            <span class="stage-btn-label">6. Rektum &amp; Anus</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://esm.sh/three@0.170.0';
+    import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. EDUCATIONAL STAGE DATA & PURE SIMULATION MATH
+    // =========================================================================
+    const DIGESTIVE_STAGES = [
+      {
+        id: 'mouth',
+        index: 1,
+        name: 'Tahap 1: Ingesti & Pencernaan Awal',
+        organName: 'Mulut, Gigi & Lidah',
+        range: [0.0, 0.1],
+        jumpProgress: 0.035,
+        duration: '10 – 30 detik',
+        digestionType: 'Mekanik & Kimiawi — Enzim Amilase (Ptialin) dalam air liur',
+        summary:
+          'Gigi mengunyah makanan menjadi potongan kecil sementara lidah mencampurnya dengan air liur membentuk bolus lunak. Enzim amilase mulai memecah karbohidrat kompleks menjadi maltosa.',
+        bolusLabel: 'Potongan Makanan → Bolus',
+      },
+      {
+        id: 'esophagus',
+        index: 2,
+        name: 'Tahap 2: Menelan & Gerak Peristaltik',
+        organName: 'Kerongkongan (Esofagus)',
+        range: [0.1, 0.23],
+        jumpProgress: 0.165,
+        duration: '5 – 10 detik',
+        digestionType: 'Mekanik (Gerak Peristaltik) — Mukus pelumas',
+        summary:
+          'Otot polos dinding kerongkongan berkontraksi bergelombang (gerak peristaltik) untuk mendorong bolus turun menuju lambung melewati katup sfingter esofagus.',
+        bolusLabel: 'Bolus Lunak (Dorongan Peristaltik)',
+      },
+      {
+        id: 'stomach',
+        index: 3,
+        name: 'Tahap 3: Pengadukan & Pencernaan Asam',
+        organName: 'Lambung',
+        range: [0.23, 0.4],
+        jumpProgress: 0.315,
+        duration: '2 – 4 jam',
+        digestionType: 'Mekanik & Kimiawi — Asam Klorida (HCl), Enzim Pepsin & Renin',
+        summary:
+          'Dinding berotot lambung mengaduk makanan bersama asam lambung (HCl) yang membunuh bakteri serta enzim pepsin pemecah protein. Makanan berubah menjadi bubur asam lunak bernama kimus (chyme).',
+        bolusLabel: 'Kimus Asam (Chyme)',
+      },
+      {
+        id: 'small_intestine',
+        index: 4,
+        name: 'Tahap 4: Pencernaan Lanjut & Penyerapan Nutrisi',
+        organName: 'Usus Halus (Duodenum, Jejunum, Ileum)',
+        range: [0.4, 0.7],
+        jumpProgress: 0.55,
+        duration: '3 – 5 jam',
+        digestionType: 'Kimiawi & Absorpsi — Tripsin, Lipase, Amilase Pankreas & Empedu',
+        summary:
+          'Di duodenum, kimus dicampur enzim pankreas dan empedu untuk memecah lemak, protein, serta karbohidrat. Jutaan vili (jonjot usus) di dinding usus halus menyerap sari nutrisi ke dalam aliran darah.',
+        bolusLabel: 'Sari Nutrisi Diserap Vili',
+      },
+      {
+        id: 'large_intestine',
+        index: 5,
+        name: 'Tahap 5: Penyerapan Air & Pembentukan Feses',
+        organName: 'Usus Besar (Kolon)',
+        range: [0.7, 0.9],
+        jumpProgress: 0.8,
+        duration: '12 – 24 jam',
+        digestionType: 'Penyerapan Air & Fermentasi — Bakteri Baik Kolon (Sintesis Vit. K)',
+        summary:
+          'Sisa makanan yang tidak tercerna mengalami penyerapan air dan elektrolit secara intensif melalui dinding kolon berhaustra. Bakteri baik membantu membentuk vitamin K dan memadatkan sisa menjadi feses.',
+        bolusLabel: 'Ampas Memadat (Penyerapan Air)',
+      },
+      {
+        id: 'rectum',
+        index: 6,
+        name: 'Tahap 6: Penyimpanan & Pengeluaran Sisa',
+        organName: 'Rektum & Anus',
+        range: [0.9, 1.0],
+        jumpProgress: 0.945,
+        duration: 'Bervariasi hingga defekasi',
+        digestionType: 'Ekskresi / Defekasi — Otot Sfingter Anus',
+        summary:
+          'Feses padat ditampung sementara di rektum hingga reseptor regangan memicu refleks pengeluaran (defekasi) melalui sfingter anus keluar dari tubuh.',
+        bolusLabel: 'Feses Padat (Siap Dikeluarkan)',
+      },
+    ];
+
+    const ACCESSORY_ORGANS = {
+      liver: {
+        id: 'liver',
+        kicker: 'Organ Pendukung Pencernaan',
+        organName: 'Hati & Kantong Empedu',
+        name: 'Produksi & Penyimpanan Cairan Empedu',
+        duration: 'Sekresi berkelanjutan saat makan berlemak',
+        digestionType: 'Kimiawi Pendukung — Cairan Empedu (Garam Empedu)',
+        summary:
+          'Hati menghasilkan cairan empedu yang disimpan dan dipekatkan di kantong empedu, lalu dialirkan ke duodenum untuk mengemulsikan lemak menjadi butiran kecil agar mudah diurai enzim lipase.',
+        bolusLabel: 'Emulsifikasi Lemak di Duodenum',
+      },
+      pancreas: {
+        id: 'pancreas',
+        kicker: 'Organ Pendukung Pencernaan',
+        organName: 'Pankreas',
+        name: 'Sekresi Enzim & Penetral Asam Lambung',
+        duration: 'Sekresi aktif saat kimus memasuki duodenum',
+        digestionType: 'Kimiawi Pendukung — Amilase, Tripsin, Lipase & Bikarbonat',
+        summary:
+          'Pankreas menghasilkan getah pankreas berisi enzim pencerna karbohidrat, protein, dan lemak serta natrium bikarbonat yang menetralkan sifat asam kimus dari lambung.',
+        bolusLabel: 'Netralisasi Kimus di Duodenum',
+      },
+    };
+
+    function clamp01(value) {
+      if (!Number.isFinite(value)) return 0;
+      return Math.max(0, Math.min(1, value));
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * clamp01(t);
+    }
+
+    function getStageForProgress(progress) {
+      const t = clamp01(progress);
+      for (let i = 0; i < DIGESTIVE_STAGES.length; i++) {
+        const s = DIGESTIVE_STAGES[i];
+        const isLast = i === DIGESTIVE_STAGES.length - 1;
+        if (t >= s.range[0] && (t < s.range[1] || (isLast && t <= s.range[1]))) {
+          return s;
+        }
+      }
+      return DIGESTIVE_STAGES[0];
+    }
+
+    function computeBolusState(progress) {
+      const t = clamp01(progress);
+      const colMouth = [0.96, 0.65, 0.14];
+      const colBolus = [0.89, 0.66, 0.32];
+      const colChyme = [0.82, 0.72, 0.33];
+      const colSmall = [0.72, 0.56, 0.27];
+      const colColon = [0.48, 0.31, 0.16];
+      const colFeces = [0.34, 0.21, 0.11];
+
+      const mixRgb = (c1, c2, k) => [
+        lerp(c1[0], c2[0], k),
+        lerp(c1[1], c2[1], k),
+        lerp(c1[2], c2[2], k),
+      ];
+
+      if (t < 0.1) {
+        const k = t / 0.1;
+        return {
+          chunkScale: lerp(1.18, 0.72, k),
+          chunkSpread: lerp(1.0, 0.38, k),
+          roughness: lerp(0.55, 0.28, k),
+          elongationZ: 1.0,
+          chewIntensity: 1.0 - k * 0.3,
+          churnIntensity: 0,
+          nutrientRate: 0,
+          waterRate: 0,
+          colorRgb: mixRgb(colMouth, colBolus, k),
+        };
+      }
+      if (t < 0.23) {
+        return {
+          chunkScale: 0.72,
+          chunkSpread: 0.34,
+          roughness: 0.26,
+          elongationZ: 1.35,
+          chewIntensity: 0,
+          churnIntensity: 0,
+          nutrientRate: 0,
+          waterRate: 0,
+          colorRgb: colBolus,
+        };
+      }
+      if (t < 0.4) {
+        const k = (t - 0.23) / 0.17;
+        return {
+          chunkScale: lerp(0.72, 0.88, k),
+          chunkSpread: lerp(0.34, 0.62, k),
+          roughness: lerp(0.26, 0.18, k),
+          elongationZ: lerp(1.3, 0.95, k),
+          chewIntensity: 0,
+          churnIntensity: Math.sin(k * Math.PI),
+          nutrientRate: 0,
+          waterRate: 0,
+          colorRgb: mixRgb(colBolus, colChyme, k),
+        };
+      }
+      if (t < 0.7) {
+        const k = (t - 0.4) / 0.3;
+        return {
+          chunkScale: lerp(0.75, 0.56, k),
+          chunkSpread: lerp(0.5, 0.32, k),
+          roughness: lerp(0.22, 0.36, k),
+          elongationZ: 1.45,
+          chewIntensity: 0,
+          churnIntensity: 0,
+          nutrientRate: Math.sin(k * Math.PI),
+          waterRate: 0,
+          colorRgb: mixRgb(colChyme, colSmall, k),
+        };
+      }
+      if (t < 0.9) {
+        const k = (t - 0.7) / 0.2;
+        return {
+          chunkScale: lerp(0.56, 0.68, k),
+          chunkSpread: lerp(0.32, 0.16, k),
+          roughness: lerp(0.38, 0.84, k),
+          elongationZ: 1.25,
+          chewIntensity: 0,
+          churnIntensity: 0,
+          nutrientRate: 0,
+          waterRate: Math.sin(k * Math.PI),
+          colorRgb: mixRgb(colSmall, colColon, k),
+        };
+      }
+      const k = (t - 0.9) / 0.1;
+      return {
+        chunkScale: 0.68,
+        chunkSpread: 0.14,
+        roughness: 0.88,
+        elongationZ: 1.3,
+        chewIntensity: 0,
+        churnIntensity: 0,
+        nutrientRate: 0,
+        waterRate: 0,
+        colorRgb: mixRgb(colColon, colFeces, k),
+      };
+    }
+
+    // =========================================================================
+    // 2. RENDERER, SOFTWARE-WEBGL GUARD & STUDIO LIGHTING
+    // =========================================================================
+    const mountEl = document.getElementById('canvas-mount');
+
+    const isSoftwareGl = (() => {
+      try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param) || '');
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
+    })();
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl,
+      powerPreference: 'high-performance',
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    mountEl.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09101f);
+    scene.fog = new THREE.FogExp2(0x09101f, 0.015);
+
+    // Procedural Studio Reflections (RoomEnvironment)
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmremGenerator.dispose();
+
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
+    camera.position.set(0, -0.55, 16.4);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 3.6;
+    controls.maxDistance = 26;
+    controls.target.set(0, -0.85, 0);
+
+    // 3-Point Warm/Cool Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xbfe0ff, 0x162033, 0.95);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.15);
+    keyLight.position.set(5.5, 8.5, 7.5);
+    keyLight.castShadow = !isSoftwareGl;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.left = -6;
+    keyLight.shadow.camera.right = 6;
+    keyLight.shadow.camera.top = 7;
+    keyLight.shadow.camera.bottom = -7;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 26;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.05);
+    rimLight.position.set(-6.0, 3.5, -6.5);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. PROCEDURAL MUCOSAL TEXTURE & CUSTOM GEOMETRY BUILDERS
+    // =========================================================================
+    function createOrganicBumpTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Subtle organic cellular/mucosal grain
+      for (let i = 0; i < 420; i++) {
+        const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * 256;
+        const y = (Math.cos(i * 78.233) * 0.5 + 0.5) * 256;
+        const r = 4 + (i % 9) * 1.4;
+        const shade = 105 + (i % 50);
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, `rgb(${shade},${shade},${shade})`);
+        grad.addColorStop(1, 'rgba(128,128,128,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 2);
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    const organicBumpTex = createOrganicBumpTexture();
+
+    /**
+     * Builds a smooth, twist-free variable-radius tube along a Curve3
+     * using parallel-transport (Bishop) frames so haustra and stomach walls stay crisp.
+     */
+    function createVariableTubeGeometry(curve, tubularSegments, radialSegments, radiusFn, capEnds = false) {
+      const frames = curve.computeFrenetFrames(tubularSegments, false);
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+
+      const P = new THREE.Vector3();
+      const N = new THREE.Vector3();
+      const B = new THREE.Vector3();
+      const vertex = new THREE.Vector3();
+      const normal = new THREE.Vector3();
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments;
+        curve.getPointAt(u, P);
+        N.copy(frames.normals[i]);
+        B.copy(frames.binormals[i]);
+        const r = Math.max(0.02, radiusFn(u));
+
+        for (let j = 0; j <= radialSegments; j++) {
+          const v = j / radialSegments;
+          const theta = v * Math.PI * 2;
+          const sin = Math.sin(theta);
+          const cos = -Math.cos(theta);
+
+          normal.x = cos * N.x + sin * B.x;
+          normal.y = cos * N.y + sin * B.y;
+          normal.z = cos * N.z + sin * B.z;
+          normal.normalize();
+
+          vertex.x = P.x + r * normal.x;
+          vertex.y = P.y + r * normal.y;
+          vertex.z = P.z + r * normal.z;
+
+          positions.push(vertex.x, vertex.y, vertex.z);
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = radialSegments + 1;
+      for (let i = 0; i < tubularSegments; i++) {
+        for (let j = 0; j < radialSegments; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      if (capEnds) {
+        // Cap start and end cleanly
+        const startCenterIdx = positions.length / 3;
+        const p0 = curve.getPointAt(0);
+        const t0 = curve.getTangentAt(0).negate();
+        positions.push(p0.x, p0.y, p0.z);
+        normals.push(t0.x, t0.y, t0.z);
+        uvs.push(0, 0.5);
+        for (let j = 0; j < radialSegments; j++) {
+          indices.push(startCenterIdx, j + 1, j);
+        }
+
+        const endCenterIdx = positions.length / 3;
+        const p1 = curve.getPointAt(1);
+        const t1 = curve.getTangentAt(1);
+        positions.push(p1.x, p1.y, p1.z);
+        normals.push(t1.x, t1.y, t1.z);
+        uvs.push(1, 0.5);
+        const lastRingStart = tubularSegments * stride;
+        for (let j = 0; j < radialSegments; j++) {
+          indices.push(endCenterIdx, lastRingStart + j, lastRingStart + j + 1);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // =========================================================================
+    // 4. ANATOMICAL PATH CURVES (SEAMLESSLY CONNECTED LUMEN CENTERLINES)
+    // =========================================================================
+    const organCurves = {
+      mouth: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 4.74, 0.96),
+        new THREE.Vector3(0, 4.72, 0.54),
+        new THREE.Vector3(0, 4.60, 0.04),
+        new THREE.Vector3(0, 4.30, -0.22),
+      ], false, 'centripetal'),
+      esophagus: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 4.30, -0.22),
+        new THREE.Vector3(0.01, 3.62, -0.25),
+        new THREE.Vector3(0.05, 2.86, -0.20),
+        new THREE.Vector3(0.14, 2.15, -0.07),
+        new THREE.Vector3(0.24, 1.66, 0.08),
+      ], false, 'centripetal'),
+      stomach: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.24, 1.66, 0.08),
+        new THREE.Vector3(0.76, 1.62, 0.14),
+        new THREE.Vector3(1.16, 1.12, 0.22),
+        new THREE.Vector3(0.84, 0.62, 0.18),
+        new THREE.Vector3(0.16, 0.62, 0.06),
+        new THREE.Vector3(-0.34, 0.60, -0.04),
+      ], false, 'centripetal'),
+      small_intestine: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.34, 0.60, -0.04),
+        new THREE.Vector3(-0.68, 0.34, -0.14),
+        new THREE.Vector3(-0.56, -0.04, 0.05),
+        new THREE.Vector3(0.28, -0.12, 0.24),
+        new THREE.Vector3(1.02, -0.34, 0.12),
+        new THREE.Vector3(0.86, -0.64, -0.10),
+        new THREE.Vector3(-0.08, -0.70, 0.20),
+        new THREE.Vector3(-0.98, -0.84, 0.06),
+        new THREE.Vector3(-0.88, -1.16, -0.12),
+        new THREE.Vector3(0.06, -1.18, 0.26),
+        new THREE.Vector3(0.98, -1.32, 0.10),
+        new THREE.Vector3(0.86, -1.64, -0.12),
+        new THREE.Vector3(-0.10, -1.68, 0.24),
+        new THREE.Vector3(-0.98, -1.82, 0.04),
+        new THREE.Vector3(-0.76, -2.14, -0.12),
+        new THREE.Vector3(0.18, -2.16, 0.22),
+        new THREE.Vector3(0.92, -2.36, 0.06),
+        new THREE.Vector3(0.12, -2.56, -0.08),
+        new THREE.Vector3(-0.84, -2.38, 0.08),
+        new THREE.Vector3(-1.42, -2.06, 0.05),
+      ], false, 'centripetal'),
+      large_intestine: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.42, -2.06, 0.05),
+        new THREE.Vector3(-1.64, -2.22, 0.08),
+        new THREE.Vector3(-1.74, -1.55, 0.05),
+        new THREE.Vector3(-1.76, -0.65, 0.06),
+        new THREE.Vector3(-1.64, 0.20, 0.22),
+        new THREE.Vector3(-0.86, 0.34, 0.52),
+        new THREE.Vector3(0.0, 0.24, 0.58),
+        new THREE.Vector3(0.96, 0.36, 0.48),
+        new THREE.Vector3(1.66, 0.26, 0.18),
+        new THREE.Vector3(1.76, -0.65, 0.05),
+        new THREE.Vector3(1.70, -1.65, 0.06),
+        new THREE.Vector3(1.52, -2.42, 0.08),
+        new THREE.Vector3(0.92, -2.84, -0.05),
+        new THREE.Vector3(0.32, -2.96, -0.20),
+        new THREE.Vector3(0.0, -3.22, -0.28),
+      ], false, 'centripetal'),
+      rectum: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.0, -3.22, -0.28),
+        new THREE.Vector3(0.0, -3.72, -0.32),
+        new THREE.Vector3(0.0, -4.18, -0.24),
+        new THREE.Vector3(0.0, -4.60, -0.20),
+      ], false, 'centripetal'),
+    };
+
+    const _pathPos = new THREE.Vector3();
+    const _pathTan = new THREE.Vector3();
+    function samplePathAtProgress(progress, outPos, outTan) {
+      const t = clamp01(progress);
+      const stage = getStageForProgress(t);
+      const span = Math.max(0.0001, stage.range[1] - stage.range[0]);
+      const localU = clamp01((t - stage.range[0]) / span);
+      const curve = organCurves[stage.id];
+      curve.getPointAt(localU, outPos);
+      if (outTan) curve.getTangentAt(localU, outTan);
+      return { stage, localU };
+    }
+
+    // =========================================================================
+    // 5. STUDIO PEDESTAL & TRANSLUCENT HUMAN TORSO FRAME
+    // =========================================================================
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // Studio Pedestal Base
+    const pedestalMat = new THREE.MeshStandardMaterial({
+      color: 0x131d33,
+      roughness: 0.48,
+      metalness: 0.35,
+    });
+    const pedestalDisc = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.85, 0.24, 48), pedestalMat);
+    pedestalDisc.position.set(0, -5.28, -0.1);
+    pedestalDisc.receiveShadow = !isSoftwareGl;
+    rootGroup.add(pedestalDisc);
+
+    const pedestalRingMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.3,
+      metalness: 0.7,
+      emissive: 0x0c4a6e,
+      emissiveIntensity: 0.65,
+    });
+    const pedestalRing = new THREE.Mesh(new THREE.TorusGeometry(3.48, 0.028, 12, 72), pedestalRingMat);
+    pedestalRing.rotation.x = Math.PI / 2;
+    pedestalRing.position.set(0, -5.15, -0.1);
+    rootGroup.add(pedestalRing);
+
+    // Contact shadow plane on pedestal
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 128;
+    shadowCanvas.height = 128;
+    const sctx = shadowCanvas.getContext('2d');
+    const sgrad = sctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+    sgrad.addColorStop(0, 'rgba(0,0,0,0.65)');
+    sgrad.addColorStop(1, 'rgba(0,0,0,0)');
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 128, 128);
+    const contactShadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const contactShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(3.0, 32),
+      new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0, -5.145, -0.1);
+    rootGroup.add(contactShadow);
+
+    // Subtle Translucent Human Torso & Head Silhouette (for anatomical framing)
+    const torsoGroup = new THREE.Group();
+    const torsoProfile = [
+      new THREE.Vector2(0.0, -4.8),
+      new THREE.Vector2(2.35, -4.7),
+      new THREE.Vector2(2.55, -3.5),
+      new THREE.Vector2(2.25, -1.6),
+      new THREE.Vector2(2.45, 0.3),
+      new THREE.Vector2(2.78, 2.3),
+      new THREE.Vector2(2.25, 3.05),
+      new THREE.Vector2(0.88, 3.35),
+      new THREE.Vector2(0.78, 3.95),
+      new THREE.Vector2(1.22, 4.45),
+      new THREE.Vector2(1.28, 5.25),
+      new THREE.Vector2(0.96, 5.88),
+      new THREE.Vector2(0.0, 6.08),
+    ];
+    const torsoGeo = new THREE.LatheGeometry(torsoProfile, 40);
+    torsoGeo.scale(1.04, 1.0, 0.62);
+    const torsoMat = new THREE.MeshPhysicalMaterial({
+      color: 0x64748b,
+      roughness: 0.35,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.10,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    const torsoMesh = new THREE.Mesh(torsoGeo, torsoMat);
+    torsoMesh.renderOrder = 1;
+    torsoGroup.add(torsoMesh);
+
+    // Subtle rib-cage silhouette rings for unmistakable torso context
+    const ribMat = new THREE.MeshBasicMaterial({
+      color: 0x475569,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+    });
+    for (let r = 0; r < 4; r++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(2.35 - r * 0.08, 0.015, 8, 48), ribMat);
+      rib.scale.set(1.02, 0.60, 1);
+      rib.rotation.x = Math.PI / 2 + 0.14;
+      rib.position.set(0, 2.35 - r * 0.42, 0.02);
+      torsoGroup.add(rib);
+    }
+    rootGroup.add(torsoGroup);
+
+    // =========================================================================
+    // 6. COMPOSITE 3D DIGESTIVE ORGANS (RAYCASTABLE & X-RAY READY)
+    // =========================================================================
+    const organGroups = {};
+    const organWallMaterials = [];
+    const interactableMeshes = [];
+
+    function makeOrganMaterial(hexColor, baseOpacity = 0.94, roughness = 0.34, extraOpts = {}) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: hexColor,
+        roughness,
+        metalness: 0.02,
+        clearcoat: isSoftwareGl ? 0 : 0.38,
+        clearcoatRoughness: 0.25,
+        bumpMap: organicBumpTex,
+        bumpScale: 0.022,
+        transparent: true,
+        opacity: baseOpacity,
+        emissive: new THREE.Color(hexColor),
+        emissiveIntensity: 0.04,
+        side: THREE.DoubleSide,
+        ...extraOpts,
+      });
+      mat.userData.baseOpacity = baseOpacity;
+      mat.userData.baseColor = new THREE.Color(hexColor);
+      organWallMaterials.push(mat);
+      return mat;
+    }
+
+    function registerOrganInteractable(organId, group, meshes) {
+      organGroups[organId] = { group, meshes, materials: new Set(), highlight: 0 };
+      meshes.forEach((m) => {
+        m.userData.organId = organId;
+        m.castShadow = !isSoftwareGl;
+        m.receiveShadow = !isSoftwareGl;
+        interactableMeshes.push(m);
+        if (m.material) organGroups[organId].materials.add(m.material);
+      });
+    }
+
+    // --- 6.1 MULUT, GIGI & LIDAH ---
+    const mouthGroup = new THREE.Group();
+    const mouthMat = makeOrganMaterial(0xe86f7c, 0.94, 0.32);
+    const palateGeo = new THREE.SphereGeometry(0.68, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    palateGeo.scale(0.92, 0.72, 1.18);
+    const palateMesh = new THREE.Mesh(palateGeo, mouthMat);
+    palateMesh.position.set(0, 4.78, 0.54);
+    mouthGroup.add(palateMesh);
+
+    const upperGum = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.085, 12, 24, Math.PI * 1.12), mouthMat);
+    upperGum.rotation.x = Math.PI / 2;
+    upperGum.rotation.z = -Math.PI * 0.06;
+    upperGum.position.set(0, 4.82, 0.62);
+    mouthGroup.add(upperGum);
+
+    // Lower Jaw Pivot Group (for realistic chewing animation)
+    const lowerJawPivot = new THREE.Group();
+    lowerJawPivot.position.set(0, 4.66, 0.22);
+
+    const lowerGum = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.08, 12, 24, Math.PI * 1.12), mouthMat);
+    lowerGum.rotation.x = Math.PI / 2;
+    lowerGum.rotation.z = -Math.PI * 0.06;
+    lowerGum.position.set(0, -0.06, 0.40);
+    lowerJawPivot.add(lowerGum);
+
+    const tongueMat = makeOrganMaterial(0xd94862, 0.96, 0.28);
+    const tongueGeo = new THREE.SphereGeometry(0.32, 20, 14);
+    tongueGeo.scale(0.92, 0.38, 1.48);
+    const tongueMesh = new THREE.Mesh(tongueGeo, tongueMat);
+    tongueMesh.position.set(0, 0.0, 0.36);
+    lowerJawPivot.add(tongueMesh);
+
+    // Stylized Ivory Teeth (Upper & Lower Arches via InstancedMesh)
+    const toothMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      roughness: 0.20,
+      metalness: 0.02,
+      clearcoat: isSoftwareGl ? 0 : 0.6,
+    });
+    const toothGeo = new THREE.CapsuleGeometry(0.042, 0.06, 4, 8);
+    const upperTeeth = new THREE.InstancedMesh(toothGeo, toothMat, 10);
+    const lowerTeeth = new THREE.InstancedMesh(toothGeo, toothMat, 10);
+    const _dummy = new THREE.Object3D();
+    for (let i = 0; i < 10; i++) {
+      const ang = lerp(0.18, Math.PI - 0.18, i / 9);
+      const tx = Math.cos(ang) * 0.40;
+      const tz = Math.sin(ang) * 0.40;
+      _dummy.position.set(tx, 4.74, 0.62 + tz);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.updateMatrix();
+      upperTeeth.setMatrixAt(i, _dummy.matrix);
+
+      _dummy.position.set(tx * 0.95, 0.02, 0.40 + tz * 0.95);
+      _dummy.updateMatrix();
+      lowerTeeth.setMatrixAt(i, _dummy.matrix);
+    }
+    upperTeeth.instanceMatrix.needsUpdate = true;
+    lowerTeeth.instanceMatrix.needsUpdate = true;
+    mouthGroup.add(upperTeeth);
+    lowerJawPivot.add(lowerTeeth);
+    mouthGroup.add(lowerJawPivot);
+
+    // Pharynx throat connector funnel
+    const pharynxGeo = createVariableTubeGeometry(
+      organCurves.mouth,
+      20,
+      16,
+      (u) => lerp(0.36, 0.21, u)
+    );
+    const pharynxMesh = new THREE.Mesh(pharynxGeo, mouthMat);
+    mouthGroup.add(pharynxMesh);
+
+    rootGroup.add(mouthGroup);
+    registerOrganInteractable('mouth', mouthGroup, [palateMesh, upperGum, lowerGum, tongueMesh, pharynxMesh]);
+
+    // --- 6.2 KERONGKONGAN (ESOFAGUS) ---
+    const esophagusGroup = new THREE.Group();
+    const esoMat = makeOrganMaterial(0xe07a72, 0.93, 0.34);
+    const esoGeo = createVariableTubeGeometry(
+      organCurves.esophagus,
+      44,
+      20,
+      (u) => 0.19 + 0.015 * Math.sin(u * Math.PI * 16)
+    );
+    const esoMesh = new THREE.Mesh(esoGeo, esoMat);
+    esophagusGroup.add(esoMesh);
+
+    // Peristaltic muscular wave collar rings along esophagus
+    const peristalticRingCount = 16;
+    const ringGeo = new THREE.TorusGeometry(0.215, 0.024, 8, 22);
+    const ringMat = makeOrganMaterial(0xf0938c, 0.88, 0.38);
+    const peristalticRings = [];
+    for (let i = 0; i < peristalticRingCount; i++) {
+      const u = (i + 0.5) / peristalticRingCount;
+      const pos = organCurves.esophagus.getPointAt(u);
+      const tan = organCurves.esophagus.getTangentAt(u);
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.copy(pos);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+      ring.userData.u = u;
+      esophagusGroup.add(ring);
+      peristalticRings.push(ring);
+    }
+
+    rootGroup.add(esophagusGroup);
+    registerOrganInteractable('esophagus', esophagusGroup, [esoMesh, ...peristalticRings]);
+
+    // --- 6.3 LAMBUNG (STOMACH) ---
+    const stomachGroup = new THREE.Group();
+    const stomachMat = makeOrganMaterial(0xd9534f, 0.92, 0.28);
+    const stomachGeo = createVariableTubeGeometry(
+      organCurves.stomach,
+      64,
+      28,
+      (u) => {
+        // Cardia -> smooth J-shaped fundus/body -> narrowing pylorus (no inner pinch)
+        if (u < 0.16) return lerp(0.20, 0.44, u / 0.16);
+        if (u < 0.58) return 0.44 + 0.11 * Math.sin(((u - 0.16) / 0.42) * Math.PI);
+        if (u < 0.88) return lerp(0.44, 0.24, (u - 0.58) / 0.30);
+        return lerp(0.24, 0.17, (u - 0.88) / 0.12);
+      },
+      false
+    );
+    const stomachMesh = new THREE.Mesh(stomachGeo, stomachMat);
+    stomachGroup.add(stomachMesh);
+
+    // Internal Gastric Acid Fluid Pool (neatly tucked inside stomach lumen)
+    const acidPoolMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa3e635,
+      emissive: 0x65a30d,
+      emissiveIntensity: 0.45,
+      roughness: 0.15,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+    });
+    const acidPoolGeo = new THREE.SphereGeometry(0.38, 20, 14);
+    acidPoolGeo.scale(1.05, 0.48, 0.62);
+    const acidPoolMesh = new THREE.Mesh(acidPoolGeo, acidPoolMat);
+    acidPoolMesh.position.set(0.84, 0.92, 0.18);
+    acidPoolMesh.renderOrder = 2;
+    stomachGroup.add(acidPoolMesh);
+
+    // Gastric Acid Effervescent Bubbles (InstancedMesh)
+    const bubbleCount = 24;
+    const bubbleMat = new THREE.MeshBasicMaterial({
+      color: 0xd9f99d,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const acidBubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.032, 8, 8), bubbleMat, bubbleCount);
+    acidBubbles.frustumCulled = false;
+    stomachGroup.add(acidBubbles);
+
+    rootGroup.add(stomachGroup);
+    registerOrganInteractable('stomach', stomachGroup, [stomachMesh]);
+
+    // --- 6.4 USUS HALUS (SMALL INTESTINE) ---
+    const smallIntGroup = new THREE.Group();
+    const smallIntMat = makeOrganMaterial(0xf09b6c, 0.93, 0.34);
+    const smallIntGeo = createVariableTubeGeometry(
+      organCurves.small_intestine,
+      240,
+      16,
+      (u) => 0.168 + 0.012 * Math.sin(u * Math.PI * 52)
+    );
+    const smallIntMesh = new THREE.Mesh(smallIntGeo, smallIntMat);
+    smallIntGroup.add(smallIntMesh);
+
+    rootGroup.add(smallIntGroup);
+    registerOrganInteractable('small_intestine', smallIntGroup, [smallIntMesh]);
+
+    // --- 6.5 USUS BESAR (KOLON) & UMBAI CACING ---
+    const largeIntGroup = new THREE.Group();
+    const largeIntMat = makeOrganMaterial(0xa86472, 0.93, 0.38);
+    const largeIntGeo = createVariableTubeGeometry(
+      organCurves.large_intestine,
+      180,
+      20,
+      (u) => {
+        // Classic haustra pouches along the colon
+        const base = u < 0.08 ? lerp(0.24, 0.33, u / 0.08) : lerp(0.32, 0.27, u);
+        return base + 0.055 * Math.abs(Math.sin(u * Math.PI * 30));
+      },
+      true
+    );
+    const largeIntMesh = new THREE.Mesh(largeIntGeo, largeIntMat);
+    largeIntGroup.add(largeIntMesh);
+
+    // Vermiform Appendix at cecum
+    const appendixCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.58, -2.28, 0.06),
+      new THREE.Vector3(-1.42, -2.55, 0.10),
+      new THREE.Vector3(-1.18, -2.68, 0.02),
+    ]);
+    const appendixGeo = createVariableTubeGeometry(appendixCurve, 16, 10, (u) => lerp(0.065, 0.035, u), true);
+    const appendixMesh = new THREE.Mesh(appendixGeo, largeIntMat);
+    largeIntGroup.add(appendixMesh);
+
+    rootGroup.add(largeIntGroup);
+    registerOrganInteractable('large_intestine', largeIntGroup, [largeIntMesh, appendixMesh]);
+
+    // --- 6.6 REKTUM & ANUS ---
+    const rectumGroup = new THREE.Group();
+    const rectumMat = makeOrganMaterial(0x8c525a, 0.94, 0.40);
+    const rectumGeo = createVariableTubeGeometry(
+      organCurves.rectum,
+      36,
+      18,
+      (u) => {
+        if (u < 0.55) return 0.27 + 0.05 * Math.sin((u / 0.55) * Math.PI);
+        return lerp(0.27, 0.15, (u - 0.55) / 0.45);
+      },
+      false
+    );
+    const rectumMesh = new THREE.Mesh(rectumGeo, rectumMat);
+    rectumGroup.add(rectumMesh);
+
+    const sphincterMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.165, 0.045, 10, 24),
+      makeOrganMaterial(0x783f47, 0.95, 0.42)
+    );
+    sphincterMesh.rotation.x = Math.PI / 2;
+    sphincterMesh.position.set(0.0, -4.58, -0.20);
+    rectumGroup.add(sphincterMesh);
+
+    rootGroup.add(rectumGroup);
+    registerOrganInteractable('rectum', rectumGroup, [rectumMesh, sphincterMesh]);
+
+    // --- 6.7 ORGAN PENDUKUNG TRANSPARAN: HATI & PANKREAS ---
+    // Liver (Hati) on anatomical right (-X)
+    const liverGroup = new THREE.Group();
+    const liverMat = makeOrganMaterial(0x991b22, 0.34, 0.30, { depthWrite: false });
+    const liverShape = new THREE.Shape();
+    liverShape.moveTo(-1.82, 0.65);
+    liverShape.bezierCurveTo(-1.95, 1.48, -1.35, 2.08, -0.45, 2.05);
+    liverShape.bezierCurveTo(0.15, 2.02, 0.55, 1.78, 0.48, 1.48);
+    liverShape.bezierCurveTo(0.15, 1.25, -0.68, 0.95, -1.35, 0.52);
+    liverShape.bezierCurveTo(-1.62, 0.38, -1.80, 0.45, -1.82, 0.65);
+
+    const liverGeo = new THREE.ExtrudeGeometry(liverShape, {
+      depth: 0.72,
+      bevelEnabled: true,
+      bevelThickness: 0.18,
+      bevelSize: 0.15,
+      bevelSegments: 4,
+    });
+    liverGeo.translate(0, 0, -0.16);
+    const liverMesh = new THREE.Mesh(liverGeo, liverMat);
+    liverMesh.renderOrder = 3;
+    liverGroup.add(liverMesh);
+
+    // Gallbladder (Kantong Empedu)
+    const gallMat = makeOrganMaterial(0x10b981, 0.58, 0.25, { depthWrite: false });
+    const gallGeo = new THREE.SphereGeometry(0.18, 16, 14);
+    gallGeo.scale(0.85, 1.45, 0.85);
+    const gallMesh = new THREE.Mesh(gallGeo, gallMat);
+    gallMesh.position.set(-0.92, 0.72, 0.32);
+    gallMesh.rotation.z = -0.35;
+    gallMesh.renderOrder = 3;
+    liverGroup.add(gallMesh);
+
+    rootGroup.add(liverGroup);
+    registerOrganInteractable('liver', liverGroup, [liverMesh, gallMesh]);
+
+    // Pancreas (Pankreas) tucked behind stomach
+    const pancreasGroup = new THREE.Group();
+    const pancreasMat = makeOrganMaterial(0xeab308, 0.45, 0.42, { depthWrite: false });
+    const pancreasCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.36, 0.36, -0.26),
+      new THREE.Vector3(0.22, 0.48, -0.30),
+      new THREE.Vector3(0.95, 0.68, -0.22),
+    ]);
+    const pancreasGeo = createVariableTubeGeometry(
+      pancreasCurve,
+      28,
+      14,
+      (u) => lerp(0.24, 0.11, u) + 0.025 * Math.sin(u * Math.PI * 12),
+      true
+    );
+    const pancreasMesh = new THREE.Mesh(pancreasGeo, pancreasMat);
+    pancreasMesh.renderOrder = 2;
+    pancreasGroup.add(pancreasMesh);
+
+    rootGroup.add(pancreasGroup);
+    registerOrganInteractable('pancreas', pancreasGroup, [pancreasMesh]);
+
+    // Subtle internal glowing spline path (revealed gently in X-Ray mode)
+    const guidePoints = [];
+    for (let i = 0; i <= 360; i++) {
+      const p = new THREE.Vector3();
+      samplePathAtProgress(i / 360, p);
+      guidePoints.push(p);
+    }
+    const guideLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(guidePoints),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 })
+    );
+    rootGroup.add(guideLine);
+
+    // =========================================================================
+    // 7. COMPOSITE FOOD BOLUS & ABSORPTION PARTICLE SYSTEMS
+    // =========================================================================
+    const bolusGroup = new THREE.Group();
+    const chunkCount = 12;
+    const chunkMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf59e0b,
+      roughness: 0.45,
+      metalness: 0.02,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.18,
+      transparent: true,
+      opacity: 1,
+    });
+
+    const chunkSeeds = [];
+    const chunkMeshes = [];
+    for (let i = 0; i < chunkCount; i++) {
+      const geo = i % 2 === 0 ? new THREE.DodecahedronGeometry(0.11, 1) : new THREE.SphereGeometry(0.105, 12, 10);
+      const mesh = new THREE.Mesh(geo, chunkMat);
+      const phi = i * 2.39996;
+      const rad = 0.05 + (i / chunkCount) * 0.11;
+      const seed = {
+        x: Math.cos(phi) * rad,
+        y: Math.sin(phi) * rad * 0.85,
+        z: ((i % 3) - 1) * 0.06,
+        phase: i * 0.85,
+        scaleVar: 0.78 + (i % 4) * 0.14,
+      };
+      chunkSeeds.push(seed);
+      chunkMeshes.push(mesh);
+      bolusGroup.add(mesh);
+    }
+
+    // Subtle soft aura around active food bolus so it's readable inside X-Ray organs
+    const bolusGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+    });
+    const bolusGlow = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), bolusGlowMat);
+    bolusGroup.add(bolusGlow);
+    rootGroup.add(bolusGroup);
+
+    // Nutrient Absorption Particles (Small Intestine - Cyan/Emerald/Gold)
+    const nutrientCount = 36;
+    const nutrientGeo = new THREE.SphereGeometry(0.042, 8, 8);
+    const nutrientMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const nutrientParticles = new THREE.InstancedMesh(nutrientGeo, nutrientMat, nutrientCount);
+    nutrientParticles.frustumCulled = false;
+    const nutrientPalette = [
+      new THREE.Color(0x38bdf8), // Glucose
+      new THREE.Color(0x34d399), // Amino acids
+      new THREE.Color(0xfbbf24), // Fatty acids
+    ];
+    for (let i = 0; i < nutrientCount; i++) {
+      nutrientParticles.setColorAt(i, nutrientPalette[i % 3]);
+    }
+    nutrientParticles.instanceColor.needsUpdate = true;
+    rootGroup.add(nutrientParticles);
+
+    // Water Absorption Particles (Large Intestine - Cerulean Blue)
+    const waterCount = 28;
+    const waterGeo = new THREE.SphereGeometry(0.045, 8, 8);
+    const waterMat = new THREE.MeshBasicMaterial({
+      color: 0x60a5fa,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const waterParticles = new THREE.InstancedMesh(waterGeo, waterMat, waterCount);
+    waterParticles.frustumCulled = false;
+    rootGroup.add(waterParticles);
+
+    // =========================================================================
+    // 8. INTERACTION, RAYCASTING & CAMERA PRESET CHOREOGRAPHY
+    // =========================================================================
+    const CAMERA_PRESETS = {
+      full: { pos: new THREE.Vector3(0, -0.55, 16.4), target: new THREE.Vector3(0, -0.85, 0) },
+      upper: { pos: new THREE.Vector3(0.85, 2.75, 7.6), target: new THREE.Vector3(0.25, 2.55, 0.12) },
+      intestine: { pos: new THREE.Vector3(0, -0.75, 7.8), target: new THREE.Vector3(0, -1.15, 0.15) },
+      lower: { pos: new THREE.Vector3(1.35, -3.55, 6.8), target: new THREE.Vector3(0, -3.85, -0.12) },
+    };
+
+    const appState = {
+      playing: true,
+      progress: 0.0,
+      speed: 1.0,
+      xray: false,
+      hoveredOrgan: null,
+      selectedOrgan: null, // null = auto-follow simulation food stage
+      infoCollapsed: false,
+      allControlsHidden: false,
+      activeCamPreset: 'full',
+      camTransitionActive: false,
+      camTargetPos: CAMERA_PRESETS.full.pos.clone(),
+      camTargetLook: CAMERA_PRESETS.full.target.clone(),
+      xrayFactor: 0.0,
+      elapsed: 0,
+    };
+
+    // Support ?autostart=1
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+      appState.playing = true;
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastHoverRaycast = 0;
+
+    const tooltipEl = document.getElementById('organ-tooltip');
+
+    function updatePointerNdc(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      return rect;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const now = performance.now();
+      if (now - lastHoverRaycast < 45) return;
+      lastHoverRaycast = now;
+
+      const rect = updatePointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactableMeshes, false);
+
+      if (hits.length > 0) {
+        const organId = hits[0].object.userData.organId;
+        appState.hoveredOrgan = organId;
+        renderer.domElement.style.cursor = 'pointer';
+        const info = getInfoForOrganId(organId);
+        if (info) {
+          tooltipEl.textContent = info.organName;
+          tooltipEl.style.left = `${e.clientX - rect.left}px`;
+          tooltipEl.style.top = `${e.clientY - rect.top}px`;
+          tooltipEl.classList.add('visible');
+        }
+      } else {
+        appState.hoveredOrgan = null;
+        renderer.domElement.style.cursor = 'grab';
+        tooltipEl.classList.remove('visible');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      appState.hoveredOrgan = null;
+      tooltipEl.classList.remove('visible');
+    });
+
+    renderer.domElement.addEventListener('click', (e) => {
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return; // Ignore orbit drag
+
+      updatePointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactableMeshes, false);
+
+      if (hits.length > 0) {
+        const organId = hits[0].object.userData.organId;
+        selectOrganForInspection(organId);
+      } else if (appState.selectedOrgan) {
+        // Clicking empty background returns to live food tracking
+        appState.selectedOrgan = null;
+        syncUI();
+      }
+    });
+
+    controls.addEventListener('start', () => {
+      // Cancel preset animation immediately so manual user orbit never fights
+      appState.camTransitionActive = false;
+    });
+
+    // =========================================================================
+    // 9. DOM UI BINDING & SYNCHRONIZATION
+    // =========================================================================
+    const ui = {
+      infoPanel: document.getElementById('info-panel'),
+      infoReopenBtn: document.getElementById('info-reopen-btn'),
+      infoCloseBtn: document.getElementById('info-close-btn'),
+      mobileInfoToggle: document.getElementById('mobile-info-toggle'),
+      followFoodBtn: document.getElementById('follow-food-btn'),
+      infoKicker: document.getElementById('info-kicker'),
+      infoOrganName: document.getElementById('info-organ-name'),
+      infoStageName: document.getElementById('info-stage-name'),
+      infoDuration: document.getElementById('info-duration'),
+      infoDigestion: document.getElementById('info-digestion'),
+      infoSummary: document.getElementById('info-summary'),
+      bolusStateText: document.getElementById('bolus-state-text'),
+      bolusBarFill: document.getElementById('bolus-bar-fill'),
+      playPauseBtn: document.getElementById('play-pause-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      progressSlider: document.getElementById('progress-slider'),
+      progressPct: document.getElementById('progress-pct'),
+      xrayBtn: document.getElementById('xray-btn'),
+      dockWrapper: document.getElementById('dock-wrapper'),
+      dockCollapseBtn: document.getElementById('dock-collapse-btn'),
+      restoreControlsBtn: document.getElementById('restore-controls-btn'),
+      speedBtns: Array.from(document.querySelectorAll('[data-speed]')),
+      camBtns: Array.from(document.querySelectorAll('[data-cam]')),
+      stageBtns: Array.from(document.querySelectorAll('[data-jump]')),
+    };
+
+    // Dynamic full-viewport bounding framing for the digestive organs
+    const ORGAN_BOUNDS_HEIGHT = 11.4;
+    const ORGAN_BOUNDS_WIDTH = 4.9;
+    const ORGAN_CENTER_Y = 0.24;
+
+    function computeFullFillCamera(targetPos, targetLook) {
+      const w = mountEl.clientWidth || window.innerWidth;
+      const h = mountEl.clientHeight || window.innerHeight;
+      const aspect = Math.max(0.35, w / Math.max(1, h));
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const tanHalfV = Math.tan(vFovRad / 2);
+      const distV = (ORGAN_BOUNDS_HEIGHT / 2) / tanHalfV;
+      const distH = (ORGAN_BOUNDS_WIDTH / 2) / (tanHalfV * aspect);
+      // Slight bottom margin on portrait mobile so floating restore button stays clear
+      const isPortrait = w <= 900;
+      const pad = isPortrait ? 1.08 : 1.02;
+      const dist = Math.max(distV, distH) * pad;
+      const centerY = isPortrait ? 0.08 : ORGAN_CENTER_Y;
+      targetPos.set(0, centerY, dist);
+      targetLook.set(0, centerY, 0);
+    }
+
+    function getInfoForOrganId(organId) {
+      if (ACCESSORY_ORGANS[organId]) return ACCESSORY_ORGANS[organId];
+      return DIGESTIVE_STAGES.find((s) => s.id === organId) || null;
+    }
+
+    function selectOrganForInspection(organId) {
+      appState.selectedOrgan = organId;
+      // If all controls were hidden, keep fullscreen clean and just highlight + show tooltip
+      if (!appState.allControlsHidden && appState.infoCollapsed) {
+        setInfoCollapsed(false);
+      }
+      syncUI(true);
+    }
+
+    function setInfoCollapsed(collapsed) {
+      appState.infoCollapsed = collapsed;
+      ui.infoPanel.classList.toggle('collapsed', collapsed);
+      ui.infoReopenBtn.classList.toggle('visible', collapsed && !appState.allControlsHidden);
+      ui.mobileInfoToggle.setAttribute('aria-expanded', String(!collapsed));
+      updateCameraViewportOffset();
+    }
+
+    function setAllControlsHidden(hidden) {
+      appState.allControlsHidden = hidden;
+      document.body.classList.toggle('ui-hidden', hidden);
+      document.body.dataset.uiHidden = String(hidden);
+      ui.dockCollapseBtn.setAttribute('aria-expanded', String(!hidden));
+      ui.infoReopenBtn.classList.toggle('visible', appState.infoCollapsed && !hidden);
+
+      if (hidden) {
+        // Save current viewport offset clear and resize so mobile canvas fills 100dvh immediately
+        tooltipEl.classList.remove('visible');
+        handleResize();
+        computeFullFillCamera(appState.camTargetPos, appState.camTargetLook);
+        appState.camTransitionActive = true;
+      } else {
+        handleResize();
+        const preset = CAMERA_PRESETS[appState.activeCamPreset] || CAMERA_PRESETS.full;
+        appState.camTargetPos.copy(preset.pos);
+        appState.camTargetLook.copy(preset.target);
+        appState.camTransitionActive = true;
+      }
+    }
+
+    function updateCameraViewportOffset() {
+      const w = mountEl.clientWidth || window.innerWidth;
+      const h = mountEl.clientHeight || window.innerHeight;
+      if (window.innerWidth > 900 && !appState.infoCollapsed && !appState.allControlsHidden) {
+        // Shift frustum slightly so the 3D anatomy centers in the wide unobstructed left/center zone
+        camera.setViewOffset(w, h, 145, 0, w, h);
+      } else {
+        camera.clearViewOffset();
+      }
+    }
+
+    let lastSyncedStageId = '';
+    let lastSyncedSelected = undefined;
+    let lastSyncedPct = -1;
+
+    function syncUI(force = false) {
+      const currentStage = getStageForProgress(appState.progress);
+      const pct = Math.round(appState.progress * 100);
+      const inspected = appState.selectedOrgan ? getInfoForOrganId(appState.selectedOrgan) : null;
+
+      document.body.dataset.stage = currentStage.id;
+      document.body.dataset.progress = String(pct);
+      document.body.dataset.playing = String(appState.playing);
+      document.body.dataset.xray = String(appState.xray);
+
+      if (force || pct !== lastSyncedPct) {
+        lastSyncedPct = pct;
+        ui.progressSlider.value = String((appState.progress * 100).toFixed(1));
+        ui.progressPct.textContent = `${pct}%`;
+        ui.bolusBarFill.style.width = `${Math.max(4, pct)}%`;
+      }
+
+      if (force || currentStage.id !== lastSyncedStageId || appState.selectedOrgan !== lastSyncedSelected) {
+        lastSyncedStageId = currentStage.id;
+        lastSyncedSelected = appState.selectedOrgan;
+
+        const targetInfo = inspected || currentStage;
+        if (inspected) {
+          ui.infoKicker.textContent = inspected.kicker || `Organ Dipilih · Tahap ${inspected.index} dari 6`;
+          ui.followFoodBtn.style.display = 'inline-flex';
+        } else {
+          ui.infoKicker.textContent = `Tahap ${currentStage.index} dari 6 · Mengikuti Makanan`;
+          ui.followFoodBtn.style.display = 'none';
+        }
+
+        ui.infoOrganName.textContent = targetInfo.organName;
+        ui.infoStageName.textContent = targetInfo.name;
+        ui.infoDuration.textContent = targetInfo.duration;
+        ui.infoDigestion.textContent = targetInfo.digestionType;
+        ui.infoSummary.textContent = targetInfo.summary;
+        ui.bolusStateText.textContent = targetInfo.bolusLabel;
+
+        const activeId = inspected ? inspected.id : currentStage.id;
+        ui.stageBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.jump === activeId);
+        });
+      }
+
+      ui.playPauseBtn.textContent = appState.playing ? 'Jeda' : 'Putar';
+      ui.xrayBtn.classList.toggle('btn-active', appState.xray);
+      ui.xrayBtn.setAttribute('aria-pressed', String(appState.xray));
+    }
+
+    // Event Listeners for Controls
+    ui.playPauseBtn.addEventListener('click', () => {
+      if (appState.progress >= 0.999) {
+        appState.progress = 0;
+      }
+      appState.playing = !appState.playing;
+      syncUI(true);
+    });
+
+    ui.resetBtn.addEventListener('click', () => {
+      appState.progress = 0;
+      appState.selectedOrgan = null;
+      appState.playing = true;
+      syncUI(true);
+    });
+
+    ui.speedBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.speed = parseFloat(btn.dataset.speed) || 1;
+        ui.speedBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    ui.progressSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      appState.progress = clamp01(val / 100);
+      appState.selectedOrgan = null;
+      syncUI(true);
+    });
+
+    ui.xrayBtn.addEventListener('click', () => {
+      appState.xray = !appState.xray;
+      syncUI(true);
+    });
+
+    ui.camBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.cam;
+        const preset = CAMERA_PRESETS[key];
+        if (!preset) return;
+        appState.activeCamPreset = key;
+        appState.camTargetPos.copy(preset.pos);
+        appState.camTargetLook.copy(preset.target);
+        appState.camTransitionActive = true;
+        ui.camBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    ui.stageBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.jump;
+        const stage = DIGESTIVE_STAGES.find((s) => s.id === id);
+        if (!stage) return;
+        appState.progress = stage.jumpProgress;
+        appState.selectedOrgan = null;
+        syncUI(true);
+      });
+    });
+
+    ui.followFoodBtn.addEventListener('click', () => {
+      appState.selectedOrgan = null;
+      syncUI(true);
+    });
+
+    ui.infoCloseBtn.addEventListener('click', () => setInfoCollapsed(true));
+    ui.infoReopenBtn.addEventListener('click', () => setInfoCollapsed(false));
+    ui.mobileInfoToggle.addEventListener('click', () => setInfoCollapsed(!appState.infoCollapsed));
+
+    ui.dockCollapseBtn.addEventListener('click', () => {
+      setAllControlsHidden(true);
+    });
+
+    ui.restoreControlsBtn.addEventListener('click', () => {
+      setAllControlsHidden(false);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'h' || e.key === 'H') {
+        setAllControlsHidden(!appState.allControlsHidden);
+      } else if (e.key === 'Escape' && appState.allControlsHidden) {
+        setAllControlsHidden(false);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        ui.playPauseBtn.click();
+      } else if (e.key === 'x' || e.key === 'X') {
+        ui.xrayBtn.click();
+      }
+    });
+
+    // =========================================================================
+    // 10. ANIMATION LOOP & PER-FRAME VISUAL TRANSFORMATIONS
+    // =========================================================================
+    const _scratchVec = new THREE.Vector3();
+    const _scratchTan = new THREE.Vector3();
+    const _scratchQuat = new THREE.Quaternion();
+    const _upAxis = new THREE.Vector3(0, 0, 1);
+    const _partDummy = new THREE.Object3D();
+
+    // Base cycle duration: 34 seconds at 1x speed
+    const CYCLE_SECONDS = 34;
+    let lastTimeMs = performance.now();
+    let frameId = 0;
+
+    function handleResize() {
+      const w = mountEl.clientWidth || window.innerWidth;
+      const h = mountEl.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      updateCameraViewportOffset();
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+    syncUI(true);
+
+    // Pre-compile shaders once on GPU devices
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    function updateScene(dt) {
+      appState.elapsed += dt;
+      const tNow = appState.elapsed;
+
+      // 1. Advance food journey progress
+      if (appState.playing) {
+        appState.progress += (dt * appState.speed) / CYCLE_SECONDS;
+        if (appState.progress > 1.0) {
+          appState.progress = appState.progress - 1.0;
+        }
+      }
+
+      // 2. Smooth X-Ray opacity transition
+      const targetXray = appState.xray ? 1.0 : 0.0;
+      appState.xrayFactor = THREE.MathUtils.damp(appState.xrayFactor, targetXray, 8, dt);
+
+      for (let i = 0; i < organWallMaterials.length; i++) {
+        const mat = organWallMaterials[i];
+        const baseOp = mat.userData.baseOpacity;
+        const targetOp = baseOp <= 0.5 ? baseOp * 0.65 : 0.25;
+        mat.opacity = lerp(baseOp, targetOp, appState.xrayFactor);
+        mat.depthWrite = appState.xrayFactor < 0.35 && baseOp > 0.5;
+      }
+      guideLine.material.opacity = appState.xrayFactor * 0.35;
+
+      // 3. Organ hover & selection highlight glow
+      const currentStage = getStageForProgress(appState.progress);
+      const activeOrganId = appState.selectedOrgan || currentStage.id;
+
+      for (const id of Object.keys(organGroups)) {
+        const entry = organGroups[id];
+        let targetGlow = 0.04;
+        if (id === appState.hoveredOrgan) targetGlow = 0.34;
+        else if (id === activeOrganId) targetGlow = appState.selectedOrgan ? 0.30 : 0.14;
+
+        entry.highlight = THREE.MathUtils.damp(entry.highlight, targetGlow, 10, dt);
+        entry.materials.forEach((m) => {
+          m.emissiveIntensity = entry.highlight;
+        });
+      }
+
+      // 4. Sample food position & visual bolus transformation
+      const { stage, localU } = samplePathAtProgress(appState.progress, _pathPos, _pathTan);
+      const bolusState = computeBolusState(appState.progress);
+
+      bolusGroup.position.copy(_pathPos);
+      _scratchQuat.setFromUnitVectors(_upAxis, _pathTan);
+      bolusGroup.quaternion.copy(_scratchQuat);
+
+      chunkMat.color.setRGB(bolusState.colorRgb[0], bolusState.colorRgb[1], bolusState.colorRgb[2]);
+      chunkMat.roughness = bolusState.roughness;
+      chunkMat.opacity = appState.progress > 0.975 ? lerp(1, 0.2, (appState.progress - 0.975) / 0.025) : 1.0;
+
+      // Bolus chunks break down, swirl, and elongate along tangent
+      const chewWobble = bolusState.chewIntensity * Math.sin(tNow * 11) * 0.05;
+      const churnSwirl = bolusState.churnIntensity;
+      for (let i = 0; i < chunkCount; i++) {
+        const seed = chunkSeeds[i];
+        const m = chunkMeshes[i];
+        const spread = bolusState.chunkSpread;
+        const swirlAng = tNow * (1.5 + churnSwirl * 4.5) + seed.phase;
+        m.position.set(
+          seed.x * spread + Math.cos(swirlAng) * churnSwirl * 0.14,
+          seed.y * spread + Math.sin(swirlAng) * churnSwirl * 0.14 + chewWobble * (i % 2 === 0 ? 1 : -1),
+          seed.z * spread * bolusState.elongationZ
+        );
+        const s = bolusState.chunkScale * seed.scaleVar;
+        m.scale.set(s, s, s * (0.9 + 0.22 * bolusState.elongationZ));
+        m.rotation.set(tNow * 0.8 + seed.phase, tNow * 0.5, 0);
+      }
+
+      bolusGlowMat.color.setRGB(bolusState.colorRgb[0], bolusState.colorRgb[1], bolusState.colorRgb[2]);
+      bolusGlowMat.opacity = appState.xray ? 0.34 : 0.18;
+      bolusGlow.scale.setScalar(0.85 + 0.1 * Math.sin(tNow * 4));
+
+      // 5. Mouth Chewing Animation (Stage 1)
+      if (stage.id === 'mouth') {
+        const chewAngle = Math.abs(Math.sin(tNow * 7.2)) * 0.22;
+        lowerJawPivot.rotation.x = chewAngle;
+        tongueMesh.position.y = Math.sin(tNow * 7.2) * 0.025;
+      } else {
+        lowerJawPivot.rotation.x = THREE.MathUtils.damp(lowerJawPivot.rotation.x, 0.03, 8, dt);
+        tongueMesh.position.y = THREE.MathUtils.damp(tongueMesh.position.y, 0, 8, dt);
+      }
+
+      // 6. Esophagus Peristaltic Wave Rings (Stage 2)
+      for (let i = 0; i < peristalticRings.length; i++) {
+        const ring = peristalticRings[i];
+        let waveScale = 1.0;
+        if (stage.id === 'esophagus') {
+          const dist = Math.abs(ring.userData.u - localU);
+          if (dist < 0.18) {
+            waveScale = 1.0 + 0.42 * Math.cos((dist / 0.18) * (Math.PI / 2));
+          } else if (ring.userData.u < localU && localU - ring.userData.u < 0.22) {
+            // Contraction pinch right behind bolus!
+            waveScale = 0.82;
+          }
+        }
+        ring.scale.set(waveScale, waveScale, 1.0);
+      }
+
+      // 7. Stomach Churning Contraction & Acid Bubbles (Stage 3)
+      const churnAmp = stage.id === 'stomach' ? 0.055 : 0.012;
+      const churnFreq = stage.id === 'stomach' ? 4.2 : 1.4;
+      stomachMesh.scale.set(
+        1.0 + Math.sin(tNow * churnFreq) * churnAmp,
+        1.0 - Math.sin(tNow * churnFreq) * churnAmp * 0.7,
+        1.0 + Math.cos(tNow * churnFreq) * churnAmp * 0.5
+      );
+      acidPoolMesh.scale.set(
+        1.0 + Math.sin(tNow * churnFreq + 0.6) * churnAmp,
+        1.0 + Math.cos(tNow * churnFreq) * churnAmp * 0.6,
+        1.0
+      );
+
+      for (let i = 0; i < bubbleCount; i++) {
+        const cycle = ((tNow * (stage.id === 'stomach' ? 0.75 : 0.35) + i / bubbleCount) % 1);
+        const bx = 0.55 + Math.sin(i * 3.1) * 0.42;
+        const by = 0.62 + cycle * 0.75;
+        const bz = 0.14 + Math.cos(i * 2.3) * 0.22;
+        _partDummy.position.set(bx, by, bz);
+        const bs = Math.sin(cycle * Math.PI) * (stage.id === 'stomach' ? 1.25 : 0.65);
+        _partDummy.scale.setScalar(bs);
+        _partDummy.updateMatrix();
+        acidBubbles.setMatrixAt(i, _partDummy.matrix);
+      }
+      acidBubbles.instanceMatrix.needsUpdate = true;
+
+      // 8. Small Intestine Nutrient Absorption Particles (Stage 4)
+      const nutActive = bolusState.nutrientRate;
+      nutrientParticles.visible = nutActive > 0.02;
+      if (nutrientParticles.visible) {
+        for (let i = 0; i < nutrientCount; i++) {
+          const cycle = ((tNow * 0.85 + i / nutrientCount) % 1);
+          const uSample = clamp01(localU + ((i % 7) - 3) * 0.028);
+          organCurves.small_intestine.getPointAt(uSample, _scratchVec);
+          const theta = i * 2.1 + tNow * 1.1;
+          const radial = 0.12 + cycle * 0.46;
+          _partDummy.position.set(
+            _scratchVec.x + Math.cos(theta) * radial,
+            _scratchVec.y + Math.sin(theta * 1.3) * radial * 0.7,
+            _scratchVec.z + Math.sin(theta) * radial
+          );
+          const s = Math.sin(cycle * Math.PI) * (0.7 + 0.6 * nutActive);
+          _partDummy.scale.setScalar(s);
+          _partDummy.updateMatrix();
+          nutrientParticles.setMatrixAt(i, _partDummy.matrix);
+        }
+        nutrientParticles.instanceMatrix.needsUpdate = true;
+      }
+
+      // 9. Large Intestine Water Absorption Droplets (Stage 5)
+      const watActive = bolusState.waterRate;
+      waterParticles.visible = watActive > 0.02;
+      if (waterParticles.visible) {
+        for (let i = 0; i < waterCount; i++) {
+          const cycle = ((tNow * 0.7 + i / waterCount) % 1);
+          const uSample = clamp01(localU + ((i % 5) - 2) * 0.032);
+          organCurves.large_intestine.getPointAt(uSample, _scratchVec);
+          const theta = i * 1.85;
+          const radial = 0.24 + cycle * 0.45;
+          _partDummy.position.set(
+            _scratchVec.x + Math.cos(theta) * radial,
+            _scratchVec.y + Math.sin(theta) * radial * 0.5,
+            _scratchVec.z + Math.sin(theta * 0.9) * radial
+          );
+          const s = Math.sin(cycle * Math.PI) * (0.75 + 0.55 * watActive);
+          _partDummy.scale.setScalar(s);
+          _partDummy.updateMatrix();
+          waterParticles.setMatrixAt(i, _partDummy.matrix);
+        }
+        waterParticles.instanceMatrix.needsUpdate = true;
+      }
+
+      // 10. Smooth Camera Preset Interpolation
+      if (appState.camTransitionActive) {
+        const k = 1 - Math.exp(-5.5 * dt);
+        camera.position.lerp(appState.camTargetPos, k);
+        controls.target.lerp(appState.camTargetLook, k);
+        if (
+          camera.position.distanceTo(appState.camTargetPos) < 0.03 &&
+          controls.target.distanceTo(appState.camTargetLook) < 0.02
+        ) {
+          camera.position.copy(appState.camTargetPos);
+          controls.target.copy(appState.camTargetLook);
+          appState.camTransitionActive = false;
+        }
+      }
+
+      controls.update();
+      syncUI(false);
+    }
+
+    // Software-WebGL-friendly frame pacing (never stalls Chromium SwiftShader)
+    function afterDraw(cb) {
+      const gl = renderer.getContext();
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        const status = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+        if (status === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 6);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 6);
+    }
+
+    function tick() {
+      const now = performance.now();
+      const dt = Math.min((now - lastTimeMs) / 1000, 0.1);
+      lastTimeMs = now;
+
+      updateScene(dt);
+      renderer.render(scene, camera);
+
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    // WebGL Context Safety
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      lastTimeMs = performance.now();
+      tick();
+    });
+
+    tick();
+  </script>
+<script src="/vexel-leaderboard.js" data-game-id="sistem-pencernaan-simulator" defer></script></body>
+</html>
