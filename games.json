@@ -136,7 +136,7 @@
     "description": "Game seru untuk dimainkan langsung di browser.",
     "image": "games/ensiklopedia-hewan/__vexel/cover.webp",
     "emoji": "🎮",
-    "url": "games/ensiklopedia-hewan/index.html"
+    "url": "games/ensiklopedia-hewan/build/index.html"
   },
   {
     "name": "Fliker Kill",
