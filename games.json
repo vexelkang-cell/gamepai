@@ -22,6 +22,19 @@
     "url": "games/bal-balan/index.html"
   },
   {
+    "name": "Bangun Jembatan",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/bangun-jembatan/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/bangun-jembatan/index.html"
+  },
+  {
     "name": "Basket Ball",
     "category": "Olahraga",
     "categories": [
