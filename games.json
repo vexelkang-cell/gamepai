@@ -492,6 +492,19 @@
     "url": "games/simulasi-gerhana/index.html"
   },
   {
+    "name": "Sistem Pencernaan simulator",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Layar IFP"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/sistem-pencernaan-simulator/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/sistem-pencernaan-simulator/index.html"
+  },
+  {
     "name": "Sudoku",
     "category": "Lainnya",
     "categories": [
