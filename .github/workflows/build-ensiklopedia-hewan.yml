@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'games/ensiklopedia-hewan/src/**'
+      - 'functions/api/species/**'
       - 'games/ensiklopedia-hewan/index.html'
       - 'games/ensiklopedia-hewan/package.json'
       - 'games/ensiklopedia-hewan/vite.config.ts'
