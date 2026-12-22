@@ -127,6 +127,18 @@
     "url": "games/draw-your-bird/index.html"
   },
   {
+    "name": "Ensiklopedia Hewan",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/ensiklopedia-hewan/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/ensiklopedia-hewan/index.html"
+  },
+  {
     "name": "Fliker Kill",
     "category": "Aksi",
     "categories": [
