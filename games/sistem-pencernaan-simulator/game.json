@@ -1,0 +1,12 @@
+{
+  "name": "Sistem Pencernaan simulator",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Simulasi",
+    "Layar IFP"
+  ],
+  "description": "",
+  "image": "games/sistem-pencernaan-simulator/__vexel/cover.webp",
+  "emoji": "🎮"
+}
