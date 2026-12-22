@@ -77,6 +77,7 @@ export default function App() {
   const [isSearchingLive, setIsSearchingLive] = useState<boolean>(false);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [loadMorePaused, setLoadMorePaused] = useState<boolean>(false);
   const [remoteExhausted, setRemoteExhausted] = useState<Record<string, boolean>>({});
   const [selectedSpecies, setSelectedSpecies] = useState<SpeciesRecord | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<SpeciesDetail | null>(null);
@@ -86,6 +87,7 @@ export default function App() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const moreAbortRef = useRef<AbortController | null>(null);
+  const loadMoreLockRef = useRef(false);
   const detailAbortRef = useRef<AbortController | null>(null);
   const detailCacheRef = useRef<Map<string, SpeciesDetail>>(new Map());
 
@@ -197,6 +199,7 @@ export default function App() {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     setLiveError(null);
+    setLoadMorePaused(false);
   }, [trimmedQuery, activeFilter]);
 
   // Debounced live global search when local matches are few
@@ -257,7 +260,9 @@ export default function App() {
   const hasMore = visibleCount < matchedSpecies.length || canExpandFromServer;
 
   const handleLoadMore = useCallback(async () => {
-    if (isLoadingMore) return;
+    if (loadMoreLockRef.current || isLoadingMore) return;
+    loadMoreLockRef.current = true;
+    setLoadMorePaused(false);
 
     // First expand from local instant cache if available
     if (visibleCount < matchedSpecies.length) {
@@ -268,7 +273,10 @@ export default function App() {
       }
     }
 
-    if (!canExpandFromServer) return;
+    if (!canExpandFromServer) {
+      loadMoreLockRef.current = false;
+      return;
+    }
 
     moreAbortRef.current?.abort();
     const controller = new AbortController();
@@ -302,11 +310,13 @@ export default function App() {
       }
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        setLiveError('Tidak dapat memuat spesies tambahan saat ini. Periksa koneksi Anda.');
+        setLiveError('Tidak dapat memuat spesies tambahan saat ini. Tekan “Muat Lebih Banyak” untuk mencoba lagi.');
+        setLoadMorePaused(true);
       }
     } finally {
       if (moreAbortRef.current === controller) {
         setIsLoadingMore(false);
+        loadMoreLockRef.current = false;
       }
     }
   }, [
@@ -321,7 +331,7 @@ export default function App() {
   // Lightweight IntersectionObserver infinite scroll
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || !hasMore || isLoadingMore) return;
+    if (!node || !hasMore || isLoadingMore || loadMorePaused) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -334,7 +344,7 @@ export default function App() {
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [handleLoadMore, hasMore, isLoadingMore]);
+  }, [handleLoadMore, hasMore, isLoadingMore, loadMorePaused]);
 
   const handleSelectFilter = useCallback((next: FilterId) => {
     setActiveFilter(next);
@@ -345,6 +355,7 @@ export default function App() {
     setActiveFilter('semua');
     setVisibleCount(PAGE_SIZE);
     setLiveError(null);
+    setLoadMorePaused(false);
   }, []);
 
   // Honest count line for header
