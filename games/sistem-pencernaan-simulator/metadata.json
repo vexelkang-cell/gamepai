@@ -1,0 +1,6 @@
+{
+  "name": "Simulasi Sistem Pencernaan 3D",
+  "description": "Aplikasi web edukasi 3D interaktif yang memvisualisasikan perjalanan dan proses pencernaan makanan dari mulut hingga anus menggunakan Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
