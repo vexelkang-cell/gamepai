@@ -815,9 +815,21 @@ footer{color:#397487;border-color:rgba(4,70,95,.12)}
       </div>
 
       <div class="field">
+        <label>Metode Tambah Game</label>
+        <div class="category-checks" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <label class="category-check"><input type="radio" name="gameSourceMode" value="file" checked> Upload HTML / ZIP</label>
+          <label class="category-check"><input type="radio" name="gameSourceMode" value="url"> Link URL Game</label>
+        </div>
+      </div>
+      <div class="field" id="gameFileField">
         <label>Upload File Game (HTML atau ZIP)</label>
         <input type="file" id="gameFile" accept=".html,.htm,.zip" required>
-        <div class="hint">HTML untuk game satu file. ZIP untuk game dengan aset tambahan seperti CSS, JavaScript, sprite, gambar, audio, dan folder. ZIP harus berisi satu file index.html (boleh di dalam satu folder utama). Maksimal 40 file, 50 MB total, dan 4 MB per aset. Thumbnail tetap diunggah terpisah.</div>
+        <div class="hint">HTML untuk game satu file. ZIP untuk game dengan aset tambahan seperti CSS, JavaScript, sprite, gambar, audio, dan folder. ZIP harus berisi satu file index.html (boleh di dalam satu folder utama). Maksimal 40 file, 50 MB total, dan 4 MB per aset.</div>
+      </div>
+      <div class="field" id="gameUrlField" style="display:none">
+        <label>Link URL Game</label>
+        <input type="url" id="gameUrl" inputmode="url" placeholder="https://contoh.com/game/" autocomplete="url">
+        <div class="hint">Masukkan alamat HTTPS game yang bisa dibuka di browser. Game akan ditampilkan di dalam VEXEL GAME jika situs sumber mengizinkan iframe.</div>
       </div>
 
       <div class="field">
@@ -1965,6 +1977,20 @@ function scrollGames(){
 const leaderboardGameSelect = document.getElementById("leaderboardGameSelect");
 if (leaderboardGameSelect) leaderboardGameSelect.addEventListener("change", loadLeaderboard);
 
+function setGameSourceMode(mode){
+  const isUrl=mode==="url";
+  const fileField=document.getElementById("gameFileField");
+  const urlField=document.getElementById("gameUrlField");
+  const fileInput=document.getElementById("gameFile");
+  const urlInput=document.getElementById("gameUrl");
+  if(fileField)fileField.style.display=isUrl?"none":"block";
+  if(urlField)urlField.style.display=isUrl?"block":"none";
+  if(fileInput)fileInput.required=!isUrl;
+  if(urlInput)urlInput.required=isUrl;
+}
+document.querySelectorAll('input[name="gameSourceMode"]').forEach(input=>input.addEventListener("change",()=>setGameSourceMode(input.value)));
+setGameSourceMode("file");
+
 document.getElementById("gameImage").addEventListener("change",function(){
   const file=this.files[0];
   const preview=document.getElementById("imagePreview");
@@ -2015,6 +2041,8 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
   const button=document.getElementById("publishButton");
   const gameFile=document.getElementById("gameFile").files[0];
   const imageFile=document.getElementById("gameImage").files[0];
+  const sourceMode=document.querySelector('input[name="gameSourceMode"]:checked')?.value||"file";
+  const gameUrl=document.getElementById("gameUrl").value.trim();
   const selectedCategories=[...document.querySelectorAll('input[name="gameCategory"]:checked')].map(input=>input.value);
   const workerUrl=adminWorkerUrl;
   const uploadToken=adminSessionToken;
@@ -2023,16 +2051,41 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
   const slug=name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48);
 
   if(!uploadToken){alert("Silakan login sebagai admin terlebih dahulu.");return;}
-  if(!gameFile||!imageFile){alert("Pilih file game dan thumbnail terlebih dahulu.");return;}
+  if(!imageFile){alert("Pilih thumbnail game terlebih dahulu.");return;}
   if(selectedCategories.length<1||selectedCategories.length>3){alert("Pilih 1 sampai 3 kategori game.");return;}
   if(!name||!slug){alert("Nama game tidak valid.");return;}
-  if(!/\.(html?|zip)$/i.test(gameFile.name)){alert("Pilih file HTML atau ZIP.");return;}
+  if(sourceMode==="file"&&(!gameFile||!/\.(html?|zip)$/i.test(gameFile.name))){alert("Pilih file HTML atau ZIP.");return;}
+  if(sourceMode==="url"){
+    let parsedUrl;
+    try{parsedUrl=new URL(gameUrl);}catch(error){alert("Masukkan URL game yang valid.");return;}
+    if(parsedUrl.protocol!=="https:"){alert("Link game harus menggunakan HTTPS.");return;}
+  }
   if(gameFile.size>50*1024*1024){alert("Ukuran ZIP/HTML maksimal 50 MB.");return;}
   if(imageFile.size>1500000){alert("Ukuran thumbnail maksimal 1,5 MB.");return;}
   if(!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(workerUrl)){alert("Konfigurasi alamat server tidak valid.");return;}
 
   button.disabled=true;
   try{
+    if(sourceMode==="url"){
+      if(imageFile.size>1500000)throw new Error("Ukuran thumbnail maksimal 1,5 MB.");
+      button.textContent="MENYIAPKAN THUMBNAIL...";
+      const imageBase64=await fileToBase64(imageFile);
+      button.textContent="MENYIMPAN LINK GAME...";
+      const response=await fetch(workerUrl+"/publish-url",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+uploadToken},
+        body:JSON.stringify({name,categories:selectedCategories,description,url:gameUrl,imageBase64,imageType:imageFile.type})
+      });
+      const result=await response.json().catch(()=>({error:"Respons Worker tidak dapat dibaca."}));
+      if(!response.ok||!result.success)throw new Error(result.error||"Game URL gagal diterbitkan.");
+      closeModal();
+      document.getElementById("gameForm").reset();
+      document.getElementById("imagePreview").style.display="none";
+      setGameSourceMode("file");
+      alert("Game URL berhasil ditambahkan!\\n\\nGame: "+name+"\\nLink: "+gameUrl+"\\nKatalog akan diperbarui otomatis. Tunggu beberapa saat lalu muat ulang beranda.");
+      await loadGames();
+      return;
+    }
     let mainHtmlFile=gameFile;
     const isZip=/\.zip$/i.test(gameFile.name);
     if(isZip){
