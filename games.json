@@ -755,5 +755,20 @@
     "emoji": "🎮",
     "url": "https://vexel-verse.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "petak-umpet-tembak",
+    "name": "Petak Umpet Tembak",
+    "category": "Strategy",
+    "categories": [
+      "Strategy",
+      "Multiplayer",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/petak-umpet-tembak.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-hide-and-seek.ai.studio/",
+    "sourceType": "url"
   }
 ]
