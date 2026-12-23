@@ -740,5 +740,20 @@
     "image": "games/zombie/thumbnail.jpg",
     "emoji": "🎮",
     "url": "games/zombie/index.html"
+  },
+  {
+    "id": "vexel-verse",
+    "name": "Vexel Verse",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Multiplayer",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-verse.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-verse.ai.studio/",
+    "sourceType": "url"
   }
 ]
