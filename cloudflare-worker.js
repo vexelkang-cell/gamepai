@@ -2798,7 +2798,7 @@ export default {
         if (duplicate) return response({ error: "Nama game tersebut sudah digunakan. Gunakan nama yang berbeda." }, 409, origin);
 
         const extension = extensions[imageType];
-        const imagePath = `games/${slug}/__vexel/cover.${extension}`;
+        const imagePath = `assets/url-game-thumbnails/${slug}.${extension}`
         await githubPut(imagePath, imageBase64, env.GITHUB_TOKEN, `game: thumbnail game URL ${slug}`);
         const entry = {
           id: slug,
@@ -2927,8 +2927,15 @@ export default {
         let catalog;
         try { catalog = JSON.parse(decodeText(catalogFile.data.content)); }
         catch (_) { return response({ error: "Katalog games.json tidak valid." }, 422, origin); }
-        const game = catalog.find(item => String(item.url || "").split("?")[0].split("#")[0] === "games/" + slug + "/index.html");
+        const game = catalog.find(item => item.sourceType === "url"
+          ? safeSlug(item.id || item.name || "") === slug
+          : String(item.url || "").split("?")[0].split("#")[0] === "games/" + slug + "/index.html");
         if (!game) return response({ error: "Game tidak ditemukan di katalog games.json." }, 404, origin);
+        if (game.sourceType === "url") {
+          const nextCatalog = catalog.map(item => item === game ? { ...item, name, category: categories[0], categories, description } : item);
+          await putFile("games.json", encodeText(JSON.stringify(nextCatalog, null, 2) + "\n"), catalogFile.sha, `catalog: perbarui game URL ${slug}`);
+          return response({ success: true, slug, message: "Informasi game URL berhasil diperbarui." }, 200, origin);
+        }
         const metaPath = `games/${slug}/game.json`;
         const metaFile = await getFile(metaPath);
         let metadata = {};
@@ -2992,8 +2999,18 @@ export default {
         let catalog;
         try { catalog = JSON.parse(decodeText(catalogFile.data.content)); }
         catch (_) { return response({ error: "Katalog games.json tidak valid." }, 422, origin); }
-        const game = catalog.find(item => String(item.url || "").split("?")[0].split("#")[0] === "games/" + slug + "/index.html");
+        const game = catalog.find(item => item.sourceType === "url"
+          ? safeSlug(item.id || item.name || "") === slug
+          : String(item.url || "").split("?")[0].split("#")[0] === "games/" + slug + "/index.html");
         if (!game) return response({ error: "Game tidak ditemukan di katalog games.json." }, 404, origin);
+        if (game.sourceType === "url") {
+          const extension = extensions[imageType];
+          const imagePath = `assets/url-game-thumbnails/${slug}-${Date.now()}.${extension}`;
+          await githubPut(imagePath, imageBase64, env.GITHUB_TOKEN, `game: ganti thumbnail URL ${slug}`);
+          const nextCatalog = catalog.map(item => item === game ? { ...item, image: imagePath } : item);
+          await putFile("games.json", encodeText(JSON.stringify(nextCatalog, null, 2) + "\n"), catalogFile.sha, `catalog: perbarui thumbnail URL ${slug}`);
+          return response({ success: true, slug, image: imagePath, message: "Thumbnail game URL berhasil diperbarui." }, 200, origin);
+        }
         const metaPath = `games/${slug}/game.json`;
         const metaFile = await getFile(metaPath);
         let metadata = {};
@@ -3042,6 +3059,37 @@ export default {
           "X-GitHub-Api-Version": "2022-11-28",
           "User-Agent": "VEXEL-GAMES-Uploader"
         };
+        const catalogUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/games.json?ref=${BRANCH}`;
+        const catalogResponse = await fetch(catalogUrl, { headers });
+        const catalogFile = await catalogResponse.json().catch(() => ({}));
+        if (catalogResponse.ok && catalogFile.content && catalogFile.sha) {
+          let catalog = [];
+          try {
+            const raw = atob(String(catalogFile.content).replace(/\\s/g, ""));
+            catalog = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+          } catch (_) { return response({ error: "Katalog games.json tidak valid." }, 422, origin); }
+          const urlGame = catalog.find(item => item.sourceType === "url" && safeSlug(item.id || item.name || "") === slug);
+          if (urlGame) {
+            const nextCatalog = catalog.filter(item => item !== urlGame);
+            const encoded = utf8Base64(JSON.stringify(nextCatalog, null, 2) + "\n");
+            const save = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/games.json`, {
+              method: "PUT",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ message: `catalog: hapus game URL ${slug}`, content: encoded, sha: catalogFile.sha, branch: BRANCH })
+            });
+            const saved = await save.json().catch(() => ({}));
+            if (!save.ok) return response({ error: saved.message || "Game URL gagal dihapus dari katalog." }, 502, origin);
+            const imagePath = String(urlGame.image || "");
+            if (imagePath.startsWith("assets/url-game-thumbnails/")) {
+              const imageResponse = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${imagePath.split("/").map(encodeURIComponent).join("/")}?ref=${BRANCH}`, { headers });
+              const imageData = await imageResponse.json().catch(() => ({}));
+              if (imageResponse.ok && imageData.sha) {
+                try { await githubDelete(imagePath, imageData.sha, env.GITHUB_TOKEN, `game: hapus thumbnail URL ${slug}`); } catch (_) {}
+              }
+            }
+            return response({ success: true, message: `Game URL ${slug} berhasil dihapus.`, slug }, 200, origin);
+          }
+        }
         const refResponse = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/${BRANCH}`, { headers });
         const refData = await refResponse.json().catch(() => ({}));
         if (!refResponse.ok || !refData.object?.sha) return response({ error: "Tidak dapat membaca branch GitHub." }, 502, origin);
