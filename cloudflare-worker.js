@@ -2746,7 +2746,7 @@ export default {
     }
 
 
-    if (pathname !== "/" && pathname !== "/upload" && pathname !== "/delete" && pathname !== "/asset" && pathname !== "/manage/update" && pathname !== "/manage/thumbnail") {
+    if (pathname !== "/" && pathname !== "/upload" && pathname !== "/publish-url" && pathname !== "/delete" && pathname !== "/asset" && pathname !== "/manage/update" && pathname !== "/manage/thumbnail") {
       return response({ error: "Endpoint tidak ditemukan." }, 404, origin);
     }
     if (!((env.UPLOAD_KEY && await verifyAdminSession(suppliedKey, env.UPLOAD_KEY)) || await verifyGoogleSession(suppliedKey, env.AUTH_SECRET, "admin"))) {
@@ -2754,6 +2754,76 @@ export default {
     }
     if (!env.GITHUB_TOKEN) {
       return response({ error: "GITHUB_TOKEN belum dipasang pada Cloudflare Worker." }, 500, origin);
+    }
+
+    if (pathname === "/publish-url") {
+      try {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 2_200_000) return response({ error: "Permintaan terlalu besar. Thumbnail maksimal 1,5 MB." }, 413, origin);
+        const body = await request.json().catch(() => ({}));
+        const name = String(body.name || "").trim().slice(0, 80);
+        const description = String(body.description || "").trim().slice(0, 240);
+        const categories = [...new Set((Array.isArray(body.categories) ? body.categories : []).map(x => String(x || "").trim()).filter(Boolean))];
+        let gameUrl;
+        try { gameUrl = new URL(String(body.url || "").trim()); } catch (_) { return response({ error: "Link URL game tidak valid." }, 400, origin); }
+        if (gameUrl.protocol !== "https:" || !gameUrl.hostname || gameUrl.username || gameUrl.password) return response({ error: "URL game harus menggunakan HTTPS dan tidak boleh berisi kredensial." }, 400, origin);
+        const imageBase64 = String(body.imageBase64 || "").replace(/\\s/g, "");
+        const imageType = String(body.imageType || "").toLowerCase();
+        const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+        if (!name || categories.length < 1 || categories.length > 3 || categories.some(x => !CATEGORIES.includes(x))) return response({ error: "Nama game dan 1 sampai 3 kategori yang valid wajib diisi." }, 400, origin);
+        if (!extensions[imageType] || !imageBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) return response({ error: "Thumbnail harus JPG, PNG, atau WEBP." }, 400, origin);
+        const imageBytes = Math.floor(imageBase64.length * 3 / 4);
+        if (imageBytes < 1 || imageBytes > 1_500_000) return response({ error: "Ukuran thumbnail maksimal 1,5 MB." }, 413, origin);
+        const slug = safeSlug(name);
+        if (!slug) return response({ error: "Nama game tidak dapat dijadikan ID." }, 400, origin);
+
+        const headers = {
+          "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "VEXEL-GAMES-Uploader"
+        };
+        const apiBase = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+        const catalogResponse = await fetch(apiBase + "games.json?ref=" + BRANCH, { headers });
+        const catalogFile = await catalogResponse.json().catch(() => ({}));
+        if (!catalogResponse.ok || !catalogFile.content || !catalogFile.sha) return response({ error: "Katalog games.json tidak dapat dibaca dari GitHub." }, 502, origin);
+        let catalog;
+        try {
+          const raw = atob(String(catalogFile.content).replace(/\\s/g, ""));
+          const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+          catalog = JSON.parse(new TextDecoder().decode(bytes));
+        } catch (_) { return response({ error: "Format katalog games.json tidak valid." }, 422, origin); }
+        if (!Array.isArray(catalog)) return response({ error: "Katalog game bukan daftar yang valid." }, 422, origin);
+        const duplicate = catalog.some(item => safeSlug(item.id || item.name || "") === slug);
+        if (duplicate) return response({ error: "Nama game tersebut sudah digunakan. Gunakan nama yang berbeda." }, 409, origin);
+
+        const extension = extensions[imageType];
+        const imagePath = `games/${slug}/__vexel/cover.${extension}`;
+        await githubPut(imagePath, imageBase64, env.GITHUB_TOKEN, `game: thumbnail game URL ${slug}`);
+        const entry = {
+          id: slug,
+          name,
+          category: categories[0],
+          categories,
+          description,
+          image: imagePath,
+          emoji: "🎮",
+          url: gameUrl.toString(),
+          sourceType: "url"
+        };
+        const nextCatalog = [...catalog, entry];
+        const encodedCatalog = utf8Base64(JSON.stringify(nextCatalog, null, 2) + "\\n");
+        const updateResponse = await fetch(apiBase + "games.json", {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: `catalog: tambah game URL ${slug}`, content: encodedCatalog, sha: catalogFile.sha, branch: BRANCH })
+        });
+        const updateData = await updateResponse.json().catch(() => ({}));
+        if (!updateResponse.ok) return response({ error: updateData.message || "Thumbnail tersimpan, tetapi katalog gagal diperbarui. Silakan coba lagi." }, 502, origin);
+        return response({ success: true, slug, url: gameUrl.toString(), image: imagePath, message: "Game URL berhasil ditambahkan ke katalog." }, 200, origin);
+      } catch (error) {
+        return response({ error: error.message || "Gagal menerbitkan game melalui URL." }, error.status || 500, origin);
+      }
     }
 
     if (pathname === "/asset") {
