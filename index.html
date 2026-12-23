@@ -815,11 +815,12 @@ footer{color:#397487;border-color:rgba(4,70,95,.12)}
       </div>
 
       <div class="field">
-        <label>Metode Tambah Game</label>
-        <div class="category-checks" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-          <label class="category-check"><input type="radio" name="gameSourceMode" value="file" checked> Upload HTML / ZIP</label>
-          <label class="category-check"><input type="radio" name="gameSourceMode" value="url"> Link URL Game</label>
-        </div>
+        <label for="gameSourceModeSelect">METODE TAMBAH GAME</label>
+        <select id="gameSourceModeSelect" style="font-weight:700;font-size:14px;border:2px solid #5795ff;background:#172747">
+          <option value="file">📁 Upload File HTML / ZIP</option>
+          <option value="url">🔗 Tambahkan Game melalui Link URL</option>
+        </select>
+        <div class="hint">Pilih "Tambahkan Game melalui Link URL" jika game sudah tersedia di internet dan bisa dibuka melalui alamat HTTPS.</div>
       </div>
       <div class="field" id="gameFileField">
         <label>Upload File Game (HTML atau ZIP)</label>
@@ -1989,8 +1990,8 @@ function setGameSourceMode(mode){
   if(fileInput)fileInput.required=!isUrl;
   if(urlInput)urlInput.required=isUrl;
 }
-document.querySelectorAll('input[name="gameSourceMode"]').forEach(input=>input.addEventListener("change",()=>setGameSourceMode(input.value)));
-setGameSourceMode("file");
+document.getElementById("gameSourceModeSelect").addEventListener("change",function(){setGameSourceMode(this.value);});
+setGameSourceMode(document.getElementById("gameSourceModeSelect").value);
 
 document.getElementById("gameImage").addEventListener("change",function(){
   const file=this.files[0];
@@ -2042,7 +2043,7 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
   const button=document.getElementById("publishButton");
   const gameFile=document.getElementById("gameFile").files[0];
   const imageFile=document.getElementById("gameImage").files[0];
-  const sourceMode=document.querySelector('input[name="gameSourceMode"]:checked')?.value||"file";
+  const sourceMode=document.getElementById("gameSourceModeSelect").value||"file";
   const gameUrl=document.getElementById("gameUrl").value.trim();
   const selectedCategories=[...document.querySelectorAll('input[name="gameCategory"]:checked')].map(input=>input.value);
   const workerUrl=adminWorkerUrl;
@@ -2082,6 +2083,7 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
       closeModal();
       document.getElementById("gameForm").reset();
       document.getElementById("imagePreview").style.display="none";
+      document.getElementById("gameSourceModeSelect").value="file";
       setGameSourceMode("file");
       alert("Game URL berhasil ditambahkan!\\n\\nGame: "+name+"\\nLink: "+gameUrl+"\\nKatalog akan diperbarui otomatis. Tunggu beberapa saat lalu muat ulang beranda.");
       await loadGames();
