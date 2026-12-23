@@ -48,7 +48,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
 </head>
 <body>
 <header class="top"><div class="top-inner"><a class="back" href="/" aria-label="Kembali ke beranda">‹</a><div class="brand">KANG <span>VEXEL HUB</span><small>PLAY • EXPLORE • ENJOY</small></div></div></header>
-<div id="vexel-game-player" aria-label="Area permainan"><iframe id="vexel-game-frame" title="Game" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-read; clipboard-write" allowfullscreen></iframe></div>
+<div id="vexel-game-player" aria-label="Area permainan"><iframe id="vexel-game-frame" title="Game" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-read; clipboard-write" allowfullscreen></iframe><a id="external-game-fallback" href="#" target="_blank" rel="noopener noreferrer" style="position:absolute;right:10px;top:10px;z-index:3;padding:9px 12px;border-radius:10px;background:rgba(15,23,42,.82);color:#fff;font:700 12px Arial;text-decoration:none">Buka di tab baru ↗</a></div>
 <main class="wrap">
 <section id="detail" class="hero" hidden>
 <div class="cover" id="cover"><div class="cover-fallback" id="fallback">🎮</div><button class="cover-play" id="play" type="button" aria-label="Mainkan game">▶</button><div class="cover-title"><h1 id="gameName">Memuat game...</h1><p id="gameSubtitle">KANG VEXEL HUB</p></div></div>
@@ -114,7 +114,10 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
      else{
        const target=safeText(game.url);
        if(!target||target==="#"){alert("File game belum tersedia.");return;}
-       frame.src=new URL(target,new URL(ROOT,location.href)).href;
+       const resolvedUrl=new URL(target,new URL(ROOT,location.href)).href;
+       frame.src=resolvedUrl;
+       const fallback=document.getElementById("external-game-fallback");
+       if(fallback){fallback.href=resolvedUrl;fallback.style.display=/^https:\/\//i.test(resolvedUrl)?"block":"none";}
      }
      frame.addEventListener("load",recordThisGamePlay,{once:true});
      player.classList.add("active");
