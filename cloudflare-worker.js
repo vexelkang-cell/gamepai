@@ -2767,7 +2767,7 @@ export default {
         let gameUrl;
         try { gameUrl = new URL(String(body.url || "").trim()); } catch (_) { return response({ error: "Link URL game tidak valid." }, 400, origin); }
         if (gameUrl.protocol !== "https:" || !gameUrl.hostname || gameUrl.username || gameUrl.password) return response({ error: "URL game harus menggunakan HTTPS dan tidak boleh berisi kredensial." }, 400, origin);
-        const imageBase64 = String(body.imageBase64 || "").replace(/\\s/g, "");
+        const imageBase64 = String(body.imageBase64 || "").replace(/\s/g, "");
         const imageType = String(body.imageType || "").toLowerCase();
         const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
         if (!name || categories.length < 1 || categories.length > 3 || categories.some(x => !CATEGORIES.includes(x))) return response({ error: "Nama game dan 1 sampai 3 kategori yang valid wajib diisi." }, 400, origin);
@@ -2812,7 +2812,7 @@ export default {
           sourceType: "url"
         };
         const nextCatalog = [...catalog, entry];
-        const encodedCatalog = utf8Base64(JSON.stringify(nextCatalog, null, 2) + "\\n");
+        const encodedCatalog = utf8Base64(JSON.stringify(nextCatalog, null, 2) + "\n");
         const updateResponse = await fetch(apiBase + "games.json", {
           method: "PUT",
           headers: { ...headers, "Content-Type": "application/json" },
