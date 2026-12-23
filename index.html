@@ -2060,7 +2060,7 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
     try{parsedUrl=new URL(gameUrl);}catch(error){alert("Masukkan URL game yang valid.");return;}
     if(parsedUrl.protocol!=="https:"){alert("Link game harus menggunakan HTTPS.");return;}
   }
-  if(gameFile.size>50*1024*1024){alert("Ukuran ZIP/HTML maksimal 50 MB.");return;}
+  if(sourceMode==="file"&&gameFile.size>50*1024*1024){alert("Ukuran ZIP/HTML maksimal 50 MB.");return;}
   if(imageFile.size>1500000){alert("Ukuran thumbnail maksimal 1,5 MB.");return;}
   if(!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(workerUrl)){alert("Konfigurasi alamat server tidak valid.");return;}
 
