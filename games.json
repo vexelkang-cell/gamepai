@@ -784,5 +784,19 @@
     "emoji": "🎮",
     "url": "https://vexel-solar-lab.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "globe-3d",
+    "name": "Globe 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/globe-3d.jpg",
+    "emoji": "🎮",
+    "url": "https://vexel-world-globe-3d.ai.studio/",
+    "sourceType": "url"
   }
 ]
