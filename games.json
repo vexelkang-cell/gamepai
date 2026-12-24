@@ -770,5 +770,19 @@
     "emoji": "🎮",
     "url": "https://vexel-hide-and-seek.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "sistem-tata-surya-3d",
+    "name": "Sistem Tata Surya 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/sistem-tata-surya-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-solar-lab.ai.studio/",
+    "sourceType": "url"
   }
 ]
