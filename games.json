@@ -798,5 +798,20 @@
     "emoji": "🎮",
     "url": "https://vexel-world-globe-3d.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "vexel-royale",
+    "name": "Vexel Royale",
+    "category": "Aksi",
+    "categories": [
+      "Aksi",
+      "Strategy",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-royale.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-royale.ai.studio/",
+    "sourceType": "url"
   }
 ]
