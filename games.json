@@ -813,5 +813,18 @@
     "emoji": "🎮",
     "url": "https://vexel-royale.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "main-padel-3d",
+    "name": "Main Padel 3D",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/main-padel-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-padel.ai.studio/",
+    "sourceType": "url"
   }
 ]
