@@ -826,5 +826,20 @@
     "emoji": "🎮",
     "url": "https://vexel-padel.ai.studio/",
     "sourceType": "url"
+  },
+  {
+    "id": "excavator-simulator-3d",
+    "name": "Excavator Simulator 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/excavator-simulator-3d.webp",
+    "emoji": "🎮",
+    "url": "https://excavator-simulator-3d.ai.studio/",
+    "sourceType": "url"
   }
 ]
