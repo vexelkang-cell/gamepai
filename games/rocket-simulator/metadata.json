@@ -1,0 +1,6 @@
+{
+  "name": "Rocket Builder: Journey to Space",
+  "description": "Simulator merakit roket 3D dan penerbangan luar angkasa dengan fisika nyata, manajemen tahap, orbit Bumi, dan kontrol responsif desktop serta Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
