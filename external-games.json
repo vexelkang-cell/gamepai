@@ -1,0 +1,103 @@
+[
+  {
+    "id": "excavator-simulator-3d",
+    "name": "Excavator Simulator 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/excavator-simulator-3d.webp",
+    "emoji": "🎮",
+    "url": "https://excavator-simulator-3d.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "globe-3d",
+    "name": "Globe 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/globe-3d.jpg",
+    "emoji": "🎮",
+    "url": "https://vexel-world-globe-3d.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "main-padel-3d",
+    "name": "Main Padel 3D",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/main-padel-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-padel.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "petak-umpet-tembak",
+    "name": "Petak Umpet Tembak",
+    "category": "Strategy",
+    "categories": [
+      "Strategy",
+      "Multiplayer",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/petak-umpet-tembak.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-hide-and-seek.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "sistem-tata-surya-3d",
+    "name": "Sistem Tata Surya 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/sistem-tata-surya-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-solar-lab.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "vexel-royale",
+    "name": "Vexel Royale",
+    "category": "Aksi",
+    "categories": [
+      "Aksi",
+      "Strategy",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-royale.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-royale.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "vexel-verse",
+    "name": "Vexel Verse",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Multiplayer",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-verse.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-verse.ai.studio/",
+    "sourceType": "url"
+  }
+]
