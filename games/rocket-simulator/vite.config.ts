@@ -6,11 +6,14 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // The game is hosted below /games/rocket-simulator/, not at the domain root.
+    // This also makes Vite emit production asset URLs that work on Cloudflare Pages.
+    base: '/games/rocket-simulator/',
     plugins: [
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // "/src/assets/images/..." (e.g. generated image output) still resolve
       // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
