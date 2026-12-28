@@ -139,6 +139,21 @@
     "url": "games/ensiklopedia-hewan/build/index.html"
   },
   {
+    "id": "excavator-simulator-3d",
+    "name": "Excavator Simulator 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/excavator-simulator-3d.webp",
+    "emoji": "🎮",
+    "url": "https://excavator-simulator-3d.ai.studio/",
+    "sourceType": "url"
+  },
+  {
     "name": "Fliker Kill",
     "category": "Aksi",
     "categories": [
@@ -159,6 +174,20 @@
     "image": "games/futsal-3vs3/__vexel/cover.jpg",
     "emoji": "🎮",
     "url": "games/futsal-3vs3/index.html"
+  },
+  {
+    "id": "globe-3d",
+    "name": "Globe 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/globe-3d.jpg",
+    "emoji": "🎮",
+    "url": "https://vexel-world-globe-3d.ai.studio/",
+    "sourceType": "url"
   },
   {
     "name": "Gosok Gosok Berhadiah",
@@ -243,6 +272,19 @@
     "image": "games/listrik-simulator/__vexel/cover.webp",
     "emoji": "🎮",
     "url": "games/listrik-simulator/index.html"
+  },
+  {
+    "id": "main-padel-3d",
+    "name": "Main Padel 3D",
+    "category": "Olahraga",
+    "categories": [
+      "Olahraga"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/main-padel-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-padel.ai.studio/",
+    "sourceType": "url"
   },
   {
     "name": "Mines paper",
@@ -400,6 +442,21 @@
     "url": "games/pesawat-bom-cerdas/index.html"
   },
   {
+    "id": "petak-umpet-tembak",
+    "name": "Petak Umpet Tembak",
+    "category": "Strategy",
+    "categories": [
+      "Strategy",
+      "Multiplayer",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/petak-umpet-tembak.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-hide-and-seek.ai.studio/",
+    "sourceType": "url"
+  },
+  {
     "name": "Petualangan Harta karun",
     "category": "Game Score",
     "categories": [
@@ -540,6 +597,20 @@
     "image": "games/sistem-pencernaan-simulator/__vexel/cover.webp",
     "emoji": "🎮",
     "url": "games/sistem-pencernaan-simulator/index.html"
+  },
+  {
+    "id": "sistem-tata-surya-3d",
+    "name": "Sistem Tata Surya 3D",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/sistem-tata-surya-3d.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-solar-lab.ai.studio/",
+    "sourceType": "url"
   },
   {
     "name": "Sudoku",
@@ -730,6 +801,36 @@
     "image": "games/vexel-pinball/thumbnail.jpg",
     "emoji": "🎮",
     "url": "games/vexel-pinball/index.html"
+  },
+  {
+    "id": "vexel-royale",
+    "name": "Vexel Royale",
+    "category": "Aksi",
+    "categories": [
+      "Aksi",
+      "Strategy",
+      "Lainnya"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-royale.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-royale.ai.studio/",
+    "sourceType": "url"
+  },
+  {
+    "id": "vexel-verse",
+    "name": "Vexel Verse",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Multiplayer",
+      "Simulasi"
+    ],
+    "description": "",
+    "image": "assets/url-game-thumbnails/vexel-verse.webp",
+    "emoji": "🎮",
+    "url": "https://vexel-verse.ai.studio/",
+    "sourceType": "url"
   },
   {
     "name": "Werewolf Offline",
