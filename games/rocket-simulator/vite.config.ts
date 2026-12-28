@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    // The game is hosted below /games/rocket-simulator/, not at the domain root, so the compiled bundle must use this path.
+    // The game is hosted below /games/rocket-simulator/, not at the domain root, so the compiled bundle must use this exact path.
     // This also makes Vite emit production asset URLs that work on Cloudflare Pages.
     base: '/games/rocket-simulator/',
     plugins: [
