@@ -321,6 +321,19 @@
     "url": "games/cars-battle/index.html"
   },
   {
+    "name": "Monopoly Nusantara",
+    "category": "Strategy",
+    "categories": [
+      "Strategy",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/monopoly-nusantara/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/monopoly-nusantara/index.html"
+  },
+  {
     "name": "Panah Jawaban Islami",
     "category": "Edukasi",
     "categories": [
