@@ -1,0 +1,6 @@
+{
+  "name": "Monopoli Nusantara 3D",
+  "description": "Game papan monopoli 3D bertema Indonesia dengan 40 petak kota & ikon Nusantara, AI strategis, mode lokal 2–6 pemain, dan multiplayer online realtime.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
