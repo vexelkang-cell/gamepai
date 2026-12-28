@@ -1,0 +1,11 @@
+{
+  "name": "Rocket Simulator",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Simulasi"
+  ],
+  "description": "",
+  "image": "games/rocket-simulator/__vexel/cover.webp",
+  "emoji": "🎮"
+}
