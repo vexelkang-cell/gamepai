@@ -1,0 +1,62 @@
+name: Build Monopoly Nusantara
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "games/monopoly-nusantara/src/**"
+      - "games/monopoly-nusantara/package.json"
+      - "games/monopoly-nusantara/package-lock.json"
+      - "games/monopoly-nusantara/vite.config.ts"
+      - "games/monopoly-nusantara/index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monopoly-nusantara-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/monopoly-nusantara/package-lock.json
+
+      - name: Install dependencies
+        working-directory: games/monopoly-nusantara
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/monopoly-nusantara
+        run: npm run build
+
+      - name: Publish built files into the game URL
+        run: |
+          mkdir -p /tmp/monopoly-nusantara-dist
+          cp -R games/monopoly-nusantara/dist/. /tmp/monopoly-nusantara-dist/
+          cp -R /tmp/monopoly-nusantara-dist/. games/monopoly-nusantara/
+
+      - name: Commit production build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A games/monopoly-nusantara
+          if git diff --cached --quiet; then
+            echo "No generated changes to publish."
+          else
+            git commit -m "build: publish Monopoly Nusantara production bundle"
+            git push origin HEAD:main
+          fi
