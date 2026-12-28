@@ -825,7 +825,7 @@ footer{color:#397487;border-color:rgba(4,70,95,.12)}
       <div class="field" id="gameFileField">
         <label>Upload File Game (HTML atau ZIP)</label>
         <input type="file" id="gameFile" accept=".html,.htm,.zip" required>
-        <div class="hint">HTML untuk game satu file. ZIP untuk game dengan aset tambahan seperti CSS, JavaScript, sprite, gambar, audio, dan folder. ZIP harus berisi satu file index.html (boleh di dalam satu folder utama). Maksimal 40 file, 50 MB total, dan 4 MB per aset.</div>
+        <div class="hint">HTML untuk game satu file. ZIP untuk game dengan aset tambahan seperti CSS, JavaScript, sprite, gambar, audio, dan folder. ZIP harus berisi satu file index.html (boleh di dalam satu folder utama). Maksimal 100 file, 50 MB total, dan 4 MB per aset.</div>
       </div>
       <div class="field" id="gameUrlField" style="display:none">
         <label>Link URL Game</label>
@@ -2098,7 +2098,7 @@ document.getElementById("gameForm").addEventListener("submit",async function(e){
       const archive=await ZipLibrary.loadAsync(gameFile);
       const entries=Object.values(archive.files).filter(entry=>!entry.dir);
       if(!entries.length)throw new Error("File ZIP kosong.");
-      if(entries.length>40)throw new Error("Maksimal 40 file dalam satu ZIP.");
+      if(entries.length>100)throw new Error("Maksimal 100 file dalam satu ZIP.");
       const normalized=entries.map(entry=>({entry,path:entry.name.replace(/\\/g,"/").replace(/^\.\//,"")}));
       if(normalized.some(item=>item.path.startsWith("/")||item.path.split("/").some(part=>part===".."||part===".")))throw new Error("ZIP berisi jalur file yang tidak aman.");
       const indexEntries=normalized.filter(item=>/^(?:[^/]+\/)*index\.html$/i.test(item.path));
