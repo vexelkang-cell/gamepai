@@ -1,0 +1,60 @@
+name: Build Rocket Simulator
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "games/rocket-simulator/src/**"
+      - "games/rocket-simulator/package.json"
+      - "games/rocket-simulator/vite.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rocket-simulator-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: games/rocket-simulator/package-lock.json
+
+      - name: Install dependencies
+        working-directory: games/rocket-simulator
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/rocket-simulator
+        run: npm run build
+
+      - name: Publish built files into the game URL
+        run: |
+          mkdir -p /tmp/rocket-simulator-dist
+          cp -R games/rocket-simulator/dist/. /tmp/rocket-simulator-dist/
+          cp -R /tmp/rocket-simulator-dist/. games/rocket-simulator/
+
+      - name: Commit production build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A games/rocket-simulator
+          if git diff --cached --quiet; then
+            echo "No generated changes to publish."
+          else
+            git commit -m "build: publish Rocket Simulator production bundle"
+            git push origin HEAD:main
+          fi
