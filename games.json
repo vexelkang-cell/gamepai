@@ -468,6 +468,18 @@
     "url": "games/robot-virus-buster/index.html"
   },
   {
+    "name": "Rocket Simulator",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/rocket-simulator/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/rocket-simulator/index.html"
+  },
+  {
     "name": "Simulasi Air",
     "category": "Edukasi",
     "categories": [
