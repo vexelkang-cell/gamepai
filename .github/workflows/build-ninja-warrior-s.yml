@@ -1,0 +1,60 @@
+name: Build Ninja Warrior S
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "games/ninja-warrior-s/src/**"
+      - "games/ninja-warrior-s/package.json"
+      - "games/ninja-warrior-s/bun.lock"
+      - "games/ninja-warrior-s/vite.config.ts"
+      - "games/ninja-warrior-s/index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ninja-warrior-s-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: games/ninja-warrior-s
+        run: npm install --no-audit --no-fund
+
+      - name: Build production app
+        working-directory: games/ninja-warrior-s
+        run: npm run build
+
+      - name: Publish built files into the game URL
+        run: |
+          mkdir -p /tmp/ninja-warrior-s-dist
+          cp -R games/ninja-warrior-s/dist/. /tmp/ninja-warrior-s-dist/
+          cp -R /tmp/ninja-warrior-s-dist/. games/ninja-warrior-s/
+
+      - name: Commit production build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A games/ninja-warrior-s
+          if git diff --cached --quiet; then
+            echo "No generated changes to publish."
+          else
+            git commit -m "build: publish Ninja Warrior production bundle"
+            git push origin HEAD:main
+          fi
