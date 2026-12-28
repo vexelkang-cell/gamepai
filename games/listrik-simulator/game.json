@@ -1,0 +1,12 @@
+{
+  "name": "Listrik Simulator",
+  "category": "Edukasi",
+  "categories": [
+    "Edukasi",
+    "Simulasi",
+    "Lainnya"
+  ],
+  "description": "",
+  "image": "games/listrik-simulator/__vexel/cover.webp",
+  "emoji": "🎮"
+}
