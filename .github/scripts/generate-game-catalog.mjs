@@ -46,6 +46,24 @@ function readMetadata(folder) {
   }
 }
 
+// Pertahankan game eksternal (sourceType: "url") yang dikelola manual.
+// Katalog lokal dibangun ulang dari folder games/, tetapi entri URL harus
+// tetap dibawa dari games.json sebelumnya agar tidak hilang saat workflow berjalan.
+let preservedUrlGames = [];
+if (fs.existsSync(output)) {
+  try {
+    const previousCatalog = JSON.parse(fs.readFileSync(output, "utf8"));
+    if (Array.isArray(previousCatalog)) {
+      preservedUrlGames = previousCatalog.filter(game =>
+        game && typeof game === "object" &&
+        (game.sourceType === "url" || /^https?:\\/\\//i.test(game.url || ""))
+      );
+    }
+  } catch (error) {
+    console.warn("Katalog sebelumnya tidak dapat dibaca; entri URL tidak bisa dipertahankan:", error.message);
+  }
+}
+
 const games = [];
 if (fs.existsSync(gamesRoot)) {
   for (const entry of fs.readdirSync(gamesRoot, { withFileTypes: true })) {
@@ -82,6 +100,17 @@ if (fs.existsSync(gamesRoot)) {
       url: fs.existsSync(path.join(folder, "build", "index.html")) ? `games/${entry.name}/build/index.html` : `games/${entry.name}/index.html`
     });
   }
+}
+
+// Gabungkan game URL yang dipertahankan dengan game lokal, tanpa duplikasi.
+const knownIds = new Set(games.map(game => game.id).filter(Boolean));
+const knownUrls = new Set(games.map(game => game.url).filter(Boolean));
+for (const game of preservedUrlGames) {
+  if (game.id && knownIds.has(game.id)) continue;
+  if (game.url && knownUrls.has(game.url)) continue;
+  games.push(game);
+  if (game.id) knownIds.add(game.id);
+  if (game.url) knownUrls.add(game.url);
 }
 
 games.sort((a, b) => a.name.localeCompare(b.name, "id"));
