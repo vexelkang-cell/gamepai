@@ -232,6 +232,19 @@
     "url": "games/kingdom-war-2d/index.html"
   },
   {
+    "name": "Listrik Simulator",
+    "category": "Edukasi",
+    "categories": [
+      "Edukasi",
+      "Simulasi",
+      "Lainnya"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/listrik-simulator/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/listrik-simulator/index.html"
+  },
+  {
     "name": "Mines paper",
     "category": "Lainnya",
     "categories": [
