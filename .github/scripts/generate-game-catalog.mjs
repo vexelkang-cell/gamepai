@@ -56,7 +56,7 @@ if (fs.existsSync(output)) {
     if (Array.isArray(previousCatalog)) {
       preservedUrlGames = previousCatalog.filter(game =>
         game && typeof game === "object" &&
-        (game.sourceType === "url" || /^https?:\\/\\//i.test(game.url || ""))
+        (game.sourceType === "url" || (typeof game.url === "string" && /^https?:\/\//i.test(game.url)))
       );
     }
   } catch (error) {
