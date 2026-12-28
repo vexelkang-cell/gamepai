@@ -334,6 +334,19 @@
     "url": "games/monopoly-nusantara/index.html"
   },
   {
+    "name": "Ninja Warrior's",
+    "category": "Aksi",
+    "categories": [
+      "Aksi",
+      "Olahraga",
+      "Simulasi"
+    ],
+    "description": "Game seru untuk dimainkan langsung di browser.",
+    "image": "games/ninja-warrior-s/__vexel/cover.webp",
+    "emoji": "🎮",
+    "url": "games/ninja-warrior-s/index.html"
+  },
+  {
     "name": "Panah Jawaban Islami",
     "category": "Edukasi",
     "categories": [
