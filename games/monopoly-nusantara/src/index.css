@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-nusantara-cream: #f8f5ef;
+  --color-nusantara-sand: #ede6d6;
+  --color-nusantara-ink: #1f2421;
+  --color-nusantara-muted: #5f665f;
+  --color-nusantara-emerald: #0f766e;
+  --color-nusantara-gold: #c9922c;
+  --color-nusantara-terracotta: #b84a32;
+  --color-nusantara-indigo: #1e3a5f;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #cde8ef;
+    color: #1f2421;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Subtle batik-inspired repeating pattern for modals and cards (never over WebGL canvas with backdrop-blur) */
+.batik-frame {
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(201, 146, 44, 0.14) 2px, transparent 2.5px),
+    radial-gradient(circle at 24px 24px, rgba(15, 118, 110, 0.08) 1.5px, transparent 2px);
+  background-size: 24px 24px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars */
+.nusa-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.nusa-scroll::-webkit-scrollbar-track {
+  background: rgba(31, 36, 33, 0.04);
+  border-radius: 3px;
+}
+.nusa-scroll::-webkit-scrollbar-thumb {
+  background: rgba(31, 36, 33, 0.22);
+  border-radius: 3px;
+}
+.nusa-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 36, 33, 0.36);
+}
+
+@keyframes cardReveal {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-18deg) scale(0.92) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1) translateY(0);
+  }
+}
+.animate-card-reveal {
+  animation: cardReveal 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.animate-pop-in {
+  animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes moneyFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.96);
+  }
+}
+.animate-money-float {
+  animation: moneyFloat 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes moneyPopupIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-money-popup {
+  animation: moneyPopupIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shrinkBar {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+.animate-shrink-bar {
+  transform-origin: left center;
+  animation: shrinkBar 3.4s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-reveal,
+  .animate-pop-in,
+  .animate-money-float,
+  .animate-money-popup,
+  .animate-shrink-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
