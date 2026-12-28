@@ -1,0 +1,6 @@
+{
+  "name": "Ninja Warrior: Water Challenge",
+  "description": "Game rintangan 3D Ninja Warrior di atas kolam air dengan 3 level, kontrol mobile joystick fleksibel dan desktop, checkpoint, medali waktu, dan audio energik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
