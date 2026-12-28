@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // This game is hosted below /games/ninja-warrior-s/ on VEXEL Game.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
